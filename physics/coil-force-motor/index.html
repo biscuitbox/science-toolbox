@@ -2124,8 +2124,8 @@ function flDraw(){
       var a = P(pts[j - 1]), b = P(pts[j]), seg = Math.hypot(b[0] - a[0], b[1] - a[1]);
       if (seg < 1e-6) continue;
       while (acc + seg >= nextA){
-        var t = (nextA - acc) / seg;
-        if (a[1] > BAR + 4 && a[1] < h - BAR - 4) head(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, [(b[0] - a[0]) / seg, (b[1] - a[1]) / seg], col);
+        var t = (nextA - acc) / seg, hx = a[0] + (b[0] - a[0]) * t, hy = a[1] + (b[1] - a[1]) * t;
+        if (hy > BAR + 8 && hy < h - BAR - 8) head(hx, hy, [(b[0] - a[0]) / seg, (b[1] - a[1]) / seg], col);   // 화살촉 자리로 판단
         nextA += gap;
       }
       acc += seg;
