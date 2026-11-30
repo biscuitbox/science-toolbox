@@ -502,6 +502,12 @@ table.terms th { width: 8em; white-space: nowrap; font-family: var(--font-displa
   .inset .cap span { display: none; }
 }
 
+/* ⑤ 자기력선 단면 */
+canvas.v2d { display: block; width: 100%; height: 520px; }
+.tb-note.deep { border-left-color: #B45309; background: color-mix(in srgb, #B45309 6%, var(--sheet)); font-size: .92rem; word-break: keep-all; }
+.tb-note.deep b { color: #9A3412; }
+.views .tb-btn .vk.wide { width: auto; padding: 0 .3rem; }
+
 /* 인쇄: 활동지만 */
 .printonly { display: none; }
 @media print {
@@ -549,6 +555,7 @@ table.terms th { width: 8em; white-space: nowrap; font-family: var(--font-displa
       <li><b>자주 나오는 오개념</b> — "구리 코일이 자석에 끌려서 움직인다"(전류를 끄면 움직이지 않음 → 미션 M1), "힘은 N극이나 S극 쪽으로 향한다"(실제로는 자기장과 수직: 자석 안쪽·바깥쪽), "전류와 자석을 둘 다 바꾸면 더 크게 움직인다/안 움직인다"(처음과 같은 쪽), "전동기는 자석이 코일을 끌어당겨서 돈다"(양쪽 부분이 반대 방향 힘을 받아 돈다).</li>
       <li><b>모델 단순화</b> — 자기장은 두 극 사이에서만 고르다고 보고 가장자리 자기장은 뺐습니다. 그네가 기울어지는 정도는 tanθ ∝ (전류 세기 × 자석 세기)로 정한 표시용 모델이며 실제 장치의 값이 아닙니다. 전동기는 관찰하기 쉽도록 실제보다 매우 느리게 돌리고 마찰을 넣었습니다. 코일 앞·뒤 짧은 변이 받는 힘은 서로 상쇄되어 표시하지 않았습니다.</li>
       <li><b>선행 주의</b> — 힘의 크기를 식(전류·자기장·길이의 곱)으로 나타내는 것과 로런츠 힘은 고등학교 내용([12전자01-04])이라 다루지 않습니다. 전동기의 '전류 방향을 바꿔 주는 부분'(정류자)은 교과서 본문에서 이름을 다루지 않으므로 화면에서도 기능만 보여 줍니다. ② 탭의 '이 부분 끄기'는 궁금한 학생을 위한 선택 활동이며 평가에 넣지 않습니다.</li>
+      <li><b>⑤ 심화: 자기력선 단면</b> — 전기 그네를 옆에서 본 2D 단면에 자석의 고른 자기장과 직선 도선의 자기장(세기 ∝ 전류 ÷ 거리)을 더해 자기력선을 그렸습니다. 선 사이 간격이 자기장의 세기를 나타내도록 같은 자속 간격으로 그렸고, ① 자석만 → ② 도선만 → ③ 겹쳐 놓기 → ④ 합쳐진 자기장 순서로 봅니다. <b>선행 주의</b>: 자기력선으로 자기장의 세기·방향을 추리하는 것은 고등학교 [12전자01-03]과 겹치므로 빨리 끝낸 학생용 선택 활동으로만 쓰고 평가에 넣지 않습니다. 학생 설명은 '전류가 흐르는 코일이 자석과 상호작용한다' 수준이 성취기준 해설과 맞습니다.</li>
       <li><b>3D 화면이 안 뜰 때</b> — 3D 그림 도구(three.js)를 처음 열 때 인터넷(jsDelivr, 막히면 unpkg)에서 불러옵니다. 학교망에서 막히면 안내 문구가 뜨며, ④ 정리하기 화면은 그대로 쓸 수 있습니다.</li>
       <li><b>실물 실험 연계</b> — 전류가 흐르면 코일이 뜨거워지므로 스위치는 관찰할 때만 잠깐 켭니다. 말굽자석은 무겁고 손가락이 끼일 수 있으며, 휴대폰·교통카드는 자석에서 멀리 둡니다.</li>
     </ul>
@@ -560,6 +567,7 @@ table.terms th { width: 8em; white-space: nowrap; font-family: var(--font-displa
     <button role="tab" id="tab-2" aria-controls="panel-2" aria-selected="false" tabindex="-1">② 전동기</button>
     <button role="tab" id="tab-3" aria-controls="panel-3" aria-selected="false" tabindex="-1">③ 오른손 연습</button>
     <button role="tab" id="tab-4" aria-controls="panel-4" aria-selected="false" tabindex="-1">④ 정리하기</button>
+    <button role="tab" id="tab-5" aria-controls="panel-5" aria-selected="false" tabindex="-1">⑤ 심화: 자기력선 단면</button>
   </div>
 
   <!-- ================= 탭 1 : 전기 그네 ================= -->
@@ -908,6 +916,81 @@ table.terms th { width: 8em; white-space: nowrap; font-family: var(--font-displa
       <tr><th>오른손 규칙</th><td>네 손가락 = 자기장, 엄지손가락 = 전류, 손바닥이 향하는 쪽 = 코일이 받는 힘의 방향.</td></tr>
       <tr><th>전동기</th><td>자기장 안에서 전류가 흐르는 코일이 받는 힘을 이용해 코일을 회전시키는 장치.</td></tr>
     </table>
+  </section>
+
+  <!-- ================= 탭 5 : 심화 — 자기력선 단면 ================= -->
+  <section class="card" role="tabpanel" id="panel-5" aria-labelledby="tab-5" hidden>
+    <div class="stagewrap">
+      <div class="tb-stage" id="st-fl">
+        <canvas class="v2d" id="cv-fl" role="img" aria-label="자기력선 단면 그림"></canvas>
+      </div>
+      <div class="legend" aria-hidden="true">
+        <span><i style="background:#0891B2"></i>자석의 자기장</span><span><i style="background:#DB2777"></i>도선 둘레 자기장</span><span><i style="background:#0E7490;height:3px"></i>합쳐진 자기장</span><span><i style="background:#7C3AED"></i>도선이 받는 힘</span>
+      </div>
+      <div class="views no-print" role="group" aria-label="보기 단계 고르기" id="fl-modes">
+        <button class="tb-btn ghost" data-m="1" aria-pressed="false"><span class="vk">1</span> 자석만</button>
+        <button class="tb-btn ghost" data-m="2" aria-pressed="false"><span class="vk">2</span> 도선만</button>
+        <button class="tb-btn ghost" data-m="3" aria-pressed="true"><span class="vk">3</span> 겹쳐 놓기</button>
+        <button class="tb-btn ghost" data-m="4" aria-pressed="false"><span class="vk">4</span> 합쳐진 자기장</button>
+      </div>
+      <p class="kbd-hint no-print">① 전기 그네를 '옆에서' 본 단면입니다. 가운데 동그라미가 그네의 아래 도선이고(⊙ 나를 향해, ⊗ 화면 속으로), <b>왼쪽이 자석 바깥쪽, 오른쪽이 자석 안쪽(굽은 쪽)</b>입니다. 위·아래 막대는 말굽자석의 두 극입니다.</p>
+    </div>
+
+    <div class="controls no-print">
+      <p class="tb-note deep"><b>심화 · 선행 주의</b> 자기력선의 간격으로 자기장의 세기를 읽는 것은 고등학교에서 자세히 배워요. 여기서는 '두 자기장이 겹쳐 도선 한쪽은 세지고 반대쪽은 약해진다'는 모습만 살펴봐요. 자기력선은 실제로 있는 줄이 아니라 자기장을 나타낸 그림이에요.</p>
+      <div class="row">
+        <button class="tb-btn ghost" id="fl-dir">⇄ 전류 방향 바꾸기</button>
+        <button class="tb-btn ghost" id="fl-pole">⇅ 자석의 극 바꾸기</button>
+      </div>
+      <div class="slider">
+        <label for="fl-i">전류의 세기</label>
+        <input type="range" id="fl-i" min="0.5" max="2.5" step="0.5" value="1">
+        <span class="val" id="fl-i-v">1.0 A</span>
+      </div>
+      <div class="slider">
+        <label for="fl-b">자석의 세기</label>
+        <input type="range" id="fl-b" min="0" max="2" step="1" value="0">
+        <span class="val" id="fl-b-v">보통</span>
+      </div>
+      <div class="checks">
+        <label class="chk"><input type="checkbox" id="fl-cF" checked> 힘 화살표</label>
+        <label class="chk"><input type="checkbox" id="fl-cArr" checked> 자기력선 방향 표시</label>
+        <label class="chk"><input type="checkbox" id="fl-cHeat"> 자기장 세기 색칠</label>
+      </div>
+      <div class="readout">
+        <div class="rd"><span class="k">도선의 전류</span><span class="v" id="r-fl-i">⊙ 나를 향해</span></div>
+        <div class="rd"><span class="k">도선 왼쪽(바깥쪽)</span><span class="v" id="r-fl-l">—</span></div>
+        <div class="rd"><span class="k">도선 오른쪽(안쪽)</span><span class="v" id="r-fl-r">—</span></div>
+        <div class="rd"><span class="k">도선이 받는 힘</span><span class="v" id="r-fl-f">—</span></div>
+      </div>
+      <p class="fb" id="fl-fb" aria-live="polite"></p>
+      <div class="row">
+        <button class="tb-btn ghost" id="fl-sync">① 전기 그네 조건 가져오기</button>
+        <button class="tb-btn ghost" id="fl-shot">📷 화면 저장</button>
+      </div>
+    </div>
+
+    <div class="missions wide">
+      <h2 class="tb-panel-title">생각해 볼 것</h2>
+      <div class="qa">
+        <details>
+          <summary>D1. 3단계 '겹쳐 놓기'에서 도선 왼쪽과 오른쪽의 화살표를 비교해 보세요. 두 자기장의 방향이 같은 쪽은 어디인가요? <span class="peek">(먼저 해 보고 열기)</span></summary>
+          <div class="ans"><p>도선 둘레의 자기장은 빙 돌기 때문에, 도선 <b>한쪽에서는 자석의 자기장과 방향이 같고 반대쪽에서는 방향이 반대</b>입니다. 처음 상태(⊙, 아래 N극)에서는 오른쪽이 같은 방향, 왼쪽이 반대 방향이에요.</p></div>
+        </details>
+        <details>
+          <summary>D2. 4단계 '합쳐진 자기장'에서 자기력선이 촘촘한 쪽과 성긴 쪽은? 도선이 받는 힘은 어느 쪽으로 향하나요? <span class="peek">(먼저 해 보고 열기)</span></summary>
+          <div class="ans"><p>방향이 같은 쪽은 자기장이 보태져 자기력선이 <b>촘촘</b>(셈)하고, 반대인 쪽은 상쇄되어 <b>성깁</b>(약함)니다. 도선은 <b>촘촘한 쪽에서 성긴 쪽으로</b> 힘을 받아요. 오른손 규칙으로 구한 방향과 같은지 확인해 보세요.</p></div>
+        </details>
+        <details>
+          <summary>D3. 전류 방향만 바꾸면? 자석의 극만 바꾸면? 둘 다 바꾸면? <span class="peek">(먼저 예측하고 열기)</span></summary>
+          <div class="ans"><p>하나만 바꾸면 촘촘한 쪽과 성긴 쪽이 서로 바뀌어 힘이 반대가 됩니다. 둘 다 바꾸면 원래대로 돌아와 힘의 방향도 처음과 같아요. 전기 그네 실험 결과와 같습니다.</p></div>
+        </details>
+        <details>
+          <summary>D4. 전류를 세게 하거나 자석을 세게 하면 그림이 어떻게 달라지나요? <span class="peek">(먼저 해 보고 열기)</span></summary>
+          <div class="ans"><p>도선 양쪽의 촘촘함 차이가 더 커집니다. 그래서 도선이 받는 힘도 커져요. 전류를 세게 하면 두 자기장이 상쇄되는 곳이 도선에서 더 멀어지는 것도 볼 수 있어요.</p></div>
+        </details>
+      </div>
+    </div>
   </section>
 
   <!-- ================= 인쇄 활동지 ================= -->
@@ -1921,6 +2004,253 @@ $("pr-next").addEventListener("click", function(){ newQ(); PR.hint = false; $("p
 $("pr-hint").addEventListener("click", function(){ PR.hint = !PR.hint; $("pr-hint").setAttribute("aria-pressed", PR.hint ? "true" : "false"); VW.pr.kick(); });
 
 /* =========================================================
+   ⑤ 심화: 자기력선 단면 (2D 캔버스)
+   전기 그네를 옆에서 본 단면. 화면 오른쪽 = 자석 안쪽(굽은 쪽), 왼쪽 = 바깥쪽, 위 = 위.
+   자석의 고른 자기장(세기 Bm)과 직선 도선의 자기장(세기 I/r, ⊙이면 시계 반대 방향)을 더함.
+   선 사이 간격이 자기장 세기를 나타내도록 같은 자속(FLPHI) 간격으로 씨앗을 놓고 RK4로 따라 그림.
+   ========================================================= */
+var FL = { s: 1, pole: 1, I: 1.0, bk: 0, mode: 3, showF: true, arrows: true, heat: false, open: false };
+var FLH = 5.0, FLR = 0.3, FLPHI = 0.42, BAR = 30;
+var COLM = "#0891B2", COLW = "#DB2777", COLC = "#0E7490", COLF = "#7C3AED";
+var flCv = $("cv-fl"), flCtx = flCv.getContext("2d"), flSize = { w: 600, h: 520, sc: 46, W: 6 };
+
+function flField(x, y, part){                     // part 0 = 합침, 1 = 자석만, 2 = 도선만
+  var bx = 0, by = 0;
+  if (part !== 2) by += FL.pole * BK[FL.bk];
+  if (part !== 1){
+    var r2 = Math.max(1e-6, x * x + y * y), k = FL.s * FL.I / r2;
+    bx += -y * k; by += x * k;
+  }
+  return [bx, by];
+}
+function flUnit(x, y, part, sg){
+  var b = flField(x, y, part), m = Math.hypot(b[0], b[1]);
+  return m < 1e-5 ? null : [sg * b[0] / m, sg * b[1] / m];
+}
+function flTrace(x0, y0, part, sg){
+  var pts = [], x = x0, y = y0, h = 0.03, len = 0, W = flSize.W, closed = false;
+  for (var i = 0; i < 5000; i++){
+    var k1 = flUnit(x, y, part, sg); if (!k1) break;
+    var k2 = flUnit(x + k1[0] * h / 2, y + k1[1] * h / 2, part, sg); if (!k2) break;
+    var k3 = flUnit(x + k2[0] * h / 2, y + k2[1] * h / 2, part, sg); if (!k3) break;
+    var k4 = flUnit(x + k3[0] * h, y + k3[1] * h, part, sg); if (!k4) break;
+    x += h * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]) / 6;
+    y += h * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]) / 6;
+    len += h; pts.push([x, y]);
+    if (Math.abs(x) > W + 0.3 || Math.abs(y) > FLH + 0.3) break;
+    if (x * x + y * y < FLR * FLR) break;
+    if (len > 1.0 && Math.hypot(x - x0, y - y0) < h * 1.5){ pts.push([x0, y0]); closed = true; break; }
+  }
+  return { pts: pts, closed: closed };
+}
+function flLine(x0, y0, part){                     // 자기장 방향 순서로 늘어선 점들
+  var f = flTrace(x0, y0, part, 1);
+  if (f.closed) return [[x0, y0]].concat(f.pts);
+  var b = flTrace(x0, y0, part, -1);
+  return b.pts.reverse().concat([[x0, y0]], f.pts);
+}
+function flWeak(){ return -FL.s * FL.pole; }      // 약해지는 쪽: −1 = 왼쪽(바깥쪽), +1 = 오른쪽(안쪽)
+function flLines(){
+  var Bm = BK[FL.bk], W = flSize.W, out = { mag: [], wire: [], comb: [], neutral: null };
+  var r0 = FL.I / Bm, ux = flWeak();
+  if (FL.mode === 1 || FL.mode === 3){
+    var dx = FLPHI / Bm;
+    for (var x = dx / 2; x < W + 0.3; x += dx){
+      [x, -x].forEach(function(xx){
+        out.mag.push(FL.pole > 0 ? [[xx, -FLH - 0.3], [xx, FLH + 0.3]] : [[xx, FLH + 0.3], [xx, -FLH - 0.3]]);
+      });
+    }
+  }
+  if (FL.mode === 2 || FL.mode === 3){
+    for (var k = 0; k < 60; k++){
+      var r = FLR * Math.exp((k + 0.5) * FLPHI / FL.I);
+      if (r > Math.hypot(W, FLH) + 0.5) break;
+      var c = [];
+      for (var j = 0; j <= 160; j++){ var a = FL.s * j / 160 * 2 * Math.PI; c.push([r * Math.cos(a), r * Math.sin(a)]); }
+      out.wire.push(c);
+    }
+  }
+  if (FL.mode === 4){
+    var acc = 0, next = FLPHI / 2, step = 0.004;
+    for (var xs = -W; xs <= W; xs += step){
+      acc += Math.abs(flField(xs, -FLH, 0)[1]) * step;
+      if (acc >= next){ out.comb.push(flLine(xs, -FLH + 0.001, 0)); next += FLPHI; }
+    }
+    if (r0 > FLR + 0.02){                          // 도선을 감싸는 닫힌 자기력선 (도선 ~ 상쇄되는 곳 사이)
+      var flux = function(rr){ return FL.I * Math.log(r0 / rr) - Bm * (r0 - rr); };
+      for (var q = 0; q < 80; q++){
+        var target = (q + 0.5) * FLPHI;
+        if (flux(FLR) < target) break;
+        var lo = FLR, hi = r0;
+        for (var it = 0; it < 40; it++){ var mid = (lo + hi) / 2; if (flux(mid) > target) lo = mid; else hi = mid; }
+        out.comb.push(flLine(ux * (lo + hi) / 2, 0, 0));
+      }
+      out.neutral = [ux * r0, 0];
+    }
+  }
+  return out;
+}
+function flResize(){
+  var st = $("st-fl"), w = st.clientWidth || 600;
+  var h = w < 640 ? Math.round(clamp(w * 1.05, 360, 460)) : 520;
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  flCv.style.height = h + "px";
+  flCv.width = Math.round(w * dpr); flCv.height = Math.round(h * dpr);
+  flCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  var sc = (h - 2 * BAR) / (2 * FLH);
+  flSize = { w: w, h: h, sc: sc, W: (w / 2) / sc };
+}
+function flDraw(){
+  if (!FL.open) return;
+  var c = flCtx, w = flSize.w, h = flSize.h, sc = flSize.sc, cx = w / 2, cy = h / 2;
+  var Bm = BK[FL.bk], ux = flWeak(), L = flLines();
+  function P(p){ return [cx + p[0] * sc, cy - p[1] * sc]; }
+  function head(x, y, d, col){
+    c.fillStyle = col; c.beginPath();
+    c.moveTo(x + d[0] * 7, y + d[1] * 7);
+    c.lineTo(x - d[0] * 5 - d[1] * 4.5, y - d[1] * 5 + d[0] * 4.5);
+    c.lineTo(x - d[0] * 5 + d[1] * 4.5, y - d[1] * 5 - d[0] * 4.5);
+    c.closePath(); c.fill();
+  }
+  function line(pts, col, lw, phase){
+    if (pts.length < 2) return;
+    c.strokeStyle = col; c.lineWidth = lw; c.lineJoin = "round";
+    c.beginPath(); var p = P(pts[0]); c.moveTo(p[0], p[1]);
+    for (var i = 1; i < pts.length; i++){ p = P(pts[i]); c.lineTo(p[0], p[1]); }
+    c.stroke();
+    if (!FL.arrows) return;
+    var acc = 0, gap = 84, nextA = 26 + (phase || 0) % gap;
+    for (var j = 1; j < pts.length; j++){
+      var a = P(pts[j - 1]), b = P(pts[j]), seg = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (seg < 1e-6) continue;
+      while (acc + seg >= nextA){
+        var t = (nextA - acc) / seg;
+        if (a[1] > BAR + 4 && a[1] < h - BAR - 4) head(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, [(b[0] - a[0]) / seg, (b[1] - a[1]) / seg], col);
+        nextA += gap;
+      }
+      acc += seg;
+    }
+  }
+  function pill(x, y, text, col, align){
+    c.font = "700 13px Pretendard, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif";
+    var tw = c.measureText(text).width, pw = tw + 16, ph = 24;
+    var x0 = align === "left" ? x : align === "right" ? x - pw : x - pw / 2;
+    c.fillStyle = "rgba(255,253,247,.94)"; c.strokeStyle = col; c.lineWidth = 1.5;
+    c.beginPath();
+    if (c.roundRect) c.roundRect(x0, y - ph / 2, pw, ph, 6); else c.rect(x0, y - ph / 2, pw, ph);
+    c.fill(); c.stroke();
+    c.fillStyle = col; c.textBaseline = "middle"; c.textAlign = "left";
+    c.fillText(text, x0 + 8, y + 1);
+  }
+  c.clearRect(0, 0, w, h);
+  c.fillStyle = "#FFFDF7"; c.fillRect(0, 0, w, h);
+  c.save(); c.beginPath(); c.rect(0, BAR, w, h - 2 * BAR); c.clip();
+  if (FL.mode === 4 && FL.heat){                    // 합쳐진 자기장의 세기를 옅은 색으로
+    var gs = 5, gw = Math.ceil(w / gs), gh = Math.ceil((h - 2 * BAR) / gs);
+    var oc = document.createElement("canvas"); oc.width = gw; oc.height = gh;
+    var ox = oc.getContext("2d"), img = ox.createImageData(gw, gh);
+    for (var gy = 0; gy < gh; gy++) for (var gx = 0; gx < gw; gx++){
+      var wx = ((gx + 0.5) * gs - cx) / sc, wy = (cy - (BAR + (gy + 0.5) * gs)) / sc;
+      var b = flField(wx, wy, 0), m = Math.hypot(b[0], b[1]), al = Math.min(1, m / (2 * Bm));
+      var o = (gy * gw + gx) * 4;
+      img.data[o] = 8; img.data[o + 1] = 145; img.data[o + 2] = 178; img.data[o + 3] = Math.round(120 * al);
+    }
+    ox.putImageData(img, 0, 0);
+    c.imageSmoothingEnabled = true; c.drawImage(oc, 0, BAR, gw * gs, gh * gs);
+  }
+  L.mag.forEach(function(pts, i){ line(pts, COLM, 1.6, i * 37); });
+  L.wire.forEach(function(pts, i){ line(pts, COLW, 1.6, i * 29); });
+  L.comb.forEach(function(pts, i){ line(pts, COLC, 1.7, i * 31); });
+  c.restore();
+
+  // 자석의 두 극
+  var lowN = FL.pole > 0;
+  [[0, lowN ? "S" : "N"], [h - BAR, lowN ? "N" : "S"]].forEach(function(b){
+    c.fillStyle = b[1] === "N" ? "#D62828" : "#2563EB"; c.fillRect(0, b[0], w, BAR);
+    c.fillStyle = "#fff"; c.font = "800 17px Pretendard, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+    [0.18, 0.5, 0.82].forEach(function(f){ c.fillText(b[1] + "극", w * f, b[0] + BAR / 2 + 1); });
+  });
+  // 방향 안내
+  pill(10, h - BAR - 18, "← 바깥쪽", "#5C564E", "left");
+  pill(w - 10, h - BAR - 18, "안쪽(자석이 굽은 쪽) →", "#5C564E", "right");
+  // 3·4단계 설명 표지
+  if (FL.mode === 3 || FL.mode === 4){
+    var yL = cy - 2.3 * sc, off = Math.min(2.4 * sc, w * 0.3);
+    var weakT = FL.mode === 3 ? "반대 방향" : "성김 → 약함", strT = FL.mode === 3 ? "같은 방향" : "촘촘 → 셈";
+    pill(cx + ux * off, yL, weakT, FL.mode === 3 ? "#9A3412" : "#9A3412");
+    pill(cx - ux * off, yL, strT, "#15803D");
+  }
+  // 상쇄되는 곳
+  if (FL.mode === 4 && L.neutral){
+    var np = P(L.neutral);
+    c.strokeStyle = "#5C564E"; c.lineWidth = 1.5; c.setLineDash([3, 3]);
+    c.beginPath(); c.arc(np[0], np[1], 6, 0, 2 * Math.PI); c.stroke(); c.setLineDash([]);
+    pill(np[0], np[1] - 30, "상쇄되는 곳", "#5C564E");
+  }
+  // 힘
+  var R = Math.max(FLR * sc, 10);
+  if (FL.mode === 4 && FL.showF){
+    var flen = Math.min(170, 36 + 22 * FL.I * Bm), x1 = cx + ux * (R + 4), x2 = cx + ux * (R + 4 + flen);
+    c.strokeStyle = COLF; c.lineWidth = 6; c.lineCap = "round";
+    c.beginPath(); c.moveTo(x1, cy); c.lineTo(x2 - ux * 10, cy); c.stroke(); c.lineCap = "butt";
+    c.fillStyle = COLF; c.beginPath(); c.moveTo(x2 + ux * 4, cy); c.lineTo(x2 - ux * 14, cy - 11); c.lineTo(x2 - ux * 14, cy + 11); c.closePath(); c.fill();
+    pill(x2 + ux * 6, cy + 26, "힘", COLF, ux > 0 ? "left" : "right");
+  }
+  // 도선 단면
+  c.fillStyle = "#B87333"; c.strokeStyle = "#5C3A1E"; c.lineWidth = 2;
+  c.beginPath(); c.arc(cx, cy, R, 0, 2 * Math.PI); c.fill(); c.stroke();
+  c.fillStyle = "#fff"; c.strokeStyle = "#fff"; c.lineWidth = 2.4;
+  if (FL.s > 0){ c.beginPath(); c.arc(cx, cy, R * 0.3, 0, 2 * Math.PI); c.fill(); }
+  else { var d = R * 0.5; c.beginPath(); c.moveTo(cx - d, cy - d); c.lineTo(cx + d, cy + d); c.moveTo(cx + d, cy - d); c.lineTo(cx - d, cy + d); c.stroke(); }
+  pill(cx, cy + R + 20, FL.s > 0 ? "전류 ⊙ 나를 향해" : "전류 ⊗ 화면 속으로", "#C2410C");
+}
+var FL_SIDE = { "-1": "왼쪽(바깥쪽)", "1": "오른쪽(안쪽)" };
+function flUI(){
+  $("fl-i-v").textContent = FL.I.toFixed(1) + " A";
+  $("fl-b-v").textContent = BKN[FL.bk];
+  $("r-fl-i").textContent = FL.s > 0 ? "⊙ 나를 향해" : "⊗ 화면 속으로";
+  var ux = flWeak(), m = FL.mode;
+  var lw = ux < 0, txtW = m === 3 ? "반대 방향" : m === 4 ? "성김 (약함)" : "—", txtS = m === 3 ? "같은 방향" : m === 4 ? "촘촘 (셈)" : "—";
+  $("r-fl-l").textContent = lw ? txtW : txtS;
+  $("r-fl-r").textContent = lw ? txtS : txtW;
+  $("r-fl-f").textContent = m === 4 ? (ux < 0 ? "왼쪽(바깥쪽) ←" : "오른쪽(안쪽) →") : "—";
+  var weak = FL_SIDE[String(ux)], strong = FL_SIDE[String(-ux)], fb = $("fl-fb");
+  var poleT = FL.pole > 0 ? "아래 N극에서 위 S극 쪽(위쪽)" : "위 N극에서 아래 S극 쪽(아래쪽)";
+  var T = {
+    1: "1단계: 자석의 자기력선은 " + poleT + "으로 고르게 나란히 지나요. 간격이 어디서나 같으니 자기장의 세기도 같아요.",
+    2: "2단계: 전류가 흐르는 도선 둘레에는 원 모양의 자기력선이 생겨요(" + (FL.s > 0 ? "⊙ → 시계 반대 방향" : "⊗ → 시계 방향") + "). 도선에 가까울수록 촘촘하고, 전류 방향을 바꾸면 도는 방향이 바뀌어요.",
+    3: "3단계: 두 그림을 겹쳐 놓았어요. 도선 " + strong + "에서는 두 자기력선의 방향이 같고, " + weak + "에서는 서로 반대예요. 화살표를 비교해 보세요.",
+    4: "4단계: 두 자기장을 합치면 " + strong + "은 촘촘해지고(셈) " + weak + "은 성겨져요(약함). 도선은 촘촘한 쪽에서 성긴 쪽, 곧 " + weak + "으로 힘을 받아요. 오른손 규칙으로 구한 방향과 같아요."
+  };
+  fb.textContent = T[m];
+  $("cv-fl").setAttribute("aria-label", "자기력선 단면 그림, " + T[m]);
+  [].forEach.call(document.querySelectorAll("#fl-modes [data-m]"), function(b){ b.setAttribute("aria-pressed", +b.getAttribute("data-m") === m ? "true" : "false"); });
+  flDraw();
+}
+function flStart(){ FL.open = true; flResize(); flUI(); }
+[].forEach.call(document.querySelectorAll("#fl-modes [data-m]"), function(b){
+  b.addEventListener("click", function(){ FL.mode = +b.getAttribute("data-m"); flUI(); });
+});
+$("fl-dir").addEventListener("click", function(){ FL.s = -FL.s; flUI(); });
+$("fl-pole").addEventListener("click", function(){ FL.pole = -FL.pole; flUI(); });
+$("fl-i").addEventListener("input", function(e){ FL.I = parseFloat(e.target.value); flUI(); });
+$("fl-b").addEventListener("input", function(e){ FL.bk = parseInt(e.target.value, 10); flUI(); });
+$("fl-cF").addEventListener("change", function(e){ FL.showF = e.target.checked; flDraw(); });
+$("fl-cArr").addEventListener("change", function(e){ FL.arrows = e.target.checked; flDraw(); });
+$("fl-cHeat").addEventListener("change", function(e){ FL.heat = e.target.checked; flDraw(); });
+$("fl-sync").addEventListener("click", function(){
+  FL.s = SW.dir; FL.pole = SW.pole; FL.I = SW.I; FL.bk = SW.bk;      // 옆에서 볼 때: 아래 도선 전류 +x → ⊙
+  $("fl-i").value = FL.I; $("fl-b").value = FL.bk;
+  flUI();
+});
+$("fl-shot").addEventListener("click", function(){
+  flDraw();
+  var a = document.createElement("a"); a.href = flCv.toDataURL("image/png"); a.download = "자기력선_단면_" + FL.mode + "단계.png";
+  document.body.appendChild(a); a.click(); a.remove();
+});
+if (window.ResizeObserver) new ResizeObserver(function(){ if (FL.open && !$("panel-5").hidden){ flResize(); flDraw(); } }).observe($("st-fl"));
+
+/* =========================================================
    보기 만들기 · 탭
    ========================================================= */
 var VW = {
@@ -1971,6 +2301,8 @@ function openTab(i){
     $("panel-" + (k + 1)).hidden = !on;
   });
   Object.keys(VW).forEach(function(k){ VW[k].stop(); });
+  FL.open = false;
+  if (i === 5) flStart();
   var key = PANEL_VIEW[i];
   if (key){
     if (key === "pr" && !PR.q){ newQ(); pracShow(); }
@@ -1997,7 +2329,7 @@ swRender(); swUI(); swFeedback(); moUI(); moFeedback();
 openTab(1);
 
 /* 시험용 */
-window.__CF = { SW: SW, MO: MO, PR: PR, VW: VW, swingS: swingS, motorI: motorI, motorTorque: motorTorque, newQ: newQ, cross: cross,
+window.__CF = { FL: FL, flLines: flLines, SW: SW, MO: MO, PR: PR, VW: VW, swingS: swingS, motorI: motorI, motorTorque: motorTorque, newQ: newQ, cross: cross,
   hand: function(which){ var q = which === "sw" ? swingHand() : which === "mo" ? motorHand() : pracHand(); if (!q) return null;
     var n = V3(0, 0, 1).applyQuaternion(q), f = V3(0, 1, 0).applyQuaternion(q), t = V3(1, 0, 0).applyQuaternion(q);
     function r(v){ return [Math.round(v.x), Math.round(v.y), Math.round(v.z)]; } return { palm: r(n), fingers: r(f), thumb: r(t) }; } };
