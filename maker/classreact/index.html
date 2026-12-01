@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>수업 리액션 리모컨 만들기 · 사용설명서</title>
+<meta name="description" content="4.3인치 ESP32-S3 터치 보드(JC4827W543)를 블루투스 리모컨으로 만들어 PPT 위에 반응 움짤·룰렛·타이머·모둠 점수·O/X·공부 타이머를 띄우는 방법. 노트북 앱 설치, 웹 브라우저로 펌웨어 올리기, 배터리·스피커·커넥터, 케이스, 사용법, 문제 해결까지.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* 교탁 도우미 설명서와 같은 틀 (색·글꼴·상자 모양) */
+:root {
+  --bg: #EEF1F4; --surface: #FFFFFF; --ink: #17202B; --muted: #546170; --line: #CAD2DB;
+  --accent: #1E3A8A; --accent-soft: #DDE5F6; --hi: #FFD400; --hi-ink: #17202B;
+  --ok: #1E8A4C; --warn: #B4471B; --warn-soft: #FBE6DC;
+  --go: #1A9E52; --wait: #F2B705; --stop: #E0453A;
+  --font-display: "Black Han Sans", "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --r: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10151B; --surface: #18202A; --ink: #E6EBF0; --muted: #9AA6B2; --line: #2B3642;
+    --accent: #8DB4E6; --accent-soft: #1C2A3B; --warn: #F08A5C; --warn-soft: #3A2116; --ok: #5CC28A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #10151B; --surface: #18202A; --ink: #E6EBF0; --muted: #9AA6B2; --line: #2B3642;
+  --accent: #8DB4E6; --accent-soft: #1C2A3B; --warn: #F08A5C; --warn-soft: #3A2116; --ok: #5CC28A;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body { font-family: var(--font-body); font-size: 16px; line-height: 1.7; word-break: keep-all; overflow-wrap: anywhere; }
+.wrap { max-width: 1000px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3, h4 { text-wrap: balance; line-height: 1.3; }
+a { color: var(--accent); }
+code, .mono { font-family: var(--font-mono); font-size: 0.9em; }
+code { background: var(--accent-soft); padding: 0.05em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+pre { background: #17202B; color: #E6EBF0; padding: 14px 16px; border-radius: 8px; overflow-x: auto; font-size: 14px; line-height: 1.55; }
+pre code { background: none; padding: 0; color: inherit; overflow-wrap: normal; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+img { max-width: 100%; height: auto; }
+button { font: inherit; }
+
+/* 머리말 */
+header.top { padding-block: 64px 20px; }
+.kicker { font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(32px, 6vw, 52px); line-height: 1.1; margin: 6px 0 0; }
+h1 em { font-style: normal; background: var(--hi); color: var(--hi-ink); padding: 0 0.15em; border-radius: 4px; }
+.lead { max-width: 62ch; color: var(--muted); margin: 12px 0 0; }
+.specs { display: flex; flex-wrap: wrap; gap: 10px 26px; margin-top: 18px; font-size: 14px; color: var(--muted); }
+.specs b { display: block; color: var(--ink); font-size: 16px; }
+.toc { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 20px; }
+.toc a { text-decoration: none; color: var(--ink); border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 12px; font-size: 14px; }
+.toc a:hover { border-color: var(--accent); }
+.toc a b { font-family: var(--font-mono); color: var(--accent); font-weight: 500; margin-right: 4px; }
+.theme-btn { position: absolute; top: 14px; right: 16px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 5px 14px; font-size: 14px; cursor: pointer; }
+
+/* 안전·알림 상자 */
+.safety-box { border: 1px solid var(--warn); border-left-width: 6px; background: var(--warn-soft); border-radius: var(--r); padding: 12px 16px; margin: 18px 0 0; }
+.safety-box strong { color: var(--warn); }
+.note { border-left: 4px solid var(--accent); background: var(--accent-soft); border-radius: 0 var(--r) var(--r) 0; padding: 10px 14px; }
+.warn-note { border-left: 4px solid var(--warn); background: var(--warn-soft); border-radius: 0 var(--r) var(--r) 0; padding: 10px 14px; }
+
+/* 섹션 공통 */
+section { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 22px clamp(16px, 4vw, 30px); margin-bottom: 18px; }
+section > h2 { font-size: 24px; margin: 0 0 12px; display: flex; align-items: center; gap: 10px; }
+section h3 { font-size: 19px; margin: 26px 0 8px; padding-top: 6px; border-top: 1px dashed var(--line); }
+section h4 { font-size: 16.5px; margin: 18px 0 4px; }
+.n { display: inline-grid; place-items: center; min-width: 32px; height: 32px; border-radius: 8px; background: var(--accent); color: var(--surface); font-family: var(--font-mono); font-size: 16px; font-weight: 500; }
+blockquote { margin: 12px 0; border-left: 4px solid var(--hi); background: var(--bg); padding: 8px 14px; border-radius: 0 8px 8px 0; }
+blockquote p { margin: 4px 0; }
+.tbl { overflow-x: auto; margin: 10px 0; -webkit-overflow-scrolling: touch; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; min-width: 460px; }
+th, td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: var(--accent-soft); font-weight: 700; white-space: nowrap; }
+table.fit { min-width: 0; } table.fit td:first-child { white-space: nowrap; }
+
+/* 케이스 그림 */
+.gallery { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+.gallery figure { margin: 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); padding: 6px; text-align: center; }
+.gallery img { display: block; margin: 0 auto 4px; width: 100%; aspect-ratio: 6 / 5; object-fit: cover; border-radius: 6px; }
+.gallery figcaption { font-size: 13px; color: var(--muted); }
+@media (max-width: 720px) { .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* 보드 살 때 참고 */
+.buy { display: grid; grid-template-columns: minmax(0, 340px) 1fr; gap: 18px; align-items: start; margin: 8px 0 6px; }
+.buy figure { margin: 0; border: 1px solid var(--line); border-radius: var(--r); background: #fff; padding: 8px; text-align: center; }
+.buy img { display: block; width: 100%; height: auto; margin: 0 auto 4px; }
+.buy figcaption { font-size: 13px; color: #546170; }
+.buy p { margin-top: 0; }
+.buy.wide { grid-template-columns: minmax(0, 450px) 1fr; }
+@media (max-width: 720px) { .buy, .buy.wide { grid-template-columns: minmax(0, 1fr); } }
+
+/* 기기 카드 */
+.devices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 10px 0; }
+.devices div { border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; background: var(--bg); }
+.devices b { display: block; font-size: 17px; }
+.devices .tag { font-family: var(--font-mono); font-size: 13px; color: var(--muted); }
+
+.steps { counter-reset: s; list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 8px; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: var(--r); padding: 8px 12px; background: var(--bg); }
+.steps li::before { content: counter(s); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--hi); color: var(--hi-ink); font-weight: 700; }
+.steps .time { font-size: 14px; color: var(--muted); }
+
+/* 따라 하기 단계 (설명이 긴 것) */
+.howto { counter-reset: h; list-style: none; padding: 0; margin: 12px 0; }
+.howto > li { counter-increment: h; position: relative; padding: 2px 0 14px 44px; }
+.howto > li::before { content: counter(h); position: absolute; left: 0; top: 0; width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: var(--surface); display: grid; place-items: center; font-family: var(--font-mono); font-weight: 500; }
+.howto > li > b:first-child { display: block; font-size: 17px; margin-bottom: 2px; }
+
+/* 화면 속 버튼·키 표시 */
+.k { display: inline-block; padding: 0 7px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; background: var(--surface); font-size: .92em; font-weight: 700; line-height: 1.6; white-space: nowrap; }
+.menu { font-weight: 700; }
+.light { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; margin-right: 3px; }
+.grade { display: inline-block; min-width: 64px; text-align: center; color: #fff; font-weight: 700; border-radius: 99px; padding: 0 10px; font-size: 13px; }
+.g0 { background: #2b8cff; } .g1 { background: #26a845; } .g2 { background: #e98300; } .g3 { background: #e0453a; }
+
+details { border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); margin: 8px 0; }
+details summary { cursor: pointer; padding: 10px 14px; font-weight: 700; }
+details .body { padding: 0 16px 12px; }
+
+.btn { display: inline-block; background: var(--accent); color: var(--surface); text-decoration: none; padding: 10px 18px; border-radius: 8px; font-weight: 700; }
+.btn:hover { filter: brightness(1.1); }
+footer { color: var(--muted); font-size: 14px; padding: 10px 0 40px; }
+
+@media (max-width: 720px) {
+  .devices { grid-template-columns: minmax(0, 1fr); }
+  .steps li { grid-template-columns: 34px 1fr; }
+  .steps .time { grid-column: 2; }
+}
+@media print {
+  .toc, .theme-btn, .toolbox-back-link, .btn { display: none !important; }
+  body { background: #fff; color: #000; }
+  section { break-inside: auto; border-color: #999; }
+  table, pre, details { break-inside: avoid; }
+  details .body { display: block; }
+  header.top { padding-top: 10px; }
+}
+
+/* ---- 수업 리액션 리모컨 전용 ---- */
+.muted { color: var(--muted); }
+.flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 8px; align-items: stretch; margin: 14px 0; }
+.flow > div:not(.arrow) { border: 1px solid var(--line); background: var(--bg); border-radius: var(--r); padding: 10px 12px; }
+.flow b { display: block; font-size: 16.5px; }
+.flow span { font-size: 14px; color: var(--muted); }
+.flow .arrow { display: grid; place-items: center; font-size: 26px; color: var(--accent); }
+@media (max-width: 720px) { .flow { grid-template-columns: 1fr; } .flow .arrow { transform: rotate(90deg); } }
+.gallery.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.gallery.two img { aspect-ratio: 62 / 47; object-fit: contain; background: #EEF1F4; }
+.gallery img[src*="pc-"] { aspect-ratio: 16 / 9; object-fit: cover; }
+@media (min-width: 721px) { .gallery:not(.two) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* 보드 개념도·커넥터 그림 */
+.board-fig, .conn-grid figure { margin: 10px 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); padding: 10px; text-align: center; }
+.board-fig svg { width: 100%; max-width: 620px; height: auto; }
+.board-fig figcaption, .conn-grid figcaption { font-size: 13px; color: var(--muted); }
+.pcb { fill: #1F5E45; stroke: #12392A; stroke-width: 2; }
+.hole { fill: #D9DEE4; stroke: #8892A0; }
+.chip { fill: #C9CED6; stroke: #6B7684; }
+.usb { fill: #9AA3AE; stroke: #3B4450; stroke-width: 2; }
+.btn { fill: #2B2F36; stroke: #D9DEE4; }
+.con { fill: #F4F1EA; stroke: #3B4450; }
+.con.bat { stroke: #E0453A; stroke-width: 3; }
+.con.spk { stroke: #2B8CFF; stroke-width: 3; }
+.pins { fill: #E3C26A; stroke: #8D7430; }
+.t-lbl, .t-chip, .t-small, .t-w { text-anchor: middle; font-family: var(--font-body); }
+.t-lbl { fill: #FFFFFF; font-size: 15px; font-weight: 700; }
+.t-chip { fill: #17202B; font-size: 16px; font-weight: 700; }
+.t-small { fill: #E6EBF0; font-size: 12px; }
+.board-fig .t-small[x="270"] { fill: #17202B; }
+.conn-grid { display: grid; grid-template-columns: minmax(0, 240px) 1fr; gap: 18px; align-items: start; }
+.conn-grid svg { width: 100%; height: auto; }
+.conn-grid .t-small { fill: var(--ink); }
+.plug { fill: #F4F1EA; stroke: #3B4450; stroke-width: 2; }
+.latch { fill: #D8D2C4; }
+.wire-r { stroke: #E0453A; stroke-width: 6; }
+.wire-b { stroke: #17202B; stroke-width: 6; }
+.t-w { fill: #FFFFFF; font-size: 16px; font-weight: 700; }
+.dim { stroke: var(--muted); stroke-width: 1.5; }
+@media (max-width: 720px) { .conn-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* 리모컨 화면 미리 보기 (480×272 화면 비율) */
+.remote { max-width: 560px; aspect-ratio: 480 / 272; margin: 12px 0 6px; background: #12141C; border: 10px solid #000; border-radius: 14px;
+  display: grid; grid-template-rows: 13% 1fr 12%; font-family: var(--font-body); color: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+.r-top { display: flex; background: #222634; align-items: stretch; }
+.r-tabs { display: flex; gap: 2%; padding: 0.6% 1%; flex: 0 0 72%; }
+.r-tabs button { flex: 1; border: 0; border-radius: 6px; background: #222634; color: #969CAF; font-weight: 700; font-size: clamp(10px, 2.2vw, 14px); cursor: pointer; padding: 0; }
+.r-tabs button:first-child { color: #c8aa3c; }
+.r-tabs button.on { background: #4A62DC; color: #fff; }
+.r-status { flex: 1; display: flex; align-items: center; gap: 4%; padding: 0 2%; font-size: clamp(8px, 1.6vw, 11px); color: #969CAF; }
+.r-dot { width: 9px; height: 9px; border-radius: 50%; background: #3CD26E; flex: none; }
+.r-bat { width: 20px; height: 10px; border: 1.5px solid #969CAF; border-radius: 2px; flex: none; padding: 1px; }
+.r-bat i { display: block; width: 85%; height: 100%; background: #3CD26E; }
+.r-set { margin-left: auto; }
+.r-body { padding: 1.2%; min-height: 0; }
+.r-grid { display: grid; gap: 1.2%; height: 100%; }
+.r-tile { border-radius: 7px; display: grid; place-items: center; text-align: center; font-weight: 700; font-size: clamp(9px, 2.1vw, 14px); line-height: 1.15; padding: 2px; min-height: 0; overflow: hidden; }
+.r-body.pres { display: grid; grid-template-columns: 21% 1fr 21%; gap: 1.2%; }
+.r-body.pres > .r-tile { font-size: clamp(11px, 2.6vw, 17px); }
+.r-body.pres .r-tile { font-size: clamp(8px, 1.7vw, 12px); }
+.r-body.withpanel { display: grid; grid-template-columns: 1fr 26%; gap: 1.2%; }
+.r-panel { background: #1A1E2A; border-radius: 7px; display: grid; grid-template-rows: auto 1fr auto; padding: 3%; font-size: clamp(8px, 1.6vw, 11px); }
+.r-line { display: flex; justify-content: space-between; color: #fff; }
+.r-line.focus { color: #FFC45A; }
+.r-hg { margin: 4% auto; width: 50%; background:
+  linear-gradient(to bottom, transparent 0 8%, #FFC45A 8% 30%, transparent 30% 52%, #FFC45A 80% 100%);
+  clip-path: polygon(0 0, 100% 0, 54% 50%, 100% 100%, 0 100%, 46% 50%); }
+.r-hint { display: flex; align-items: center; padding-left: 30%; font-size: clamp(8px, 1.5vw, 11px); color: #969CAF; }
+</style>
+</head>
+<body>
+<div class="wrap" style="position:relative">
+  <button class="theme-btn" id="themeBtn" type="button" aria-label="밝게/어둡게 화면 바꾸기">🌓 화면 바꾸기</button>
+
+  <header class="top">
+    <div class="kicker">MAKER · ESP32-S3 · 4.3" TOUCH · BLUETOOTH · WINDOWS</div>
+    <h1>수업 리액션 <em>리모컨</em></h1>
+    <p class="lead">교사가 손에 든 터치 리모컨을 누르면, 교실 TV에 띄운 PPT 위로 <b>"최고!" 움짤, 박수, 룰렛, 타이머, 모둠 점수, 주목!, O/X</b> 같은 것이 잠깐 떴다가 사라집니다. 같은 리모컨으로 <b>PPT 슬라이드도 넘기고</b>, 쉬는 시간엔 <b>날씨가 나오는 탁상시계</b>, 자습 시간엔 <b>모래가 떨어지는 공부 타이머</b>가 됩니다. 납땜 없이 <b>노트북에 앱을 깔고, 리모컨에 프로그램을 한 번 올리면</b> 끝이에요.</p>
+    <div class="specs">
+      <div>리모컨 보드<b>Guition JC4827W543C (4.3인치 ESP32-S3)</b></div>
+      <div>노트북<b>Windows 10/11 + 블루투스</b></div>
+      <div>만드는 시간<b>약 1시간 (케이스 출력 별도)</b></div>
+      <div>필요한 실력<b>코딩 몰라도 OK</b></div>
+    </div>
+    <div class="safety-box" role="note">
+      <strong>⚠️ 안전 주의</strong> 리튬폴리머 배터리는 <b>3.7V 1셀</b>만 쓰고, 꽂기 전에 보드의 <b>+/− 표시와 배터리 선 색(빨강 +, 검정 −)</b>이 맞는지 꼭 확인하세요. 반대로 꽂으면 보드가 망가지거나 배터리가 뜨거워질 수 있어요. 부풀거나 뜨거워진 배터리는 바로 빼고 쓰지 않습니다. 커넥터(단자)를 꽂고 뺄 때는 <b>USB 선을 먼저 뽑고</b> 하세요. 학생 동아리에서 만들 때는 선생님이 함께 확인합니다.
+    </div>
+    <nav class="toc" aria-label="목차">
+      <a href="#about"><b>0</b>소개</a>
+      <a href="#prep"><b>1</b>준비물·보드·커넥터</a>
+      <a href="#pc"><b>2</b>노트북 앱</a>
+      <a href="#flash"><b>3</b>리모컨 프로그램</a>
+      <a href="#pair"><b>4</b>블루투스 연결</a>
+      <a href="#case"><b>5</b>케이스·배터리·스피커</a>
+      <a href="#usage"><b>6</b>사용법</a>
+      <a href="#trouble"><b>7</b>막힌 곳과 해결</a>
+      <a href="#download"><b>8</b>파일 받기</a>
+      <a href="#license"><b>9</b>라이선스</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ============================ 0. 소개 ============================ -->
+    <section id="about">
+      <h2><span class="n">0</span>무엇을 만드나</h2>
+      <p>발표하는 학생에게 "잘했어!"라고 말로만 하는 대신, 리모컨 버튼 하나로 TV 화면에 <b>짧은 움짤과 효과음</b>을 띄워 줍니다. 몇 초 뒤 저절로 사라지고 PPT는 그대로 이어서 넘길 수 있어요.</p>
+      <div class="flow" aria-label="동작 원리">
+        <div><b>① 터치 리모컨</b><span>버튼을 누르면 블루투스로 '키보드 키'를 보냄</span></div>
+        <div class="arrow">→</div>
+        <div><b>② 노트북 앱</b><span>작업표시줄에 숨어 있다가 그 키를 받음</span></div>
+        <div class="arrow">→</div>
+        <div><b>③ 교실 TV</b><span>PPT 위에 투명한 창으로 잠깐 그려 줌</span></div>
+      </div>
+      <div class="note"><b>왜 '키보드'로 연결하나요?</b> 리모컨이 윈도우에는 <b>블루투스 키보드</b>처럼 보이기 때문에 드라이버를 깔 필요가 없어요. 보통 키보드에 없는 <b>F13~F24 키</b>를 쓰기 때문에 다른 프로그램과 겹치지도 않습니다. 발표 탭의 버튼은 PageDown·F5 같은 <b>진짜 PPT 단축키</b>를 보내서 PowerPoint가 바로 받아요.</div>
+
+      <h3>할 수 있는 것</h3>
+      <div class="devices">
+        <div><b>🎉 반응</b><span class="tag">최고! · 박수 · 아쉬워 · 웃음 · 대박!</span><br>탭하면 보통, 길게 누르면 크게 + 색종이, 두 손가락으로 누르면 "대박!!"</div>
+        <div><b>🧰 수업 도구</b><span class="tag">룰렛 · 주목 · 조용히 · O/X · 스포트라이트 · QR · 배경음악 · 소음 신호등</span><br>발표자 뽑기, 집중시키기, 퀴즈, 링크 공유, 활동 분위기 만들기</div>
+        <div><b>⏱ 시간</b><span class="tag">1·3·5·10분 · ±1분 · 일시정지 · 공부 타이머</span><br>노트북 화면과 리모컨에 남은 시간과 <b>도트 모래시계</b>가 함께 보여요</div>
+        <div><b>🎤 발표</b><span class="tag">이전/다음 · 처음부터 · 검은 화면 · 레이저 · 펜 · 볼륨</span><br>PPT 프레젠터(무선 리모컨) 대신 쓸 수 있어요</div>
+        <div><b>👥 모둠</b><span class="tag">1~6모둠 ±1 · 점수판</span><br>점수가 바뀌면 화면 왼쪽 위에 점수판이 잠깐 떠요</div>
+        <div><b>🕰 탁상시계</b><span class="tag">와이파이 시간 · 날씨 · 미세먼지</span><br>안 쓸 때는 바늘 시계 + 날씨가 나오는 탁상시계로</div>
+      </div>
+
+      <h3>만드는 순서</h3>
+      <ol class="steps">
+        <li><span>준비물 사기 (보드, USB-C 선, 배터리·스피커는 선택)</span><span class="time">택배 며칠</span></li>
+        <li><span>노트북에 앱 깔기 — 압축 풀고 실행만</span><span class="time">5분</span></li>
+        <li><span>리모컨에 프로그램 올리기 — 크롬에서 버튼 몇 번</span><span class="time">10분</span></li>
+        <li><span>블루투스로 연결하고 버튼 눌러 보기</span><span class="time">5분</span></li>
+        <li><span>케이스 출력하고 배터리·스피커 넣어 조립 (선택)</span><span class="time">출력 2~3시간 + 조립 10분</span></li>
+        <li><span>움짤 넣기 — 폴더에 그림·영상 파일 넣기</span><span class="time">원하는 만큼</span></li>
+      </ol>
+    </section>
+
+    <!-- ============================ 1. 준비물 ============================ -->
+    <section id="prep">
+      <h2><span class="n">1</span>준비물·보드·커넥터</h2>
+      <h3 style="border-top:0;margin-top:4px;padding-top:0">전체 준비물</h3>
+      <div class="tbl"><table>
+        <thead><tr><th>준비물</th><th>규격</th><th>수량</th><th>참고</th></tr></thead>
+        <tbody>
+          <tr><td>리모컨 보드</td><td><b>Guition JC4827W543C</b> (ESP32-S3, 4.3인치 480×272, 정전식 터치)</td><td>1</td><td>모델명 끝 <b>C</b> = 정전식 터치(손가락으로 톡). R은 저항식, N은 터치 없음이라 안 돼요.</td></tr>
+          <tr><td>USB-C 케이블</td><td>데이터가 되는 것</td><td>1</td><td>충전 전용 케이블은 프로그램을 못 올려요. 안 되면 다른 선으로 바꿔 보세요.</td></tr>
+          <tr><td>노트북</td><td>Windows 10/11, 블루투스(BLE) 내장</td><td>1</td><td>교실 TV에 연결해 쓰는 노트북. 소리는 노트북 스피커/TV로 나와요.</td></tr>
+          <tr><td>배터리 (선택)</td><td>리튬폴리머 <b>103450</b>, 3.7V 1셀, 약 2000mAh, <b>1.25mm 2핀</b> 단자</td><td>1</td><td>선 없이 들고 다니려면. 없으면 USB-C 선을 꽂아 써요.</td></tr>
+          <tr><td>스피커 (선택)</td><td><b>2030</b> 박스형 스피커 (20×30mm, 8Ω 1W), <b>1.25mm 2핀</b> 단자</td><td>1</td><td>지금 버전은 소리를 노트북에서 내서 꼭 필요하진 않아요. 케이스에 자리가 있어요.</td></tr>
+          <tr><td>케이스 (선택)</td><td>3D 출력 앞 케이스 + 깊은 뒷판</td><td>1벌</td><td><a href="#case">5. 케이스</a> 참고. 나사는 보드 모서리 구멍에 맞는 작은 나사(M2.5~M3).</td></tr>
+        </tbody>
+      </table></div>
+      <div class="note"><b>보드 살 때</b> 알리익스프레스 등에서 "JC4827W543" 으로 찾으면 나와요. 같은 이름이라도 <b>C(정전식)</b> 인지 꼭 확인하세요. 4MB 플래시 + 8MB PSRAM(N4R8) 모델입니다.</div>
+
+      <h3 id="board">보드 살펴보기 — 버튼과 커넥터</h3>
+      <p>보드 뒤를 보면 작은 단자(커넥터)들과 버튼 두 개가 있어요. 단자 옆에 하얀 글씨로 <b>P6, P7, BOOT, RST</b> 같은 이름이 인쇄돼 있으니, 아래 그림과 표를 보며 하나씩 찾아보세요. (그림은 이해를 돕는 개념도라 실제 위치와 조금 다를 수 있어요.)</p>
+      <figure class="board-fig">
+        <svg viewBox="0 0 560 330" role="img" aria-label="JC4827W543 보드 뒷면 개념도: USB-C, BOOT, RST 버튼, 배터리 단자 P6, 스피커 단자 P7, 확장 핀">
+          <rect x="20" y="20" width="520" height="290" rx="14" class="pcb"/>
+          <circle cx="44" cy="44" r="9" class="hole"/><circle cx="516" cy="44" r="9" class="hole"/>
+          <circle cx="44" cy="286" r="9" class="hole"/><circle cx="516" cy="286" r="9" class="hole"/>
+          <rect x="190" y="110" width="160" height="96" rx="6" class="chip"/>
+          <text x="270" y="152" class="t-chip">ESP32-S3</text><text x="270" y="172" class="t-small">무선 모듈</text>
+          <rect x="248" y="282" width="64" height="26" rx="8" class="usb"/><text x="280" y="270" class="t-lbl">USB-C</text>
+          <rect x="350" y="276" width="26" height="18" rx="3" class="btn"/><text x="363" y="262" class="t-lbl">BOOT</text>
+          <rect x="400" y="276" width="26" height="18" rx="3" class="btn"/><text x="413" y="262" class="t-lbl">RST</text>
+          <rect x="70" y="232" width="44" height="20" rx="3" class="con bat"/><text x="92" y="222" class="t-lbl">P6 배터리</text>
+          <rect x="140" y="232" width="44" height="20" rx="3" class="con spk"/><text x="162" y="222" class="t-lbl">P7 스피커</text>
+          <rect x="60" y="70" width="110" height="18" rx="3" class="pins"/><text x="115" y="104" class="t-small">확장 핀 (P1~P4 등)</text>
+          <rect x="390" y="70" width="110" height="18" rx="3" class="pins"/><text x="445" y="104" class="t-small">확장 핀</text>
+        </svg>
+        <figcaption>JC4827W543 뒷면 개념도 — 실제 보드의 인쇄 글씨(P6, P7, BOOT, RST)로 위치를 확인하세요</figcaption>
+      </figure>
+      <div class="tbl"><table>
+        <thead><tr><th>이름</th><th>모양</th><th>하는 일</th><th>이 프로젝트에서</th></tr></thead>
+        <tbody>
+          <tr><td><b>USB-C</b></td><td>휴대폰 충전 단자와 같은 모양</td><td>전원, 배터리 충전, 프로그램 올리기, 기록(로그) 보기. ESP32-S3에 바로 연결된 USB라 컴퓨터에 꽂으면 <b>"USB 직렬 장치(COM○)"</b>로 보여요.</td><td>처음 프로그램 올릴 때, 그리고 충전할 때</td></tr>
+          <tr><td><b>BOOT</b> 버튼</td><td>작은 누름 버튼</td><td>누른 채 RST를 누르면 <b>'프로그램 받기 모드'</b>가 돼요.</td><td>평소엔 <b>"모두 닫기"</b> 버튼, 3초 누르면 설정 화면</td></tr>
+          <tr><td><b>RST</b> 버튼</td><td>작은 누름 버튼</td><td>보드를 다시 켜요(재시작).</td><td>프로그램 올린 뒤 한 번 눌러 시작</td></tr>
+          <tr><td><b>P6</b> 배터리</td><td>흰색 2핀, <b>1.25mm 간격</b></td><td>3.7V 리튬폴리머 배터리를 꽂는 곳. USB-C를 꽂으면 보드가 배터리를 충전해요.</td><td>배터리 전압을 <b>GPIO5</b>로 읽어 화면 오른쪽 위에 잔량(%)과 충전 중 번개를 보여 줘요</td></tr>
+          <tr><td><b>P7</b> 스피커</td><td>흰색 2핀, <b>1.25mm 간격</b></td><td>보드에 붙은 작은 디지털 앰프(NS4168, I2S)의 출력. 4~8Ω 작은 스피커를 꽂아요.</td><td>지금 버전은 쓰지 않아요 (소리는 노트북에서). 나중에 리모컨 알림음용 자리</td></tr>
+          <tr><td>확장 핀</td><td>구멍 뚫린 핀 줄</td><td>센서 등을 더 연결할 수 있는 핀</td><td>쓰지 않아요</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3 id="connector">커넥터(단자) 이해하기</h3>
+      <p>보드의 배터리·스피커 단자는 <b>"1.25mm 2핀"</b> 커넥터예요. 쇼핑몰에서는 <b>MX1.25, JST 1.25, PH1.25</b> 같은 이름으로 팔아요. 숫자 <b>1.25</b>는 두 핀 사이 간격(mm)이고, <b>2핀</b>은 선이 두 가닥이라는 뜻이에요.</p>
+      <div class="conn-grid">
+        <figure>
+          <svg viewBox="0 0 220 120" role="img" aria-label="1.25mm 2핀 커넥터: 빨간 선 플러스, 검은 선 마이너스, 핀 간격 1.25mm">
+            <rect x="60" y="30" width="100" height="50" rx="6" class="plug"/>
+            <rect x="70" y="40" width="80" height="12" rx="3" class="latch"/>
+            <line x1="90" y1="80" x2="90" y2="112" class="wire-r"/><line x1="130" y1="80" x2="130" y2="112" class="wire-b"/>
+            <text x="90" y="100" class="t-w">+</text><text x="130" y="100" class="t-w">−</text>
+            <line x1="90" y1="22" x2="130" y2="22" class="dim"/><text x="110" y="16" class="t-small">1.25mm</text>
+          </svg>
+          <figcaption>1.25mm 2핀 플러그 (배터리·스피커 선 끝)</figcaption>
+        </figure>
+        <div>
+          <h4>꽂는 방법</h4>
+          <ol>
+            <li><b>USB-C 선을 먼저 뽑아요.</b> (전기가 흐를 때 꽂으면 단자가 상할 수 있어요)</li>
+            <li>플러그의 <b>튀어나온 걸쇠(홈)</b> 방향을 보드 단자 모양에 맞춰요. 반대로는 안 들어가게 생겼어요 — 억지로 밀지 마세요.</li>
+            <li>똑바로 끝까지 밀면 "딸깍" 하고 들어가요.</li>
+            <li><b>뺄 때는 선을 잡아당기지 말고</b> 플러그 몸통을 손톱이나 핀셋으로 잡고 살살 흔들며 빼요. 선을 당기면 선이 빠져 버려요.</li>
+          </ol>
+          <h4>배터리는 +/− 를 꼭 확인</h4>
+          <p>배터리 선은 보통 <b>빨강 = +, 검정 = −</b> 예요. 그런데 판매처에 따라 플러그 안의 <b>선 순서가 반대</b>인 제품이 있어요. 보드 단자 옆의 <b>+ / −</b> 인쇄와 선 색이 맞는지 <b>꽂기 전에</b> 확인하세요. 반대면 플러그의 금속 핀을 바늘로 눌러 빼서 바꿔 끼우거나, 맞는 배터리를 다시 구하세요.</p>
+          <p class="muted">스피커는 +/− 를 바꿔 꽂아도 고장 나지 않아요(소리만 조금 달라질 수 있어요).</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ 2. 노트북 앱 ============================ -->
+    <section id="pc">
+      <h2><span class="n">2</span>노트북 앱 깔기</h2>
+      <ol class="howto">
+        <li><b>앱 받기</b><a class="btn" href="https://github.com/biscuitbox/classreact/releases/latest" target="_blank" rel="noopener">⬇ ClassReact 노트북 앱 받기 (Windows, 약 76MB)</a><br>열린 페이지에서 <code>ClassReact_v0.11_windows.zip</code> 을 눌러 받아요.</li>
+        <li><b>압축 풀기</b>받은 zip 파일을 오른쪽 클릭 → <span class="menu">압축 풀기</span>. 바탕화면이나 문서 폴더처럼 찾기 쉬운 곳에 두세요. 파이썬 같은 것을 따로 설치할 필요는 없어요.</li>
+        <li><b>실행</b><code>ClassReact</code> 폴더 안의 <code>ClassReact.exe</code> 를 두 번 클릭. 처음엔 파란 경고창(Windows의 PC 보호)이 뜰 수 있어요 → <span class="menu">추가 정보</span> → <span class="menu">실행</span>.</li>
+        <li><b>잘 켜졌는지 확인</b>작업표시줄 오른쪽(시계 옆, <span class="k">^</span> 안쪽일 수도 있어요)에 <b>노란 동그라미 "!"</b> 아이콘이 생기면 성공. 이 아이콘을 <b>오른쪽 클릭</b>하면 모든 기능을 리모컨 없이 시험해 볼 수 있어요.</li>
+        <li><b>리모컨 없이 키보드로 시험</b><span class="k">Ctrl</span>+<span class="k">Alt</span>+<span class="k">1</span> 을 누르면 "최고!" 반응이 떠요. (<span class="k">A</span> 주목, <span class="k">R</span> 룰렛, <span class="k">T</span> 1분 타이머, <span class="k">W</span> 공부 타이머, <span class="k">0</span> 모두 닫기)</li>
+        <li><b>자동으로 켜지게</b> (선택) 아이콘 오른쪽 클릭 → <span class="menu">윈도우 시작 시 자동 실행</span>.</li>
+      </ol>
+      <div class="warn-note"><b>학교 노트북에서 실행이 막히면</b> USB 메모리로 복사해 실행하거나(인터넷에서 받은 표시가 붙지 않아요), 정보 담당 선생님께 실행 허용을 부탁하세요. 보안 프로그램이 "전역 단축키"를 막는 경우도 있어요.</div>
+
+      <h3 id="media">움짤 넣기 (중요!)</h3>
+      <p>저작권 때문에 <b>반응 움짤은 들어 있지 않아요.</b> 효과음과 배경음악만 들어 있습니다. 직접 넣어 주세요.</p>
+      <ol>
+        <li>아이콘 오른쪽 클릭 → <span class="menu">움짤 폴더 열기</span> 를 누르면 <code>media\default</code> 폴더가 열려요.</li>
+        <li>안에 반응마다 폴더가 있어요: <code>great</code>(최고!) · <code>clap</code>(박수) · <code>oops</code>(아쉬워) · <code>funny</code>(웃음) · <code>combo</code>(대박).</li>
+        <li>폴더에 <b>GIF, WebP, PNG, JPG</b> 그림이나 <b>소리 있는 MP4 영상</b>을 넣으면 끝. 앱을 다시 켤 필요도 없어요. 여러 개 넣으면 돌아가며 나와요.</li>
+        <li>같은 이름의 소리 파일(<code>wow.gif</code> + <code>wow.mp3</code>)을 넣으면 함께 재생돼요.</li>
+      </ol>
+      <div class="note"><b>어떤 움짤을 넣을까?</b> 학생이 직접 만든 그림·움짤(허락 받기), 선생님이 만든 것, 자유 이용(CC0) 자료를 권장해요. 학기마다 <code>media</code> 안에 새 폴더(예: <code>2학기-학생작</code>)를 만들어 같은 구조로 넣으면, 리모컨의 <span class="menu">시즌 변경</span>으로 바꿔 쓸 수 있어요.</div>
+
+      <h3>설정 바꾸기</h3>
+      <p>아이콘 오른쪽 클릭 → <span class="menu">설정 파일 열기</span> (메모장으로 열려요). 반응 자막, 타이머 시간, 공부 시간(25분/5분), 모둠 이름, 소음 모드 등을 바꿀 수 있어요. 저장 후 <span class="menu">설정 다시 읽기</span>. 룰렛에 학생 이름을 쓰려면 <code>data\students.example.txt</code> 를 복사해 <code>students.txt</code> 로 이름을 바꾸고 한 줄에 한 명씩 적으세요 (이 파일은 노트북에만 있어요).</p>
+    </section>
+
+    <!-- ============================ 3. 리모컨 프로그램 ============================ -->
+    <section id="flash">
+      <h2><span class="n">3</span>리모컨에 프로그램 올리기</h2>
+      <p>가장 쉬운 방법은 <b>크롬(또는 엣지) 브라우저에서 바로 올리기</b>예요. 프로그램 설치가 필요 없어요.</p>
+      <h3 style="border-top:0">방법 A — 웹 브라우저로 (추천)</h3>
+      <ol class="howto">
+        <li><b>펌웨어 파일 받기</b><a class="btn" href="https://github.com/biscuitbox/classreact/releases/latest" target="_blank" rel="noopener">⬇ 리모컨 펌웨어 받기</a><br>열린 페이지에서 <code>classreact_remote_v0.11_jc4827w543.bin</code> 을 받아요 (한 파일, 약 1.7MB).</li>
+        <li><b>보드를 '받기 모드'로</b>USB-C 선으로 보드를 노트북에 연결한 다음, <b>BOOT 버튼을 누른 채로 RST 버튼을 한 번 눌렀다 떼고</b>, 그다음 BOOT에서 손을 떼요. 화면이 꺼지거나 멈춘 것처럼 보이면 성공이에요.</li>
+        <li><b>웹 업로더 열기</b>크롬에서 <a href="https://espressif.github.io/esptool-js/" target="_blank" rel="noopener">Espressif 웹 플래셔(esptool-js)</a> 를 열어요.</li>
+        <li><b>연결</b><span class="menu">Connect</span> 를 누르고 목록에서 <b>"USB JTAG/serial debug unit"</b> 또는 <b>"USB 직렬 장치"</b> 를 골라 <span class="menu">연결</span>.</li>
+        <li><b>파일 지정</b>Flash Address 칸에 <code>0x0</code> 을 쓰고, 받은 <code>.bin</code> 파일을 골라요. (처음 한 번은 <span class="menu">Erase Flash</span> 로 지우고 해도 좋아요)</li>
+        <li><b>올리기</b><span class="menu">Program</span> 을 누르고 100%가 될 때까지 기다려요(1~2분).</li>
+        <li><b>시작</b>끝나면 보드의 <b>RST 버튼을 한 번</b> 눌러요. 위쪽에 탭 6개(★ 반응 도구 시간 발표 모둠)가 보이면 성공!</li>
+      </ol>
+      <details><summary>방법 B — 코드를 고쳐서 올리고 싶을 때 (VS Code + PlatformIO)</summary><div class="body">
+        <ol>
+          <li><a href="https://github.com/biscuitbox/classreact" target="_blank" rel="noopener">GitHub 저장소</a>에서 코드를 받아요 (<span class="menu">Code → Download ZIP</span>).</li>
+          <li>VS Code를 설치하고 확장에서 <b>PlatformIO IDE</b>를 설치해요. 윈도우 사용자 폴더 이름이 한글이면 오류가 나니, PlatformIO를 <code>C:\pio</code> 같은 영어 경로에 두세요.</li>
+          <li>VS Code로 <code>firmware</code> 폴더를 열고, 아래 파란 줄의 <span class="menu">→ (Upload)</span> 를 눌러요. "Wrong boot mode"가 나오면 위의 BOOT+RST를 하고 다시.</li>
+          <li>버튼 글자(한글)를 바꾸려면 <code>tools/gen_labels.py</code> 를 고치고 실행해요 (파이썬 + Pillow). 보드 설정은 <code>include/config.h</code> 에 있어요 — 이 보드는 <code>LCD_IPS false</code> (true면 색이 반전돼요).</li>
+        </ol>
+      </div></details>
+    </section>
+
+    <!-- ============================ 4. 블루투스 ============================ -->
+    <section id="pair">
+      <h2><span class="n">4</span>블루투스로 연결하고 시험하기</h2>
+      <ol class="howto">
+        <li><b>노트북에서 장치 추가</b>윈도우 <span class="menu">설정 → Bluetooth 및 장치 → 장치 추가 → Bluetooth</span> 에서 <b>ClassReact</b> 를 골라요. 키보드로 연결돼요.</li>
+        <li><b>연결 확인</b>리모컨 오른쪽 위의 동그란 점이 <span class="light" style="background:#3cd26e"></span><b>초록</b>이면 연결됨, 회색이면 기다리는 중이에요.</li>
+        <li><b>눌러 보기</b>노트북 앱이 켜진 상태에서 리모컨 <span class="menu">반응</span> 탭의 <b>최고!</b> 를 눌러 보세요. TV(노트북) 화면에 반응이 뜨면 완성!</li>
+      </ol>
+      <div class="note"><b>프로그램을 새 버전으로 바꾼 뒤</b> 볼륨 버튼 같은 새 기능이 안 되면, 윈도우 블루투스 목록에서 ClassReact를 <b>장치 제거</b>한 다음 다시 추가하세요. 리모컨 설정의 <span class="menu">BT 지우기</span>(3초 안에 두 번)로 리모컨 쪽 기억도 지울 수 있어요.</div>
+    </section>
+
+    <!-- ============================ 5. 케이스 ============================ -->
+    <section id="case">
+      <h2><span class="n">5</span>케이스·배터리·스피커</h2>
+      <p>케이스는 두 부분이에요. <b>앞 케이스</b>는 MakerWorld에 공개된 Minh Quang 님의 디자인을 그대로 쓰고, 배터리와 스피커가 들어가도록 깊게 만든 <b>뒷판</b>을 여기서 받으세요.</p>
+      <div class="gallery two">
+        <figure><img src="images/back-cover-1.png" alt="깊은 뒷판 3D 모델, 바깥쪽에서 본 모습" loading="lazy"><figcaption>깊은 뒷판 (출력 방향)</figcaption></figure>
+        <figure><img src="images/back-cover-2.png" alt="깊은 뒷판 3D 모델, 뒤집어서 본 모습" loading="lazy"><figcaption>뒤집어서 본 모습 — 아래쪽에 USB-C 구멍</figcaption></figure>
+      </div>
+      <div class="tbl"><table class="fit">
+        <thead><tr><th>부품</th><th>받는 곳</th><th>크기</th></tr></thead>
+        <tbody>
+          <tr><td>앞 케이스</td><td><a href="https://makerworld.com/en/models/2472493-guition-jc4827w543-case" target="_blank" rel="noopener">MakerWorld — Guition JC4827w543 case (Minh Quang)</a><br><small>원 디자이너의 라이선스 때문에 파일을 여기 올리지 않고 링크로 안내해요.</small></td><td>—</td></tr>
+          <tr><td>깊은 뒷판 (103450 배터리 + 2030 스피커용)</td><td><a href="classreact_back_cover_103450_2030spk.stl" download>⬇ classreact_back_cover_103450_2030spk.stl</a></td><td>약 83 × 127 × 14mm</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>출력하기</h3>
+      <ul>
+        <li>PLA, 노즐 0.4mm, 층 높이 0.2mm, 벽 4겹, 채움 15% 정도면 충분해요.</li>
+        <li>뒷판은 STL을 열었을 때의 방향 그대로(넓은 면이 바닥) 출력하면 서포트가 거의 필요 없어요.</li>
+      </ul>
+
+      <h3 id="battery">배터리 넣기 — 103450</h3>
+      <div class="tbl"><table class="fit">
+        <tbody>
+          <tr><td>종류</td><td>리튬폴리머(LiPo) 1셀, 공칭 3.7V (완충 4.2V)</td></tr>
+          <tr><td>크기 이름 103450</td><td>두께 <b>10</b>mm × 폭 <b>34</b>mm × 길이 <b>50</b>mm — 숫자가 그대로 크기예요</td></tr>
+          <tr><td>용량</td><td>약 1800~2000mAh</td></tr>
+          <tr><td>단자</td><td>1.25mm 2핀 (보드 <b>P6</b>) — 다른 크기(2.0mm 등)면 변환선이 필요해요</td></tr>
+          <tr><td>보호회로</td><td><b>보호회로(PCM) 있는 배터리</b>를 사세요 (배터리 끝에 작은 기판이 붙어 있어요)</td></tr>
+          <tr><td>사용 시간 (예상)</td><td>화면 밝기·블루투스 사용에 따라 대략 한나절 정도. 실제 시간은 아직 재는 중이에요 — 쉬는 시간에 USB-C로 충전하세요.</td></tr>
+        </tbody>
+      </table></div>
+      <ul>
+        <li>충전은 USB-C 선을 꽂으면 보드가 알아서 해요. 화면 오른쪽 위에 잔량(%)과 <b>번개 표시</b>(충전 중)가 보여요. USB를 꽂은 동안에는 100%로 보일 수 있어요.</li>
+        <li>배터리는 양면테이프로 뒷판 바닥에 고정하고, 선이 보드 나사나 날카로운 모서리에 눌리지 않게 정리해요.</li>
+        <li>잔량 표시가 이상하면 리모컨 <span class="menu">설정 → 배터리 점검</span> 에서 GPIO5 값(배터리 전압의 절반)을 확인할 수 있어요.</li>
+      </ul>
+
+      <h3 id="speaker">스피커 넣기 — 2030</h3>
+      <ul>
+        <li>2030 = 20mm × 30mm 크기의 작은 박스형 스피커예요. 8Ω 1W 정도면 맞아요.</li>
+        <li>보드의 <b>P7</b> 단자(1.25mm 2핀)에 꽂고, 뒷판의 스피커 자리에 양면테이프로 붙여요.</li>
+        <li><b>지금 버전(v0.11)은 리모컨에서 소리를 내지 않아요</b> — 효과음은 노트북으로 나와요. 다음 버전에서 리모컨 알림음(타이머 끝 등)에 쓸 자리예요. 지금은 빼도 괜찮아요.</li>
+      </ul>
+
+      <h3>조립 순서</h3>
+      <ol>
+        <li><b>USB-C 선을 뽑은 상태</b>에서 배터리(P6)·스피커(P7) 플러그를 보드에 꽂아요.</li>
+        <li>화면이 앞 케이스 창에 맞게 보드를 넣어요. USB-C 단자가 케이스 구멍 쪽에 오게 해요.</li>
+        <li>배터리·스피커를 뒷판 칸에 붙이고, 선이 끼지 않게 정리한 뒤 뒷판을 덮어요.</li>
+        <li>네 모서리 나사를 조여요. <b>너무 세게 조이지 마세요</b> — 화면이 눌려 터치가 이상해질 수 있어요.</li>
+        <li>USB-C를 꽂아 화면이 켜지고 충전 번개가 보이면 끝!</li>
+      </ol>
+      <div class="warn-note"><b>조립할 때 꼭</b> 케이스가 보드 뒤의 <b>BOOT 버튼을 계속 누르지 않게</b> 해 주세요 (누른 채 켜지면 프로그램 받기 모드가 돼요). 배터리가 나사 기둥이나 보드 부품에 눌리지 않게, 뒷판을 덮을 때 힘을 주지 않아도 닫히는지 확인하세요.</div>
+    </section>
+
+    <!-- ============================ 6. 사용법 ============================ -->
+    <section id="usage">
+      <h2><span class="n">6</span>사용법</h2>
+      <h3 style="border-top:0">리모컨 화면 미리 보기</h3>
+      <p>아래 탭을 눌러 보세요. 실제 리모컨과 같은 배치예요.</p>
+      <div class="remote" id="remote">
+        <div class="r-top">
+          <div class="r-tabs" role="tablist" aria-label="리모컨 탭"></div>
+          <div class="r-status"><span class="r-dot"></span><span class="r-bat"><i></i></span><span class="r-pct">87%</span><span class="r-set">설정</span></div>
+        </div>
+        <div class="r-body" id="rBody"></div>
+        <div class="r-hint" id="rHint"></div>
+      </div>
+      <p class="muted" id="rDesc"></p>
+
+      <h3>어디서나 똑같은 조작</h3>
+      <div class="tbl"><table class="fit">
+        <tbody>
+          <tr><td>톡 누르기</td><td>버튼 실행 (손을 뗄 때 보내요)</td></tr>
+          <tr><td>길게 누르기</td><td>반응 → <b>크게 + 색종이</b>, 모둠 → <b>−1</b>, 점수 초기화는 2초</td></tr>
+          <tr><td>두 손가락 (반응 탭)</td><td><b>"대박!!"</b> 콤보</td></tr>
+          <tr><td>BOOT 버튼 짧게</td><td>노트북 화면의 반응·룰렛 등 <b>모두 닫기</b> (설정·시계 화면에서는 나가기)</td></tr>
+          <tr><td>설정 열기</td><td>오른쪽 위 <b>"설정"</b> 글자를 <b>2초</b> 누르거나 BOOT 버튼 <b>3초</b></td></tr>
+          <tr><td>화면이 어두워지면</td><td>첫 터치는 화면만 켜요 (버튼은 안 눌려요)</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>노트북(TV) 화면에 뜨는 것</h3>
+      <div class="gallery">
+        <figure><img src="images/pc-reaction.png" alt="크게 + 색종이 반응" loading="lazy"><figcaption>반응 (길게 = 크게 + 색종이)</figcaption></figure>
+        <figure><img src="images/pc-attention.png" alt="주목 신호" loading="lazy"><figcaption>주목! — 차임 소리와 함께</figcaption></figure>
+        <figure><img src="images/pc-ox-count.png" alt="O/X 카운트다운" loading="lazy"><figcaption>O/X 3·2·1 → "들어요!"</figcaption></figure>
+        <figure><img src="images/pc-ox-o.png" alt="O 정답" loading="lazy"><figcaption>O 정답 / X 오답</figcaption></figure>
+        <figure><img src="images/pc-roulette.png" alt="발표자 룰렛" loading="lazy"><figcaption>발표자 룰렛 (모두 뽑힐 때까지 중복 없음)</figcaption></figure>
+        <figure><img src="images/pc-timer-score.png" alt="타이머와 모둠 점수판" loading="lazy"><figcaption>타이머(오른쪽 위)와 모둠 점수판</figcaption></figure>
+        <figure><img src="images/pc-study.png" alt="공부 타이머 모래시계" loading="lazy"><figcaption>공부 타이머 — 도트 모래시계</figcaption></figure>
+        <figure><img src="images/pc-noise.png" alt="소음 신호등" loading="lazy"><figcaption>소음 신호등 (왼쪽 아래)</figcaption></figure>
+        <figure><img src="images/pc-spotlight.png" alt="스포트라이트" loading="lazy"><figcaption>스포트라이트 — 마우스 주변만 밝게</figcaption></figure>
+        <figure><img src="images/pc-qr.png" alt="QR 코드 띄우기" loading="lazy"><figcaption>QR — 복사한 주소를 크게</figcaption></figure>
+      </div>
+      <div class="tbl"><table>
+        <thead><tr><th>도구</th><th>쓰는 법</th></tr></thead>
+        <tbody>
+          <tr><td>🎡 발표자 룰렛</td><td>번호(기본 1~25번) 또는 <code>students.txt</code> 이름 중에서 뽑아요. 모두 한 번씩 뽑힐 때까지 다시 안 나와요.</td></tr>
+          <tr><td>📣 주목! / 🤫 조용히!</td><td>주목은 차임과 큰 글자가 3초, 조용히는 화면을 가렸다가 다시 누르면 풀려요.</td></tr>
+          <tr><td>⭕❌ O/X</td><td>"O/X 3·2·1" 로 카운트다운 → 학생들이 손을 들면, "O 정답"(색종이) 또는 "X 오답".</td></tr>
+          <tr><td>🔦 스포트라이트</td><td>누를 때마다 보통 → 크게 → 끔. 화면이 어두워지고 <b>마우스 주변만</b> 밝아요. 클릭은 그대로 돼요.</td></tr>
+          <tr><td>🔳 QR 띄우기</td><td>노트북에서 주소(링크)를 <span class="k">Ctrl</span>+<span class="k">C</span> 로 복사한 뒤 누르면 크게 QR이 떠요. 학생들이 휴대폰으로 찍어 들어가요. 한 번 더 누르면 닫혀요.</td></tr>
+          <tr><td>🎵 배경음악</td><td>모둠 활동 때 잔잔한 음악. 타이머가 끝나면 저절로 작아지며 꺼져요. <code>media\_bgm</code> 폴더에 mp3를 넣으면 섞어서 나와요.</td></tr>
+          <tr><td>🚦 소음 신호등</td><td>노트북 마이크로 소리 크기를 재요. 켤 때 <b>3초 동안 조용히</b> 해야 기준을 잡아요. <span class="menu">소음 모드</span>로 수업(보통) / 모둠(너그럽게) / 시험(엄격하게). 빨간불이 2초 넘으면 알림음. 녹음은 하지 않아요.</td></tr>
+          <tr><td>⏱ 타이머</td><td>1·3·5·10분, ±1분, 일시정지. 마지막 10초는 빨갛게 깜빡이고 끝나면 "시간 끝!"과 소리.</td></tr>
+          <tr><td>⏳ 공부 타이머</td><td>25분 집중 → 모래시계가 뒤집히며 5분 휴식 → 다시 집중. 리모컨 시간 탭 오른쪽에도 같은 모래시계가 보이고, 누르면 크게 + 메뉴(시작/멈춤, 처음부터, 25/5·50/10·15/3분, +5분, 방향).</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>🎤 발표(PPT) 탭</h3>
+      <p>먼저 노트북에서 <b>슬라이드 쇼 화면을 마우스로 한 번 클릭</b>해 두세요(키가 PPT로 가도록). 양쪽 큰 버튼이 이전/다음이에요.</p>
+      <div class="tbl"><table class="fit">
+        <tbody>
+          <tr><td>처음부터 / 현재부터 / 끝내기</td><td>F5 / Shift+F5 / Esc</td></tr>
+          <tr><td>번호 이동</td><td>숫자를 누르고 '이동' → 그 슬라이드로</td></tr>
+          <tr><td>검은 화면 / 흰 화면</td><td>잠깐 화면을 가릴 때. 한 번 더 누르면 돌아와요</td></tr>
+          <tr><td>레이저 · 펜 · 지우개 · 다 지우기 · 화살표</td><td>PowerPoint 슬라이드 쇼의 펜 도구 (마우스로 그려요)</td></tr>
+          <tr><td>동영상 · 커서 숨김</td><td>슬라이드 안 동영상 재생/멈춤, 마우스 커서 숨기기</td></tr>
+          <tr><td>소리 − / 음소거 / 소리 +</td><td>노트북 전체 볼륨</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>🕰 탁상시계</h3>
+      <p>시간 탭의 <span class="menu">시계</span> 버튼, 또는 설정의 <span class="menu">안 만지면 → 3분 뒤 시계로</span> 로 쉬는 동안 저절로 시계가 돼요.</p>
+      <ul>
+        <li>위: 날짜·요일·지역, <span class="light" style="background:#3cd26e"></span>초록 점 = 시간·날씨 받음, <span class="light" style="background:#f2b705"></span>노랑 = 받는 중, 회색 = 인터넷 없음, 배터리</li>
+        <li>가운데: 바늘 시계(초침은 메뉴에서 켬/끔)와 큰 '오전 9:41'</li>
+        <li>아래: 날씨 · 기온 · 습도 · 미세먼지/초미세먼지 등급 <span class="grade g0">좋음</span> <span class="grade g1">보통</span> <span class="grade g2">나쁨</span> <span class="grade g3">매우나쁨</span></li>
+        <li><b>화면을 누르면 시계 메뉴</b>: 시간 맞추기 · 와이파이·날씨 · 모양 · 초침 · 방향 바꾸기 · 닫기 · 시계 나가기</li>
+        <li><b>방향 바꾸기</b>: 노란 테두리가 뜨면 <b>아래로 둘 쪽 가장자리</b>를 눌러요. 세워 두면 세로 시계가 돼요.</li>
+        <li>와이파이가 없으면 <span class="menu">시간 맞추기</span>에서 −/+ 로 직접 맞춰요(꾹 누르면 빨리 바뀌어요). 전원이 완전히 꺼지면 다시 맞춰야 해요.</li>
+      </ul>
+
+      <h3>🌐 와이파이와 날씨 위치</h3>
+      <ol>
+        <li>설정(오른쪽 위 "설정" 2초) → <span class="menu">Wi-Fi 설정</span> → <span class="menu">+ 주변 와이파이 찾아서 추가</span></li>
+        <li>목록에서 우리 와이파이 이름을 톡 → 화면 키보드로 비밀번호 → <span class="menu">확인</span>. (대문자 키, #+= 로 기호. 목록에 없는 숨긴 와이파이는 <span class="menu">직접 입력</span>)</li>
+        <li>"연결 잘 됨"이 뜨면 저장돼요. 3개까지 저장(학교·집·휴대폰 핫스팟).</li>
+        <li><span class="menu">날씨 위치</span>에서 17개 도시 중 우리 지역을 골라요.</li>
+      </ol>
+      <div class="note">리모컨은 와이파이를 <b>계속 켜 두지 않아요.</b> 켜질 때와 30분마다 잠깐 켜서 시간·날씨를 받고 바로 꺼요(배터리와 블루투스 반응을 지키려고). 리모컨을 만지는 동안은 10초쯤 기다렸다가 받아요. <b>2.4GHz</b> 와이파이만 되고, 로그인 화면이 뜨는 학교 와이파이는 안 돼요 → 휴대폰 핫스팟을 추천해요.</div>
+
+      <h3>⭐ 즐겨찾기 · ⚙️ 설정</h3>
+      <ul>
+        <li><b>★ 탭</b>: 아래 <span class="menu">★ 편집</span> → 다른 탭을 돌며 자주 쓰는 버튼을 누르면 ★ 가 붙어요(12개까지) → <span class="menu">완료</span>. 즐겨찾기가 있으면 켤 때 ★ 탭부터 나와요.</li>
+        <li><b>설정</b>: 화면 밝기 · 안 만지면(1/3/10분 뒤 어둡게, 3분 뒤 시계로, 안 함) · <b>화면 모양(어둡게/밝게)</b> · BT 지우기 · 가운데 <b>터치 방향 뒤집기</b>(터치가 반대로 되면) · Wi-Fi · 날씨 지역 · 배터리 점검</li>
+        <li><b>절전</b>: 시간 탭의 <span class="menu">절전</span> → 화면이 꺼져요. BOOT 버튼이나 화면을 누르면 다시 켜져요(처음부터 다시 켜져서 블루투스가 다시 연결돼요).</li>
+      </ul>
+
+      <h3>수업에서 이렇게 써 보세요</h3>
+      <ul>
+        <li><b>발표 수업</b>: 발표가 끝나면 <span class="menu">박수</span>, 잘하면 길게 눌러 <span class="menu">최고!</span> 크게. 다음 발표자는 <span class="menu">룰렛</span>.</li>
+        <li><b>개념 확인 퀴즈</b>: 문제 슬라이드 → <span class="menu">O/X 3·2·1</span> → 손 들기 → <span class="menu">O 정답</span>/<span class="menu">X 오답</span> → 모둠 점수 +1.</li>
+        <li><b>모둠 활동</b>: <span class="menu">5분</span> 타이머 + <span class="menu">배경음악</span> + <span class="menu">소음 신호등(모둠 모드)</span>. 타이머가 끝나면 음악도 저절로 꺼져요.</li>
+        <li><b>자습 시간</b>: <span class="menu">공부 타이머</span>로 TV와 리모컨에 모래시계를.</li>
+      </ul>
+    </section>
+
+    <!-- ============================ 7. 문제 해결 ============================ -->
+    <section id="trouble">
+      <h2><span class="n">7</span>막힌 곳과 해결</h2>
+      <h3>프로그램 올릴 때</h3>
+      <details><summary>웹 플래셔에 포트가 안 보여요</summary><div class="body"><ul><li>USB-C 선이 <b>데이터 선</b>인지 확인하세요 (충전 전용이면 안 보여요).</li><li>보드를 BOOT+RST로 받기 모드로 만든 뒤 다시 Connect.</li><li>크롬·엣지에서만 돼요 (사파리·파이어폭스 안 됨).</li></ul></div></details>
+      <details><summary>"Wrong boot mode" / "Failed to connect"</summary><div class="body"><p>보드가 받기 모드가 아니에요. <b>BOOT를 누른 채 RST를 눌렀다 떼고</b>, BOOT에서 손을 뗀 다음 다시 올리세요. 다 올린 뒤에는 RST를 한 번 눌러야 새 프로그램이 시작돼요.</p></div></details>
+      <details><summary>색이 이상해요 (초록이 보라, 노랑이 파랑)</summary><div class="body"><p>화면 색 반전 설정이 맞지 않은 거예요. 이 페이지의 펌웨어는 이미 맞춰져 있어요. 직접 빌드했다면 <code>include/config.h</code> 의 <code>LCD_IPS</code> 를 <code>false</code> 로.</p></div></details>
+      <h3>쓸 때</h3>
+      <details><summary>리모컨을 눌러도 노트북에 아무것도 안 떠요</summary><div class="body"><ul><li>리모컨 오른쪽 위 점이 <b>초록</b>인지 (블루투스 연결) 확인. 회색이면 윈도우 블루투스에서 ClassReact 연결 확인.</li><li>노트북 작업표시줄에 노란 "!" 아이콘(앱)이 있는지 확인. 없으면 ClassReact.exe 실행.</li><li>"연결 안 됨!"이 리모컨 아래에 뜨면 블루투스가 끊긴 거예요. 리모컨 RST 후 잠시 기다리세요.</li><li>그래도 안 되면 윈도우에서 ClassReact <b>장치 제거 → 다시 추가</b>.</li></ul></div></details>
+      <details><summary>터치한 곳과 다른 버튼이 눌려요</summary><div class="body"><p>설정 화면 <b>가운데 큰 버튼(터치 방향 뒤집기)</b>을 누르세요. 가운데라서 터치가 반대여도 눌려요. 설정은 오른쪽 위 "설정" 2초 또는 BOOT 3초.</p></div></details>
+      <details><summary>발표 탭 버튼이 PPT에서 안 먹어요</summary><div class="body"><p>키가 PowerPoint로 가야 해요. 슬라이드 쇼 화면을 마우스로 한 번 클릭해 두세요. 다른 창(카톡, 브라우저)이 앞에 있으면 그쪽으로 가요.</p></div></details>
+      <details><summary>탁상시계에 날씨가 안 나와요 / 시간이 틀려요</summary><div class="body"><ul><li>Wi-Fi 설정 화면 오른쪽 위 상태를 보세요: <b>비밀번호 확인</b>, <b>와이파이를 못 찾았어요</b>(5GHz 전용이거나 너무 멂), <b>인터넷 응답 없음</b>(로그인 화면 있는 와이파이).</li><li>날씨 칸의 "code 숫자"를 알려 주시면 원인을 찾기 쉬워요.</li><li>리모컨을 계속 만지고 있으면 받기를 미뤄요. 10초쯤 그대로 두세요. 바로 받으려면 <span class="menu">지금 받기</span>.</li></ul></div></details>
+      <details><summary>소음 신호등이 "마이크를 찾을 수 없어요"</summary><div class="body"><p>노트북에 마이크가 없거나 막혀 있어요. 윈도우 <span class="menu">설정 → 개인 정보 → 마이크</span> 에서 데스크톱 앱의 마이크 사용을 켜세요.</p></div></details>
+      <details><summary>노트북의 공부 시간과 리모컨 시간이 달라요</summary><div class="body"><p>리모컨에서 고른 50/10·15/3분과 +5분은 리모컨에만 적용돼요. 노트북 모래시계는 설정 파일(<code>config.yaml</code>)의 <code>study</code> 시간(기본 25/5분)으로 돌아요. 같이 바꾸려면 설정 파일도 고치세요.</p></div></details>
+      <details><summary>배터리가 항상 100%예요</summary><div class="body"><p>USB-C를 꽂아 두면 충전 전압 때문에 100%로 보여요. 선을 뽑고 잠시 쓰면 실제 잔량이 나와요.</p></div></details>
+    </section>
+
+    <!-- ============================ 8. 파일 ============================ -->
+    <section id="download">
+      <h2><span class="n">8</span>파일 받기</h2>
+      <p>
+        <a class="btn" href="https://github.com/biscuitbox/classreact/releases/latest" target="_blank" rel="noopener">⬇ 노트북 앱 + 리모컨 펌웨어 (GitHub Releases)</a>
+        <a class="btn" href="classreact_back_cover_103450_2030spk.stl" download>⬇ 깊은 뒷판 STL</a>
+        <a class="btn" href="https://github.com/biscuitbox/classreact" target="_blank" rel="noopener">💻 전체 코드 (GitHub)</a>
+      </p>
+      <div class="tbl"><table>
+        <thead><tr><th>파일</th><th>내용</th></tr></thead>
+        <tbody>
+          <tr><td><code>ClassReact_v0.11_windows.zip</code></td><td>노트북 앱 (압축 풀고 ClassReact.exe). 효과음·배경음악 포함, 움짤 없음</td></tr>
+          <tr><td><code>classreact_remote_v0.11_jc4827w543.bin</code></td><td>리모컨 펌웨어 한 파일 (웹 플래셔로 주소 0x0)</td></tr>
+          <tr><td><code>classreact_back_cover_103450_2030spk.stl</code></td><td>배터리 103450 + 스피커 2030이 들어가는 깊은 뒷판</td></tr>
+          <tr><td>GitHub 저장소</td><td><code>pc-app/</code> 노트북 앱(Python) · <code>firmware/</code> 리모컨(PlatformIO) · <code>docs/</code> 설계 문서(PRD)</td></tr>
+        </tbody>
+      </table></div>
+      <h3>코드 구조 (고쳐 보고 싶은 사람에게)</h3>
+      <div class="tbl"><table class="fit">
+        <tbody>
+          <tr><td><code>firmware/src/main.cpp</code></td><td>리모컨 화면 전부 (탭, 버튼 표 <code>ITEMS[]</code>, 설정, 시계, 와이파이, 키보드)</td></tr>
+          <tr><td><code>firmware/include/config.h</code></td><td>핀, 반응 색, 타이머 시간, 배터리, 도시 좌표</td></tr>
+          <tr><td><code>firmware/tools/gen_labels.py</code></td><td>버튼 한글 글자를 그림으로 만들기</td></tr>
+          <tr><td><code>pc-app/config.yaml</code></td><td>반응 이름·자막, 타이머, 공부 시간, 모둠 이름</td></tr>
+          <tr><td><code>pc-app/classreact/</code></td><td>노트북 화면에 그리는 코드 (layers.py, extra_layers.py 등)</td></tr>
+          <tr><td>키 약속</td><td><code>firmware/include/protocol.h</code> ⇔ <code>pc-app/classreact/protocol.py</code> 는 항상 같이 고쳐요</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <!-- ============================ 9. 라이선스 ============================ -->
+    <section id="license">
+      <h2><span class="n">9</span>사용한 외부 자료와 라이선스</h2>
+      <div class="tbl"><table>
+        <thead><tr><th>자료</th><th>쓰인 곳</th><th>라이선스·조건</th></tr></thead>
+        <tbody>
+          <tr><td><a href="https://makerworld.com/en/models/2472493-guition-jc4827w543-case" target="_blank" rel="noopener">Guition JC4827w543 case</a> (Minh Quang, MakerWorld)</td><td>앞 케이스</td><td>MakerWorld 원 페이지의 라이선스를 따름 — 파일 재배포 안 함</td></tr>
+          <tr><td><a href="https://github.com/moononournation/Arduino_GFX" target="_blank" rel="noopener">GFX Library for Arduino</a></td><td>리모컨 화면 그리기</td><td>저장소 라이선스 참고</td></tr>
+          <tr><td><a href="https://github.com/TAMCTec/gt911-arduino" target="_blank" rel="noopener">TAMC_GT911</a></td><td>터치</td><td>저장소 라이선스 참고</td></tr>
+          <tr><td><a href="https://arduinojson.org/" target="_blank" rel="noopener">ArduinoJson</a></td><td>날씨 데이터 읽기</td><td>MIT</td></tr>
+          <tr><td><a href="https://github.com/espressif/arduino-esp32" target="_blank" rel="noopener">Arduino-ESP32</a> (BLE, WiFi, HTTPClient)</td><td>블루투스·와이파이</td><td>LGPL 2.1 / Apache-2.0</td></tr>
+          <tr><td><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></td><td>날씨, 미세먼지(CAMS 예측)</td><td>데이터 CC BY 4.0 · 비상업 무료</td></tr>
+          <tr><td>PySide6 (Qt) · numpy · PyYAML · qrcode · PyInstaller</td><td>노트북 앱</td><td>LGPLv3 · BSD · MIT · BSD · GPL(예외 조항)</td></tr>
+          <tr><td>맑은 고딕</td><td>리모컨 한글 글자를 그림으로 만들 때</td><td>윈도우 글꼴 (글자 그림만 펌웨어에 들어감)</td></tr>
+        </tbody>
+      </table></div>
+      <p>효과음과 기본 배경음악은 코드(<code>tools/gen_sounds.py</code>)로 직접 합성한 소리예요. 탁상시계 화면 구성과 와이파이 화면은 같은 과학 도구상자의 <a href="../studypad/">스터디패드</a>, 수업 도구 아이디어 일부는 <a href="../classhelper/">교탁 도우미</a>에서 가져왔어요.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>수업 리액션 리모컨 (ClassReact) · 과학 도구상자 메이커 · 날씨 데이터 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) · <a href="https://github.com/biscuitbox/classreact" target="_blank" rel="noopener">GitHub</a></p>
+  </footer>
+</div>
+
+<script>
+// 밝게/어둡게 화면 바꾸기 — 선택값은 이 브라우저에만 저장
+(function () {
+  var root = document.documentElement, KEY = 'classreact-theme';
+  try { var saved = localStorage.getItem(KEY); if (saved) root.setAttribute('data-theme', saved); } catch (e) {}
+  document.getElementById('themeBtn').addEventListener('click', function () {
+    var cur = root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var next = cur === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem(KEY, next); } catch (e) {}
+  });
+})();
+
+// 리모컨 화면 미리 보기 (실제 펌웨어의 탭·버튼·색과 같게)
+(function () {
+  var C = { pos: '#24965a', cor: '#dc7828', fun: '#2878c8', warn: '#ff5a50', tool: '#3c4664', tool2: '#463c6e', dis: '#5a6078',
+            time: '#1e7882', study: '#aa6e1e', stop: '#6e5028', big: '#4a62dc', pres: '#343c56', pen: '#5a3c78', black: '#1e1e24',
+            white: '#787c88', red: '#aa323c', vol: '#1e7882', ok: '#288c50', no: '#b43c3c', attn: '#c8960e',
+            t1: '#d24646', t2: '#dc8c1e', t3: '#3ca050', t4: '#3282d2', t5: '#8c50c8', t6: '#c85096' };
+  var TABS = [
+    { id: 'fav', name: '★', hint: '아래 \'★ 편집\' → 다른 탭에서 버튼을 눌러 추가', cols: 4,
+      items: [['최고!', 'pos'], ['박수', 'pos'], ['주목!', 'attn'], ['5분', 'time'], ['O/X 3·2·1', 'tool2'], ['발표자 룰렛', 'tool'], ['모두 닫기', 'dis'], ['다음 ▶', 'big']],
+      desc: '★ 즐겨찾기 — 자주 쓰는 버튼만 모아 두는 탭 (예시). 12개까지.' },
+    { id: 'react', name: '반응', hint: '길게 = 크게+색종이 · 두 손가락 = 대박', cols: 4, tall: 4,
+      items: [['최고!', 'pos'], ['박수', 'pos'], ['아쉬워', 'cor'], ['웃음', 'fun'], ['대박!', 'warn'], ['오늘 통계', 'tool'], ['시즌 변경', 'tool'], ['자막 켬/끔', 'tool']],
+      desc: '반응 — 위 줄 4개가 반응(초록 = 칭찬, 주황 = 다시 생각, 파랑 = 재미). 아래 줄은 대박 콤보와 통계·시즌·자막.' },
+    { id: 'tools', name: '도구', hint: '', cols: 4,
+      items: [['발표자 룰렛', 'tool'], ['주목!', 'attn'], ['조용히!', 'tool'], ['모두 닫기', 'dis'], ['O/X 3·2·1', 'tool2'], ['O 정답', 'ok'], ['X 오답', 'no'], ['스포트라이트', 'tool2'], ['QR 띄우기', 'tool2'], ['배경음악', 'tool2'], ['소음 신호등', 'tool'], ['소음 모드', 'tool']],
+      desc: '도구 — 노트북 화면에 수업 도구를 띄워요.' },
+    { id: 'time', name: '시간', hint: '', cols: 3, panel: true,
+      items: [['1분', 'time'], ['3분', 'time'], ['5분', 'time'], ['10분', 'time'], ['+1분', 'tool'], ['-1분', 'tool'], ['일시정지', 'tool'], ['타이머 끄기', 'dis'], ['공부 타이머', 'study'], ['공부 끝', 'stop'], ['시계', 'big'], ['절전', 'dis']],
+      desc: '시간 — 타이머·공부 타이머·시계·절전. 오른쪽 칸에 남은 시간과 모래시계(누르면 크게).' },
+    { id: 'pres', name: '발표', hint: '슬라이드 쇼 화면을 먼저 한 번 클릭', pres: true,
+      items: [['처음 부터', 'pres'], ['현재 부터', 'pres'], ['끝내기', 'pres'], ['번호 이동', 'pres'], ['검은 화면', 'black'], ['흰 화면', 'white'], ['레이저', 'red'], ['펜', 'pen'], ['지우개', 'pen'], ['다 지우기', 'pen'], ['화살표', 'pres'], ['커서 숨김', 'pres'], ['동영상', 'pres'], ['소리 -', 'vol'], ['음소거', 'vol'], ['소리 +', 'vol']],
+      desc: '발표 — 양쪽 큰 버튼이 이전/다음. PowerPoint 단축키를 그대로 보내요.' },
+    { id: 'teams', name: '모둠', hint: '탭 +1 · 길게 -1', cols: 4, rows2: true,
+      items: [['1모둠', 't1'], ['2모둠', 't2'], ['3모둠', 't3'], ['4모둠', 't4'], ['5모둠', 't5'], ['6모둠', 't6'], ['점수판 고정', 'tool'], ['점수 초기화 (길게)', 'tool']],
+      desc: '모둠 — 탭하면 +1, 길게 누르면 −1. 점수 초기화는 2초 길게.' }
+  ];
+  var tabsEl = document.querySelector('#remote .r-tabs'), body = document.getElementById('rBody'),
+      hint = document.getElementById('rHint'), desc = document.getElementById('rDesc');
+  function tile(t) { var d = document.createElement('div'); d.className = 'r-tile'; d.style.background = C[t[1]]; d.textContent = t[0]; return d; }
+  function show(i) {
+    var T = TABS[i];
+    Array.prototype.forEach.call(tabsEl.children, function (b, j) { b.classList.toggle('on', j === i); b.setAttribute('aria-selected', j === i); });
+    body.innerHTML = ''; body.className = 'r-body';
+    if (T.pres) {
+      body.classList.add('pres');
+      var prev = tile(['◀ 이전', 'big']), next = tile(['다음 ▶', 'big']), mid = document.createElement('div');
+      mid.className = 'r-grid'; mid.style.gridTemplateColumns = 'repeat(4, 1fr)';
+      T.items.forEach(function (t) { mid.appendChild(tile(t)); });
+      body.appendChild(prev); body.appendChild(mid); body.appendChild(next);
+    } else {
+      var g = document.createElement('div'); g.className = 'r-grid';
+      g.style.gridTemplateColumns = 'repeat(' + T.cols + ', 1fr)';
+      if (T.tall) g.style.gridTemplateRows = '1.4fr 1fr';
+      T.items.forEach(function (t) { g.appendChild(tile(t)); });
+      if (T.panel) {
+        body.classList.add('withpanel');
+        body.appendChild(g);
+        var p = document.createElement('div'); p.className = 'r-panel';
+        p.innerHTML = '<div class="r-line"><span>타이머</span><b>03:12</b></div><div class="r-hg" aria-hidden="true"></div><div class="r-line focus"><span>집중</span><b>18:40</b></div>';
+        body.appendChild(p);
+      } else body.appendChild(g);
+    }
+    hint.textContent = T.hint; desc.textContent = T.desc;
+  }
+  TABS.forEach(function (T, i) {
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = T.name; b.setAttribute('role', 'tab');
+    b.addEventListener('click', function () { show(i); }); tabsEl.appendChild(b);
+  });
+  show(1);
+})();
+</script>
+<script src="../../toolbox-nav.js"></script>
+</body>
+</html>
