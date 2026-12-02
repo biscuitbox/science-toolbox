@@ -390,7 +390,7 @@ footer { color: var(--muted); font-size: 14px; padding: 10px 0 40px; }
       <p>가장 쉬운 방법은 <b>크롬(또는 엣지) 브라우저에서 바로 올리기</b>예요. 프로그램 설치가 필요 없어요.</p>
       <h3 style="border-top:0">방법 A — 웹 브라우저로 (추천)</h3>
       <ol class="howto">
-        <li><b>펌웨어 파일 받기</b><a class="btn" href="https://github.com/biscuitbox/classreact/releases/latest" target="_blank" rel="noopener">⬇ 리모컨 펌웨어 받기</a><br>열린 페이지에서 <code>classreact_remote_v0.11_jc4827w543.bin</code> 을 받아요 (한 파일, 약 1.7MB).</li>
+        <li><b>펌웨어 파일 받기</b><a class="btn" href="https://github.com/biscuitbox/classreact/releases/latest" target="_blank" rel="noopener">⬇ 리모컨 펌웨어 받기</a><br>열린 페이지에서 <code>classreact_remote_v0.12_jc4827w543.bin</code> 을 받아요 (한 파일, 약 1.7MB).</li>
         <li><b>보드를 '받기 모드'로</b>USB-C 선으로 보드를 노트북에 연결한 다음, <b>BOOT 버튼을 누른 채로 RST 버튼을 한 번 눌렀다 떼고</b>, 그다음 BOOT에서 손을 떼요. 화면이 꺼지거나 멈춘 것처럼 보이면 성공이에요.</li>
         <li><b>웹 업로더 열기</b>크롬에서 <a href="https://espressif.github.io/esptool-js/" target="_blank" rel="noopener">Espressif 웹 플래셔(esptool-js)</a> 를 열어요.</li>
         <li><b>연결</b><span class="menu">Connect</span> 를 누르고 목록에서 <b>"USB JTAG/serial debug unit"</b> 또는 <b>"USB 직렬 장치"</b> 를 골라 <span class="menu">연결</span>.</li>
@@ -403,7 +403,7 @@ footer { color: var(--muted); font-size: 14px; padding: 10px 0 40px; }
           <li><a href="https://github.com/biscuitbox/classreact" target="_blank" rel="noopener">GitHub 저장소</a>에서 코드를 받아요 (<span class="menu">Code → Download ZIP</span>).</li>
           <li>VS Code를 설치하고 확장에서 <b>PlatformIO IDE</b>를 설치해요. 윈도우 사용자 폴더 이름이 한글이면 오류가 나니, PlatformIO를 <code>C:\pio</code> 같은 영어 경로에 두세요.</li>
           <li>VS Code로 <code>firmware</code> 폴더를 열고, 아래 파란 줄의 <span class="menu">→ (Upload)</span> 를 눌러요. "Wrong boot mode"가 나오면 위의 BOOT+RST를 하고 다시.</li>
-          <li>버튼 글자(한글)를 바꾸려면 <code>tools/gen_labels.py</code> 를 고치고 실행해요 (파이썬 + Pillow). 보드 설정은 <code>include/config.h</code> 에 있어요 — 이 보드는 <code>LCD_IPS false</code> (true면 색이 반전돼요).</li>
+          <li>버튼 글자(한글)를 바꾸려면 <code>tools/gen_labels.py</code> 를 고치고 실행해요 (파이썬 + Pillow). 보드 설정은 <code>include/config.h</code> 에 있어요. 화면 색이 반전돼 보이면 코드를 고치지 말고 리모컨 <span class="menu">설정 → 화면 모양</span> 에서 '색 반전'을 고르세요.</li>
         </ol>
       </div></details>
     </section>
@@ -462,7 +462,7 @@ footer { color: var(--muted); font-size: 14px; padding: 10px 0 40px; }
       <ul>
         <li>2030 = 20mm × 30mm 크기의 작은 박스형 스피커예요. 8Ω 1W 정도면 맞아요.</li>
         <li>보드의 <b>P7</b> 단자(1.25mm 2핀)에 꽂고, 뒷판의 스피커 자리에 양면테이프로 붙여요.</li>
-        <li><b>지금 버전(v0.11)은 리모컨에서 소리를 내지 않아요</b> — 효과음은 노트북으로 나와요. 다음 버전에서 리모컨 알림음(타이머 끝 등)에 쓸 자리예요. 지금은 빼도 괜찮아요.</li>
+        <li><b>지금 버전(v0.12)은 리모컨에서 소리를 내지 않아요</b> — 효과음은 노트북으로 나와요. 다음 버전에서 리모컨 알림음(타이머 끝 등)에 쓸 자리예요. 지금은 빼도 괜찮아요.</li>
       </ul>
 
       <h3>조립 순서</h3>
@@ -567,8 +567,9 @@ footer { color: var(--muted); font-size: 14px; padding: 10px 0 40px; }
       <h3>⭐ 즐겨찾기 · ⚙️ 설정</h3>
       <ul>
         <li><b>★ 탭</b>: 아래 <span class="menu">★ 편집</span> → 다른 탭을 돌며 자주 쓰는 버튼을 누르면 ★ 가 붙어요(12개까지) → <span class="menu">완료</span>. 즐겨찾기가 있으면 켤 때 ★ 탭부터 나와요.</li>
-        <li><b>설정</b>: 화면 밝기 · 안 만지면(1/3/10분 뒤 어둡게, 3분 뒤 시계로, 안 함) · <b>화면 모양(어둡게/밝게)</b> · BT 지우기 · 가운데 <b>터치 방향 뒤집기</b>(터치가 반대로 되면) · Wi-Fi · 날씨 지역 · 배터리 점검</li>
-        <li><b>절전</b>: 시간 탭의 <span class="menu">절전</span> → 화면이 꺼져요. BOOT 버튼이나 화면을 누르면 다시 켜져요(처음부터 다시 켜져서 블루투스가 다시 연결돼요).</li>
+        <li><b>설정</b>: 화면 밝기 · 안 만지면(1/3/10분 뒤 어둡게, 3분 뒤 시계로, 안 함) · <b>화면 모양(어둡게 / 밝게 / 어둡게·색 반전 / 밝게·색 반전 — 기본은 어둡게·색 반전)</b> · BT 지우기 · 가운데 <b>터치 방향 뒤집기</b>(터치가 반대로 되면) · Wi-Fi · 날씨 지역 · 배터리 점검</li>
+        <li><b>절전</b>: 시간 탭의 <span class="menu">절전</span> → 화면이 꺼져요. <b>BOOT 버튼</b>을 누르면 다시 켜져요(처음부터 다시 켜져서 블루투스가 다시 연결돼요). 화면 터치로는 켜지지 않아요.</li>
+        <li><b>자동 절전</b>: '안 만지면'이 1/3/10분 뒤 어둡게일 때, 어두워진 뒤 <b>10분 더</b> 안 만지면 저절로 절전해요. 타이머나 공부 타이머가 돌고 있을 때, '3분 뒤 시계로'·'안 함'일 때는 잠들지 않아요.</li>
       </ul>
 
       <h3>수업에서 이렇게 써 보세요</h3>
@@ -586,7 +587,7 @@ footer { color: var(--muted); font-size: 14px; padding: 10px 0 40px; }
       <h3>프로그램 올릴 때</h3>
       <details><summary>웹 플래셔에 포트가 안 보여요</summary><div class="body"><ul><li>USB-C 선이 <b>데이터 선</b>인지 확인하세요 (충전 전용이면 안 보여요).</li><li>보드를 BOOT+RST로 받기 모드로 만든 뒤 다시 Connect.</li><li>크롬·엣지에서만 돼요 (사파리·파이어폭스 안 됨).</li></ul></div></details>
       <details><summary>"Wrong boot mode" / "Failed to connect"</summary><div class="body"><p>보드가 받기 모드가 아니에요. <b>BOOT를 누른 채 RST를 눌렀다 떼고</b>, BOOT에서 손을 뗀 다음 다시 올리세요. 다 올린 뒤에는 RST를 한 번 눌러야 새 프로그램이 시작돼요.</p></div></details>
-      <details><summary>색이 이상해요 (초록이 보라, 노랑이 파랑)</summary><div class="body"><p>화면 색 반전 설정이 맞지 않은 거예요. 이 페이지의 펌웨어는 이미 맞춰져 있어요. 직접 빌드했다면 <code>include/config.h</code> 의 <code>LCD_IPS</code> 를 <code>false</code> 로.</p></div></details>
+      <details><summary>색이 이상해요 (초록이 분홍·보라, 주황·노랑이 파랑)</summary><div class="body"><p>화면 색이 반전된 거예요. 리모컨 <span class="menu">설정 → 화면 모양</span> 을 눌러 '어둡게·색 반전'(또는 '어둡게')으로 바꿔 보세요. '최고!'가 초록, '아쉬워'가 주황으로 보이면 맞아요. 고른 값은 리모컨에 저장돼요.</p></div></details>
       <h3>쓸 때</h3>
       <details><summary>리모컨을 눌러도 노트북에 아무것도 안 떠요</summary><div class="body"><ul><li>리모컨 오른쪽 위 점이 <b>초록</b>인지 (블루투스 연결) 확인. 회색이면 윈도우 블루투스에서 ClassReact 연결 확인.</li><li>노트북 작업표시줄에 노란 "!" 아이콘(앱)이 있는지 확인. 없으면 ClassReact.exe 실행.</li><li>"연결 안 됨!"이 리모컨 아래에 뜨면 블루투스가 끊긴 거예요. 리모컨 RST 후 잠시 기다리세요.</li><li>그래도 안 되면 윈도우에서 ClassReact <b>장치 제거 → 다시 추가</b>.</li></ul></div></details>
       <details><summary>터치한 곳과 다른 버튼이 눌려요</summary><div class="body"><p>설정 화면 <b>가운데 큰 버튼(터치 방향 뒤집기)</b>을 누르세요. 가운데라서 터치가 반대여도 눌려요. 설정은 오른쪽 위 "설정" 2초 또는 BOOT 3초.</p></div></details>
@@ -594,7 +595,7 @@ footer { color: var(--muted); font-size: 14px; padding: 10px 0 40px; }
       <details><summary>탁상시계에 날씨가 안 나와요 / 시간이 틀려요</summary><div class="body"><ul><li>Wi-Fi 설정 화면 오른쪽 위 상태를 보세요: <b>비밀번호 확인</b>, <b>와이파이를 못 찾았어요</b>(5GHz 전용이거나 너무 멂), <b>인터넷 응답 없음</b>(로그인 화면 있는 와이파이).</li><li>날씨 칸의 "code 숫자"를 알려 주시면 원인을 찾기 쉬워요.</li><li>리모컨을 계속 만지고 있으면 받기를 미뤄요. 10초쯤 그대로 두세요. 바로 받으려면 <span class="menu">지금 받기</span>.</li></ul></div></details>
       <details><summary>소음 신호등이 "마이크를 찾을 수 없어요"</summary><div class="body"><p>노트북에 마이크가 없거나 막혀 있어요. 윈도우 <span class="menu">설정 → 개인 정보 → 마이크</span> 에서 데스크톱 앱의 마이크 사용을 켜세요.</p></div></details>
       <details><summary>노트북의 공부 시간과 리모컨 시간이 달라요</summary><div class="body"><p>리모컨에서 고른 50/10·15/3분과 +5분은 리모컨에만 적용돼요. 노트북 모래시계는 설정 파일(<code>config.yaml</code>)의 <code>study</code> 시간(기본 25/5분)으로 돌아요. 같이 바꾸려면 설정 파일도 고치세요.</p></div></details>
-      <details><summary>배터리가 항상 100%예요</summary><div class="body"><p>USB-C를 꽂아 두면 충전 전압 때문에 100%로 보여요. 선을 뽑고 잠시 쓰면 실제 잔량이 나와요.</p></div></details>
+      <details><summary>배터리가 항상 100%예요</summary><div class="body"><p>USB-C를 꽂아 두면 충전 전압 때문에 높게 보여요. 이때는 배터리 아이콘에 <b>번개</b>가 떠요. 선을 뽑고 잠시 쓰면 실제 잔량이 나와요.</p></div></details>
     </section>
 
     <!-- ============================ 8. 파일 ============================ -->
@@ -609,7 +610,7 @@ footer { color: var(--muted); font-size: 14px; padding: 10px 0 40px; }
         <thead><tr><th>파일</th><th>내용</th></tr></thead>
         <tbody>
           <tr><td><code>ClassReact_v0.11_windows.zip</code></td><td>노트북 앱 (압축 풀고 ClassReact.exe). 효과음·배경음악 포함, 움짤 없음</td></tr>
-          <tr><td><code>classreact_remote_v0.11_jc4827w543.bin</code></td><td>리모컨 펌웨어 한 파일 (웹 플래셔로 주소 0x0)</td></tr>
+          <tr><td><code>classreact_remote_v0.12_jc4827w543.bin</code></td><td>리모컨 펌웨어 한 파일 (웹 플래셔로 주소 0x0)</td></tr>
           <tr><td><code>classreact_back_cover_103450_2030spk.stl</code></td><td>배터리 103450 + 스피커 2030이 들어가는 깊은 뒷판</td></tr>
           <tr><td>GitHub 저장소</td><td><code>pc-app/</code> 노트북 앱(Python) · <code>firmware/</code> 리모컨(PlatformIO) · <code>docs/</code> 설계 문서(PRD)</td></tr>
         </tbody>
