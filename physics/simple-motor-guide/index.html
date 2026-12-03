@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>간이 전동기 만들기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 친절한 실험 선생님 — 또박또박, 단계마다 한 가지씩
+   IDEA: 과학실 실험대 위 실습 카드 — 부품이 하나씩 놓이고 조립된다
+   PICTURE: 16:9 무대 위 SVG 부품(건전지·구리판·코일·자석)이 움직이며 조립
+   COLOUR and TYPE: 짙은 청록 실험대, 구리색 강조, 주의는 붉은 카드 / 도현(제목) + Noto Sans KR(자막)
+   LAYOUT: 가운데 16:9 무대, 아래 조작 막대(이전·재생·다음·장면·음성) */
+:root{color-scheme:dark;--bg:#0B2A2C;--stage:#0F3D3E;--ink:#EAF4F1;--mute:#9FD3C7;--cu:#F4B57A;--warn:#FF5A4E;--gold:#FFD166}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 'Noto Sans KR',system-ui,sans-serif;overflow:hidden}
+.app{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:54px 10px 10px}
+.wrap{width:min(100%,calc((100vh - 140px)*16/9));}
+.stage{position:relative;width:100%;aspect-ratio:16/9;background:radial-gradient(120% 90% at 50% 40%,#13504F 0%,var(--stage) 55%,#0B3132 100%);border-radius:14px;overflow:hidden;container-type:inline-size;box-shadow:0 20px 50px #0006}
+.stage>svg{position:absolute;inset:0;width:100%;height:100%}
+.tt{font-family:'Do Hyeon','Noto Sans KR',sans-serif;font-weight:400}
+.tx{font-family:'Noto Sans KR',sans-serif}
+.tb{transform-box:fill-box;transform-origin:center}
+.h{opacity:0}
+.badge{position:absolute;left:2cqw;top:2cqw;background:#ffffff14;border:1px solid #ffffff2a;border-radius:99px;padding:.5cqw 1.6cqw .5cqw .6cqw;display:flex;align-items:center;gap:.8cqw;font-size:1.9cqw;font-family:'Do Hyeon',sans-serif}
+.badge b{background:var(--cu);color:#3a1a08;border-radius:99px;padding:.15cqw 1.1cqw;font-weight:400}
+.badge[hidden]{display:none}
+.cap{position:absolute;left:50%;bottom:2.2cqw;transform:translateX(-50%);width:88%;text-align:center;pointer-events:none}
+.cap span{display:inline-block;word-break:keep-all;background:#061d1ecc;border-radius:1cqw;padding:.7cqw 1.6cqw;font-size:2.15cqw;line-height:1.45;font-weight:700;text-wrap:balance;box-shadow:0 .4cqw 1.4cqw #0005}
+.warns{position:absolute;right:2cqw;top:2cqw;display:grid;gap:1cqw;width:34cqw}
+.warn{display:flex;gap:1cqw;align-items:flex-start;background:#3a0f0c;border:.25cqw solid var(--warn);border-radius:1.2cqw;padding:1cqw 1.3cqw;box-shadow:0 0 0 0 #ff5a4e66}
+.warn svg{width:3.4cqw;height:3.4cqw;flex:none}
+.warn b{display:block;color:#FFB3AB;font-family:'Do Hyeon',sans-serif;font-weight:400;font-size:2.1cqw;line-height:1.2}
+.warn p{word-break:keep-all;margin:.3cqw 0 0;font-size:1.55cqw;line-height:1.4;font-weight:700}
+.cover{position:absolute;inset:0;display:grid;place-items:center;background:#06201fd9;text-align:center;z-index:5}
+.cover[hidden]{display:none}
+.cover h1{margin:0 0 .6cqw;font-family:'Do Hyeon',sans-serif;font-weight:400;font-size:5.4cqw;line-height:1.05}
+.cover p{margin:0 0 2cqw;color:var(--mute);font-size:1.7cqw}
+.cover .safe{display:inline-flex;align-items:center;gap:.8cqw;margin:2.4cqw 0 0;padding:.7cqw 1.6cqw;border:.2cqw solid var(--warn);border-radius:99px;background:#3a0f0c;color:#FFD9D4;font-size:1.6cqw;font-weight:700}
+.cover .safe svg{width:2.4cqw;height:2.4cqw;flex:none}
+.big{font:inherit;font-size:2.2cqw;font-weight:700;border:0;border-radius:99px;padding:1.1cqw 3cqw;background:var(--cu);color:#3a1a08;cursor:pointer;display:inline-flex;gap:1cqw;align-items:center}
+.big svg{width:2.2cqw;height:2.2cqw}
+.big.ghost{background:#ffffff1a;color:var(--ink);margin-left:1cqw}
+.bar{width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.bar button,.bar select{font:inherit;font-size:15px;min-height:44px;border-radius:10px;border:1px solid #ffffff26;background:#ffffff10;color:var(--ink);padding:0 12px;cursor:pointer}
+.bar button svg{width:20px;height:20px;vertical-align:middle}
+.bar button:focus-visible,.bar select:focus-visible,.big:focus-visible,.prog button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.prog{flex:1 1 260px;display:flex;gap:3px;align-items:center;min-width:200px}
+.prog button{flex:1;height:12px;min-height:12px;padding:0;border:0;border-radius:6px;background:#ffffff22;position:relative;overflow:hidden}
+.prog button::after{content:'';position:absolute;inset:0;width:var(--p,0%);background:var(--cu);border-radius:6px}
+.now{font-size:14px;color:var(--mute);min-width:120px}
+.note{width:100%;font-size:13px;color:var(--mute);text-align:center}
+@media(max-width:700px){.now{display:none}.bar select{max-width:46vw}}
+@media(prefers-reduced-motion:reduce){.warn{animation:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="wrap">
+    <div class="stage" id="stage">
+      <svg viewBox="0 0 1600 900" id="svg" role="img" aria-label="간이 전동기 만들기 애니메이션">
+        <defs>
+          <linearGradient id="gEn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B6582D"/><stop offset=".5" stop-color="#8E3B1B"/><stop offset="1" stop-color="#5E220D"/></linearGradient>
+          <linearGradient id="gCu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD7A8"/><stop offset=".5" stop-color="#F4B57A"/><stop offset="1" stop-color="#D98A4C"/></linearGradient>
+          <linearGradient id="gPlate" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F6C597"/><stop offset=".5" stop-color="#E6A26C"/><stop offset="1" stop-color="#C77D45"/></linearGradient>
+          <pattern id="grit" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#34373B"/><circle cx="2" cy="3" r="1.2" fill="#5B5F65"/><circle cx="7" cy="7" r="1" fill="#6E737A"/><circle cx="8" cy="2" r=".8" fill="#4B4F55"/></pattern>
+          <filter id="sh" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#000" flood-opacity=".35"/></filter>
+          <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker>
+        </defs>
+        <g id="layer"></g>
+      </svg>
+      <div class="badge" id="badge" hidden></div>
+      <div class="warns" id="warns"></div>
+      <div class="cap" id="cap"><span></span></div>
+      <div class="cover" id="cover">
+        <div>
+          <h1>간이 전동기 만들기</h1>
+          <p>소리를 켜고 시작하세요 · 음성과 자막으로 안내해요</p>
+          <button class="big" id="bStart"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>시작하기</button>
+          <div><p class="safe"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4L46 43H2z" fill="#FF5A4E"/><rect x="21.5" y="16" width="5" height="15" rx="2.5" fill="#fff"/><circle cx="24" cy="36.5" r="3" fill="#fff"/></svg>안전 주의 · 사포, 에나멜선 끝, 동전자석, 건전지 과열 — 선생님 지도 아래 실습해요</p></div>
+        </div>
+      </div>
+      <div class="cover" id="endCover" hidden>
+        <div>
+          <h1>안전하게, 끝까지!</h1>
+          <p>클래스룸 과제 제출도 잊지 마세요</p>
+          <button class="big" id="bAgain">처음부터 다시 보기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="bar">
+      <button id="bPrev" aria-label="이전 장면"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z" fill="currentColor"/></svg></button>
+      <button id="bPlay" aria-label="재생"><svg viewBox="0 0 24 24" id="icPlay"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg></button>
+      <button id="bNext" aria-label="다음 장면"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z" fill="currentColor"/></svg></button>
+      <div class="prog" id="prog"></div>
+      <span class="now" id="now"></span>
+      <select id="selVoice" aria-label="목소리"></select>
+      <select id="selRate" aria-label="말 빠르기"><option value="0.85">느리게</option><option value="1" selected>보통</option><option value="1.15">빠르게</option></select>
+      <button id="bMute" aria-label="음성 끄기">음성 켬</button>
+      <button id="bFull" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z" fill="currentColor"/></svg></button>
+      <div class="note" id="vnote"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const layer=document.getElementById('layer'), capEl=document.querySelector('#cap span'), badge=document.getElementById('badge'), warns=document.getElementById('warns');
+
+/* ---------- 그림 부품 ---------- */
+const T=(x,y,t,s,o={})=>`<text x="${x}" y="${y}" font-size="${s}" fill="${o.fill||'#EAF4F1'}" text-anchor="${o.a||'middle'}" class="${o.c||'tx'}" font-weight="${o.w||700}">${t}</text>`;
+const G=(x,y,inner,cls='',sc=1)=>`<g transform="translate(${x},${y})${sc!==1?` scale(${sc})`:''}"><g class="tb ${cls}">${inner}</g></g>`;
+function battery(w,h){return `<g filter="url(#sh)"><rect x="${w-4}" y="${h*.32}" width="${h*.16}" height="${h*.36}" rx="4" fill="#C9CED6"/><rect width="${w}" height="${h}" rx="${h*.16}" fill="#1E2023"/><rect x="${w*.05}" width="${w*.6}" height="${h}" fill="#2FA866"/><rect x="${w*.03}" y="${h*.1}" width="${w*.92}" height="${h*.14}" rx="${h*.07}" fill="#fff" opacity=".14"/>${T(w*.35,h*.64,'1.5V',h*.3)}${T(w*.84,h*.66,'+',h*.4)}${T(w*.02+h*.2,h*.64,'−',h*.36)}</g>`}
+function magnet(rx,ry,t){return `<g filter="url(#sh)"><ellipse cy="${t}" rx="${rx}" ry="${ry}" fill="#1F2124"/><rect x="${-rx}" width="${2*rx}" height="${t}" fill="#2E3135"/><ellipse rx="${rx}" ry="${ry}" fill="#4A4E55"/><ellipse rx="${rx*.24}" ry="${ry*.24}" fill="#24262A"/><ellipse cx="${-rx*.38}" cy="${-ry*.3}" rx="${rx*.28}" ry="${ry*.18}" fill="#fff" opacity=".13"/></g>`}
+function holder(){return `<g filter="url(#sh)"><rect x="-320" y="0" width="640" height="120" rx="14" fill="#2B2E33"/><rect x="-292" y="14" width="584" height="92" rx="10" fill="#16181B"/><rect x="-332" y="-16" width="36" height="136" rx="8" fill="#33363C"/><rect x="296" y="-16" width="36" height="136" rx="8" fill="#33363C"/></g>`}
+function plate(){return `<g filter="url(#sh)"><path d="M-32 350V40Q-32 0 0 0Q32 0 32 40V350Z" fill="url(#gPlate)" stroke="#A65F2A" stroke-width="3"/><circle cy="42" r="13" fill="#0E3436" stroke="#8C4E22" stroke-width="3"/><rect x="-22" y="72" width="6" height="250" rx="3" fill="#fff" opacity=".22"/></g>`}
+function bind(x){return [0,1,2].map(i=>`<line x1="${x-7}" y1="${-9+i*7}" x2="${x+7}" y2="${-3+i*7}" stroke="#D07C4A" stroke-width="3.5" stroke-linecap="round"/>`).join('')}
+function ring(R,cls='ring'){return `<g class="tb ${cls}"><circle r="${R}" fill="none" stroke="#8E3B1B" stroke-width="14"/><circle r="${R-5}" fill="none" stroke="#C86E3E" stroke-width="2.5" opacity=".85"/><circle r="${R+5}" fill="none" stroke="#5A220E" stroke-width="2" opacity=".7"/></g>`}
+function coil(R,L,bare=true){return `<line x1="${-R-L}" y1="0" x2="${-R}" y2="0" stroke="#8E3B1B" stroke-width="7" stroke-linecap="round"/><line x1="${R}" y1="0" x2="${R+L}" y2="0" stroke="#8E3B1B" stroke-width="7" stroke-linecap="round"/>${bare?`<line x1="${-R-L}" y1="0" x2="${-R-L+60}" y2="0" stroke="#F4B57A" stroke-width="7" stroke-linecap="round"/><line x1="${R+L-60}" y1="-1.8" x2="${R+L}" y2="-1.8" stroke="#F4B57A" stroke-width="3.6" stroke-linecap="round"/>`:''}${ring(R)}${bind(-R)}${bind(R)}`}
+/* 조립된 전동기: 원점 = 끼우개 윗면 가운데. hide에 넣은 부품은 처음에 숨김 */
+function motor(hide=[]){const h=k=>hide.includes(k)?'h':'';return `
+ <g class="tb m-holder ${h('holder')}">${holder()}</g>
+ <g transform="translate(-298,-230)"><g class="tb m-pl ${h('plates')}">${plate()}</g></g>
+ <g transform="translate(298,-230)"><g class="tb m-pr ${h('plates')}">${plate()}</g></g>
+ <g transform="translate(-255,15)"><g class="tb m-bat ${h('bat')}">${battery(510,100)}<rect class="glow h" width="510" height="100" rx="16" fill="#FF5A4E"/></g></g>
+ <g class="tb m-tape ${h('tape')}"><rect x="-36" y="8" width="72" height="9" rx="2" fill="#F1DE8E"/></g>
+ <g transform="translate(0,-10)"><g class="tb m-mag ${h('mag')}">${magnet(72,22,24)}</g></g>
+ <g transform="translate(0,-188)"><g class="tb m-coil ${h('coil')}">${coil(120,200)}</g></g>`}
+function sandSheet(x,y,w,h){return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="url(#grit)" stroke="#1d1f22" stroke-width="3"/>`}
+function triIcon(){return `<svg viewBox="0 0 48 48"><path d="M24 4L46 43H2z" fill="#FF5A4E"/><rect x="21.5" y="16" width="5" height="15" rx="2.5" fill="#fff"/><circle cx="24" cy="36.5" r="3" fill="#fff"/></svg>`}
+function card(x,y,w,h,inner,cls,fill='#ffffff0f',stroke='#ffffff26'){return `<g transform="translate(${x},${y})"><g class="tb ${cls} h"><rect width="${w}" height="${h}" rx="22" fill="${fill}" stroke="${stroke}" stroke-width="2"/>${inner}</g></g>`}
+function thermo(){return `<rect x="-11" y="-80" width="22" height="80" rx="11" fill="#EAF4F1"/><rect x="-5" y="-60" width="10" height="64" rx="5" fill="#FF5A4E"/><circle cy="10" r="19" fill="#FF5A4E" stroke="#EAF4F1" stroke-width="5"/>`}
+function finger(){return `<rect x="0" y="-19" width="170" height="38" rx="19" fill="#F2C9A5" stroke="#C99872" stroke-width="3"/><rect x="8" y="-12" width="30" height="24" rx="9" fill="#FBE1CC"/>`}
+
+/* ---------- 애니메이션 도우미 ---------- */
+const $=s=>layer.querySelector(s), $$=s=>[...layer.querySelectorAll(s)];
+const ani=(el,kf,o={})=>el?el.animate(kf,Object.assign({duration:600,easing:'cubic-bezier(.2,.8,.2,1)',fill:'both'},o)):null;
+const pop=(el,d=0)=>ani(el,[{opacity:0,transform:'scale(.5)'},{opacity:1,transform:'scale(1)'}],{delay:d,duration:560,easing:'cubic-bezier(.3,1.45,.5,1)'});
+const fade=(el,d=0,dur=500)=>ani(el,[{opacity:0},{opacity:1}],{delay:d,duration:dur});
+const out=(el,d=0,dur=400)=>ani(el,[{opacity:1},{opacity:0}],{delay:d,duration:dur});
+const drop=(el,dy=-280,d=0,dur=850)=>ani(el,[{opacity:0,transform:`translate(0px,${dy}px)`},{opacity:1,transform:'translate(0px,0px)'}],{delay:d,duration:dur,easing:'cubic-bezier(.3,1.25,.5,1)'});
+const draw=(el,d=0,dur=700)=>ani(el,[{opacity:1,strokeDashoffset:1},{opacity:1,strokeDashoffset:0}],{delay:d,duration:dur,easing:'ease-in-out'});
+const growX=(el,d=0,dur=2600)=>ani(el,[{opacity:1,transform:'scaleX(0)'},{opacity:1,transform:'scaleX(1)'}],{delay:d,duration:dur,easing:'linear'});
+const spin=(el,period=520,n=Infinity)=>ani(el,[{transform:'scaleY(1)'},{transform:'scaleY(0)'},{transform:'scaleY(-1)'},{transform:'scaleY(0)'},{transform:'scaleY(1)'}],{duration:period,iterations:n,easing:'linear',fill:'none'});
+const breathe=(el,d=0)=>ani(el,[{transform:'scale(1)'},{transform:'scale(1.07)'},{transform:'scale(1)'}],{delay:d,duration:1700,iterations:Infinity,easing:'ease-in-out',fill:'none'});
+const rub=(el,dx=50,n=10,d=0)=>ani(el,[{transform:`translate(${-dx}px,0px)`},{transform:`translate(${dx}px,0px)`}],{delay:d,duration:420,iterations:n,direction:'alternate',easing:'ease-in-out',fill:'none'});
+const warn=(title,text)=>{const d=document.createElement('div');d.className='warn';d.innerHTML=triIcon()+`<div><b>${title}</b><p>${text}</p></div>`;warns.appendChild(d);d.animate([{opacity:0,transform:'translateX(30%)'},{opacity:1,transform:'translateX(0)'}],{duration:600,easing:'cubic-bezier(.3,1.3,.5,1)',fill:'both'});d.animate([{boxShadow:'0 0 0 0 #ff5a4e88'},{boxShadow:'0 0 0 1.2cqw #ff5a4e00'}],{duration:1800,iterations:Infinity,delay:600});return d};
+
+/* ---------- 장면 ---------- */
+const motorAt=(x,y,sc,hide)=>`<g transform="translate(${x},${y}) scale(${sc})">${motor(hide)}</g>`;
+const scenes=[
+{name:'시작',svg:()=>`
+  ${T(120,300,'간이 전동기',128,{a:'start',c:'tt',w:400})}${T(120,420,'만들기',128,{a:'start',c:'tt',w:400,fill:'#F4B57A'})}
+  ${T(124,500,'전류와 자기장으로 스스로 도는 코일',36,{a:'start',fill:'#9FD3C7',w:400})}
+  ${motorAt(1110,520,.92,[])}`,
+ enter(){pop($('.m-holder'));pop($('.m-coil'),200)},
+ lines:[
+  {say:'안녕하세요. 오늘은 전류와 자기장을 이용해서 스스로 빙글빙글 도는 간이 전동기를 만들어 봅니다.',cue(){spin($('.ring'))}},
+  {say:'영상을 끝까지 보면서 만드는 순서와 주의할 점을 꼭 기억하세요.'}]},
+
+{name:'준비물',badge:['준비물','재료 확인하기'],svg:()=>{const items=[
+  ['전지끼우개',`<g transform="translate(150,105) scale(.36)">${holder()}</g>`],
+  ['건전지',`<g transform="translate(45,85)">${battery(210,58)}</g>`],
+  ['구리판 2개',`<g transform="translate(118,40) scale(.42)">${plate()}</g><g transform="translate(182,40) scale(.42)">${plate()}</g>`],
+  ['양면테이프',`<rect x="110" y="62" width="80" height="80" rx="6" fill="#F1DE8E"/><path d="M190 62v30l-30-30z" fill="#C9B66A"/>`],
+  ['에나멜선',`<g transform="translate(150,105)"><circle r="58" fill="none" stroke="#8E3B1B" stroke-width="16"/><circle r="50" fill="none" stroke="#C86E3E" stroke-width="3"/><circle r="66" fill="none" stroke="#5A220E" stroke-width="3"/><path d="M58 0q40 10 70 -30" stroke="#8E3B1B" stroke-width="6" fill="none"/></g>`],
+  ['사포',sandSheet(90,45,120,120)],
+  ['동전자석',`<g transform="translate(150,92)">${magnet(70,24,26)}</g>`]];
+  return items.map((it,i)=>{const r=i<4?0:1,x=r?310+(i-4)*340:140+i*340,y=r?440:150;return card(x,y,300,250,it[1]+T(150,222,it[0],34,{c:'tt',w:400}),'it it'+i)}).join('')},
+ lines:[
+  {say:'먼저 준비물을 확인해요.'},
+  {say:'전지끼우개 한 개, 건전지 한 개, 구리판 두 개, 양면테이프, 에나멜선, 사포, 그리고 동전자석이 있어요.',cue(){$$('.it').forEach((e,i)=>pop(e,i*550))}},
+  {say:'빠진 것이 있으면 시작하기 전에 선생님께 말해 주세요.'}]},
+
+{name:'안전 약속',badge:['안전','시작 전 약속'],svg:()=>{const C=[
+  ['사포 쓸림 주의','손가락 쓸리지 않게 조심',`${sandSheet(-55,-45,110,90)}<rect x="-20" y="-70" width="40" height="90" rx="20" fill="#F2C9A5" stroke="#C99872" stroke-width="3"/>`],
+  ['에나멜선 끝 주의','얼굴·친구 쪽으로 향하지 않기',`<line x1="-60" y1="40" x2="40" y2="-40" stroke="#8E3B1B" stroke-width="10" stroke-linecap="round"/><line x1="20" y1="-24" x2="48" y2="-46" stroke="#F4B57A" stroke-width="10" stroke-linecap="round"/><circle cx="48" cy="-46" r="26" fill="none" stroke="#FF5A4E" stroke-width="5"/>`],
+  ['자석 끼임 주의','하나씩, 휴대폰·카드와 멀리',`<g transform="translate(-40,-10)">${magnet(34,12,14)}</g><g transform="translate(40,-10)">${magnet(34,12,14)}</g><path d="M-8 -40l16 0" stroke="#FF5A4E" stroke-width="6" marker-start="url(#ah)" marker-end="url(#ah)"/>`],
+  ['건전지 과열 주의','확인할 때만 잠깐 연결',`<g transform="translate(-75,-10)">${battery(110,36)}</g><g transform="translate(62,22) scale(.7)">${thermo()}</g>`]];
+  return C.map((c,i)=>{const x=i%2?840:120,y=i<2?140:405;return card(x,y,640,235,`<g transform="translate(120,118)"><circle r="88" fill="#FF5A4E1f" stroke="#FF5A4E" stroke-width="4"/>${c[2]}</g>${T(250,105,c[0],50,{a:'start',c:'tt',w:400,fill:'#FFB3AB'})}${T(250,160,c[1],29,{a:'start'})}`,'sc sc'+i,'#ff5a4e12','#ff5a4e88')}).join('')},
+ lines:[
+  {say:'만들기 전에 안전 약속 네 가지를 꼭 지켜요.'},
+  {say:'첫째, 사포로 피복을 벗길 때 손가락이 사포에 쓸리지 않도록 조심해요.',cue(){pop($('.sc0'))}},
+  {say:'둘째, 에나멜선 끝은 뾰족해요. 얼굴 가까이 가져가거나 친구 쪽으로 휘두르지 않아요.',cue(){pop($('.sc1'))}},
+  {say:'셋째, 동전자석은 힘이 세요. 자석끼리 갑자기 붙으면 손가락이 끼일 수 있으니 하나씩 다루고, 휴대폰이나 카드 가까이에 두지 않아요.',cue(){pop($('.sc2'))}},
+  {say:'넷째, 코일을 걸어 두면 전류가 계속 흘러서 건전지가 뜨거워져요. 확인할 때만 잠깐 연결해요.',cue(){pop($('.sc3'))}}]},
+
+{name:'1단계',badge:['1단계','코일 감기'],svg:()=>`
+  ${G(500,380,battery(600,140),'bat h')}
+  <g class="wraps">${Array.from({length:10},(_,i)=>`<ellipse cx="${606+i*30}" cy="450" rx="13" ry="84" fill="none" stroke="#8E3B1B" stroke-width="9" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" class="wr h"/>`).join('')}</g>
+  <path class="tail1 h" d="M606 366 L520 250" stroke="#8E3B1B" stroke-width="8" stroke-linecap="round" fill="none"/>
+  <path class="tail2 h" d="M876 366 L960 250" stroke="#8E3B1B" stroke-width="8" stroke-linecap="round" fill="none"/>
+  <g class="tailT h">${T(470,228,'약 3cm 남기기',30,{fill:'#FFD166'})}</g>
+  <g class="cntG h">${T(1300,320,'0회',110,{c:'tt',w:400,fill:'#F4B57A'})}${T(1300,380,'감은 횟수',32,{fill:'#9FD3C7'})}</g>
+  <line class="axis h" x1="360" y1="450" x2="1240" y2="450" stroke="#9FD3C7" stroke-width="4" stroke-dasharray="14 12"/>
+  <g transform="translate(800,450)"><g class="leads h tb"><line x1="-330" y1="0" x2="-110" y2="0" stroke="#8E3B1B" stroke-width="8" stroke-linecap="round"/><line x1="110" y1="0" x2="330" y2="0" stroke="#8E3B1B" stroke-width="8" stroke-linecap="round"/></g>
+   <g class="coilA h tb">${ring(110,'ringA')}</g><g class="bind h tb">${bind(-110)}${bind(110)}</g></g>
+  <g class="axisT h">${T(800,640,'양 끝이 한 직선 위에 → 코일이 도는 회전축',36,{fill:'#9FD3C7'})}</g>
+  <g class="bindT h">${T(800,300,'양 끝으로 2~3번 감아 묶기',34,{fill:'#FFD166'})}</g>`,
+ enter(){pop($('.bat'))},
+ lines:[
+  {say:'1단계, 코일을 감아요.'},
+  {say:'에나멜선 끝을 3센티미터 정도 남기고, 건전지에 10회 정도 둥글게 감아요.',cue(){fade($('.tail1'));fade($('.tailT'));fade($('.cntG'));const c=$('.cntG text');$$('.wr').forEach((e,i)=>{const a=draw(e,400+i*480,420);if(a)a.onfinish=()=>{c.textContent=(i+1)+'회'}});fade($('.tail2'),400+10*480)}},
+  {say:'다 감았으면 건전지에서 코일을 조심스럽게 빼내요.',cue(){ani($('.bat'),[{opacity:1,transform:'translate(0px,0px)'},{opacity:0,transform:'translate(760px,0px)'}],{duration:1100,easing:'ease-in'});['.wraps','.tail1','.tail2','.tailT','.cntG'].forEach(s=>out($(s),300,500));pop($('.coilA'),700)}},
+  {say:'남겨 둔 양 끝으로 코일을 두세 번 감아 묶어서, 코일이 풀리지 않게 해요.',cue(){pop($('.bind'));fade($('.bindT'),200)}},
+  {say:'그리고 양 끝을 서로 반대쪽으로 곧게 펴서 한 직선 위에 오게 해요. 이 직선이 코일이 도는 회전축이 돼요.',cue(){out($('.bindT'));ani($('.leads'),[{opacity:1,transform:'scaleX(.2)'},{opacity:1,transform:'scaleX(1)'}],{duration:900});fade($('.axis'),900);fade($('.axisT'),1100);spin($('.ringA'),900,3)}},
+  {say:'코일이 한쪽으로 찌그러지지 않게 동그랗게 다듬어 주세요.'}]},
+
+{name:'2단계',badge:['2단계','한쪽 끝 완전히 벗기기'],svg:()=>`
+  <g transform="translate(300,330) scale(.6)"><g class="tb mini h">${coil(110,190,false)}<circle cx="270" cy="0" r="46" fill="none" stroke="#FFD166" stroke-width="6" stroke-dasharray="12 9"/></g></g>
+  <g class="miniT h">${T(300,440,'이쪽 끝',30,{fill:'#FFD166'})}</g>
+  <g class="rod h"><rect x="560" y="400" width="780" height="48" rx="24" fill="url(#gEn)"/><rect x="580" y="406" width="740" height="8" rx="4" fill="#fff" opacity=".22"/></g>
+  <g transform="translate(1140,400)"><g class="bare h" style="transform-origin:100% 50%"><rect width="200" height="48" rx="24" fill="url(#gCu)"/><rect x="14" y="6" width="170" height="8" rx="4" fill="#fff" opacity=".4"/></g></g>
+  <g class="sand h">${sandSheet(1160,346,160,54)}${sandSheet(1160,448,160,54)}</g>
+  <g class="len h"><path d="M1140 330v-18h200v18" fill="none" stroke="#FFD166" stroke-width="4"/>${T(1240,298,'약 2cm · 둘레 전체',30,{fill:'#FFD166'})}</g>
+  <g class="xs1 h"><circle cx="760" cy="610" r="50" fill="#8E3B1B"/><circle cx="760" cy="610" r="38" fill="url(#gCu)"/>${T(760,700,'벗기기 전',28)}
+   <path d="M812 580l50 -30" stroke="#EAF4F1" stroke-width="2"/>${T(868,548,'피복(얇은 막)',26,{a:'start',fill:'#F4B57A',w:400})}${T(760,618,'구리',22,{fill:'#5A2A10'})}</g>
+  <g class="xs2 h"><path d="M890 610h90" stroke="#9FD3C7" stroke-width="5" marker-end="url(#ah)"/><circle cx="1060" cy="610" r="44" fill="url(#gCu)"/>${T(1060,700,'벗긴 후',28)}</g>`,
+ enter(){pop($('.mini'));fade($('.miniT'),300);fade($('.rod'),400)},
+ lines:[
+  {say:'2단계, 한쪽 끝의 피복을 완전히 벗겨요.'},
+  {say:'에나멜선 겉에는 전기가 통하지 않는 얇은 막, 피복이 입혀져 있어요. 그래서 그대로는 전류가 흐르지 않아요.',cue(){fade($('.xs1'))}},
+  {say:'사포를 반으로 접어 그 사이에 선을 끼우고, 선을 돌려 가며 당겨서 끝에서 2센티미터 정도를 둘레 전체 벗겨요.',warn:['사포 쓸림 주의','사포를 접어 선을 끼우고, 손가락은 사포 밖에 두어요'],cue(){fade($('.sand'));rub($('.sand'),45,9,200);growX($('.bare'),300,3600);fade($('.len'),900)}},
+  {say:'붉은 갈색 막이 없어지고 밝은 구리색이 보이면 잘 벗겨진 거예요.',cue(){out($('.sand'));fade($('.xs2'),200)}},
+  {say:'칼은 쓰지 말고 사포만 사용해요. 손가락이 사포에 쓸리지 않게 조심하세요.'}]},
+
+{name:'3단계',badge:['3단계','다른 쪽 끝 절반만 벗기기'],svg:()=>`
+  <g transform="translate(300,330) scale(.6)"><g class="tb mini h">${coil(110,190,false)}<circle cx="-270" cy="0" r="46" fill="none" stroke="#FFD166" stroke-width="6" stroke-dasharray="12 9"/></g></g>
+  <g class="miniT h">${T(300,440,'다른 쪽 끝',30,{fill:'#FFD166'})}${T(300,486,'코일을 세운 채로 잡기',26,{fill:'#9FD3C7',w:400})}</g>
+  <g class="rod h"><rect x="560" y="400" width="780" height="48" rx="24" fill="url(#gEn)"/><rect x="580" y="406" width="740" height="8" rx="4" fill="#fff" opacity=".22"/></g>
+  <g transform="translate(1140,400)"><g class="bare h" style="transform-origin:100% 50%"><path d="M24 0H176A24 24 0 0 1 200 24H0A24 24 0 0 1 24 0z" fill="url(#gCu)"/><rect x="14" y="6" width="170" height="8" rx="4" fill="#fff" opacity=".4"/></g></g>
+  <g class="sand h">${sandSheet(1160,346,160,54)}</g>
+  <g class="len h"><path d="M1140 330v-18h200v18" fill="none" stroke="#FFD166" stroke-width="4"/>${T(1240,298,'약 2cm · 위쪽 면만',30,{fill:'#FFD166'})}</g>
+  <g class="norot h"><path d="M640 600a50 50 0 1 1 60 49" fill="none" stroke="#9FD3C7" stroke-width="8" marker-end="url(#ah)"/><path d="M610 560l120 100M730 560l-120 100" stroke="#FF5A4E" stroke-width="10" stroke-linecap="round"/>${T(670,712,'선을 돌리지 않기',28)}</g>
+  <g class="xs h"><circle cx="1000" cy="610" r="38" fill="url(#gCu)"/><path class="xTop" d="M950 610a50 50 0 0 1 100 0h-12a38 38 0 0 0 -76 0z" fill="#8E3B1B"/><path d="M950 610a50 50 0 0 0 100 0h-12a38 38 0 0 1 -76 0z" fill="#8E3B1B"/>${T(1000,700,'단면: 위쪽 반만 구리색',28)}
+   <path d="M1046 640l60 -10" stroke="#EAF4F1" stroke-width="2"/>${T(1112,638,'아래쪽 피복 남기기',24,{a:'start',fill:'#F4B57A',w:400})}</g>
+  <g class="q h">${T(1420,640,'?',150,{c:'tt',w:400,fill:'#FFD166'})}</g>`,
+ enter(){pop($('.mini'));fade($('.miniT'),300);fade($('.rod'),400)},
+ lines:[
+  {say:'3단계, 다른 한쪽 끝은 피복을 절반만 벗겨요. 가장 중요한 단계예요.',warn:['방향 주의','위쪽 면만 문지르고, 선은 돌리지 않아요']},
+  {say:'코일을 세운 모습 그대로 잡고, 에나멜선의 위쪽 면만 사포로 문질러요.',cue(){fade($('.sand'));rub($('.sand'),45,9,200);growX($('.bare'),300,3600)}},
+  {say:'이때 선을 돌리면 안 돼요. 단면을 보면 위쪽 반은 구리색, 아래쪽 반은 피복이 그대로 남아 있어야 해요.',cue(){out($('.sand'));pop($('.norot'));fade($('.xs'),400);out($('.xTop'),1400,900)}},
+  {say:'벗기는 길이는 처음 벗긴 쪽과 같이 2센티미터 정도로 맞춰요.',cue(){fade($('.len'))}},
+  {say:'왜 한쪽은 전부, 다른 쪽은 절반만 벗길까요? 원리 설명 과제에서 직접 생각해 보세요.',cue(){pop($('.q'));breathe($('.q'),600)}}]},
+
+{name:'4단계',badge:['4단계','지지대 만들기'],svg:()=>`
+  <g transform="translate(800,560)">${motor(['holder','plates','bat','tape','mag','coil'])}
+   <g class="pol h">${T(-250,175,'−',44,{c:'tt',w:400,fill:'#9FD3C7'})}${T(250,175,'+',44,{c:'tt',w:400,fill:'#9FD3C7'})}${T(0,172,'끼우개 표시와 같은 방향으로',28,{fill:'#9FD3C7',w:400})}</g>
+   <g class="hl h"><line x1="-380" y1="-188" x2="380" y2="-188" stroke="#FFD166" stroke-width="4" stroke-dasharray="12 10"/>${T(0,-212,'두 구멍의 높이 같게',28,{fill:'#FFD166'})}</g>
+   <g class="ct h"><circle cx="-262" cy="65" r="30" fill="none" stroke="#FFD166" stroke-width="5"/><circle cx="262" cy="65" r="30" fill="none" stroke="#FFD166" stroke-width="5"/></g></g>`,
+ enter(){pop($('.m-holder'))},
+ lines:[
+  {say:'4단계, 코일을 걸 지지대를 만들어요.'},
+  {say:'전지끼우개 양쪽 끝의 홈에 구리판을 하나씩 꽂아요. 구리판의 구멍이 위쪽으로 오게 해요.',cue(){drop($('.m-pl'),-320,0);drop($('.m-pr'),-320,500)}},
+  {say:'그다음 건전지를 끼워요. 플러스와 마이너스 방향을 끼우개에 표시된 대로 맞춰 주세요.',cue(){drop($('.m-bat'),-260,0);fade($('.pol'),700)}},
+  {say:'구리판이 건전지 양 끝에 단단히 닿아야 전류가 흘러요. 두 구리판 구멍의 높이가 같은지도 확인해요.',cue(){pop($('.ct'));breathe($('.ct'),600);fade($('.hl'),1200)}}]},
+
+{name:'5단계',badge:['5단계','동전자석 붙이기'],svg:()=>`
+  <g transform="translate(800,560)">${motor(['tape','mag','coil'])}
+   <g class="tapeT h">${T(0,-60,'양면테이프',28,{fill:'#F1DE8E'})}</g></g>`,
+ lines:[
+  {say:'5단계, 동전자석을 붙여요.'},
+  {say:'건전지 가운데 윗면에 양면테이프를 작게 붙이고, 그 위에 동전자석을 올려 꾹 눌러 붙여요.',cue(){pop($('.m-tape'));fade($('.tapeT'),200);out($('.tapeT'),1500);drop($('.m-mag'),-300,1700)}},
+  {say:'동전자석은 힘이 세요. 자석끼리 부딪치거나 손가락이 끼지 않게 하나씩 다루고, 휴대폰과 카드에서 멀리 두세요.',warn:['자석 끼임 주의','자석은 하나씩 · 휴대폰·카드와 멀리']}]},
+
+{name:'6단계',badge:['6단계','코일 걸고 돌리기'],svg:()=>`
+  <g transform="translate(800,560)">${motor(['coil'])}
+   <g class="gap h"><path d="M8 -52L150 -110" stroke="#FFD166" stroke-width="3"/>${T(158,-112,'자석에 닿지 않게',28,{a:'start',fill:'#FFD166'})}</g>
+   <g transform="translate(0,-188)"><g class="mlines h"><path d="M-160 -50q-26 50 0 100M160 -50q26 50 0 100" fill="none" stroke="#9FD3C7" stroke-width="5" stroke-linecap="round"/></g>
+    <g transform="translate(92,-92)"><g class="tb fing h">${finger()}</g></g></g>
+   <g transform="translate(-420,40)"><g class="tb th h">${thermo()}</g></g></g>
+  <g transform="translate(800,380)"><g class="tb score h"><rect x="-440" y="-230" width="880" height="450" rx="28" fill="#082526" stroke="#FFD166" stroke-width="4"/>
+   ${T(0,-162,'작동 평가 기준',46,{c:'tt',w:400,fill:'#FFD166'})}
+   ${[['손대지 않고 안정적으로 회전','만점','#2FA866'],['손으로 튕겨 줘야 회전','1단계 감점','#E6A23C'],['튕겨도 돌다가 멈춤','2단계 감점','#FF5A4E'],['튕겨도 전혀 돌지 않음','2단계 감점','#C0392B']].map((r,k)=>`<g transform="translate(0,${-92+k*72})"><rect x="-380" y="-30" width="760" height="60" rx="16" fill="#ffffff10"/>${T(-350,10,r[0],28,{a:'start'})}<rect x="170" y="-23" width="190" height="46" rx="23" fill="${r[2]}"/>${T(265,9,r[1],26,{fill:'#fff'})}</g>`).join('')}
+   ${T(360,178,'+ 문제 해결 및 조건 탐구 1단계 감점',24,{a:'end',fill:'#FFB3AB'})}</g></g>`,
+ lines:[
+  {say:'6단계, 드디어 코일을 걸어요.'},
+  {say:'코일 양 끝을 구리판 구멍에 끼워서, 코일이 자석 바로 위에 오게 해요. 코일이 자석에 닿으면 안 돼요.',cue(){drop($('.m-coil'),-300,0,1000);fade($('.gap'),1200)}},
+  {say:'코일이 저절로 돌기 시작하는지 지켜보세요. 돌지 않으면 손가락으로 코일을 가볍게 툭 튕겨 줘요.',cue(){out($('.gap'));ani($('.fing'),[{opacity:0,transform:'translate(220px,-60px)'},{opacity:1,transform:'translate(0px,0px)',offset:.55},{opacity:1,transform:'translate(0px,0px)',offset:.7},{opacity:0,transform:'translate(220px,-60px)'}],{duration:1600,delay:200});const a=ani($('.mlines'),[{opacity:0},{opacity:.8}],{delay:1300,duration:500});setTimeoutAnim(()=>spin($('.m-coil .ring'),480),1250)}},
+  {say:'평가에서는 손을 대지 않아도 안정적으로 계속 돌면 만점이에요. 손으로 튕겨 줘야 돌면 한 단계, 튕겨도 돌다가 멈추면 두 단계가 깎여요.',cue(){ani(layer.firstChild.firstElementChild,[{opacity:1},{opacity:.18}],{duration:500});pop($('.score'),300)}},
+  {say:'튕겨도 전혀 돌지 않으면 두 단계가 깎이고, 문제 해결 항목에서도 한 단계가 깎여요.'},
+  {say:'확인이 끝나면 코일을 구리판에서 빼 두세요. 계속 걸어 두면 건전지가 금방 뜨거워지고 닳아 버려요.',warn:['건전지 과열 주의','확인할 때만 잠깐 걸기 · 뜨거우면 바로 코일 빼기'],cue(){out($('.score'),0,400);ani(layer.firstChild.firstElementChild,[{opacity:.18},{opacity:1}],{duration:500});pop($('.th'));ani($('.glow'),[{opacity:0},{opacity:.38},{opacity:0}],{duration:2000,iterations:Infinity,fill:'none'})}}]},
+
+{name:'문제 해결',badge:['문제 해결','안 돌아가면 점검하기'],svg:()=>{const items=['피복이 제대로 벗겨졌나요?','반만 벗긴 쪽, 방향이 맞나요?','코일이 동그랗고 양 끝이 일직선인가요?','코일과 자석 사이 간격이 알맞나요?','구리판이 건전지에 잘 닿나요?','건전지가 닳지 않았나요?'];
+  const bp=[[206,388],[654,388],[430,290],[520,482],[611,548],[430,612]];
+  return `<g class="mm h">${motorAt(430,520,.7,[])}</g>`+items.map((t,i)=>`<g class="ck ck${i} h"><rect x="800" y="${158+i*86}" width="44" height="44" rx="10" fill="none" stroke="#9FD3C7" stroke-width="3"/><path class="tick" d="M809 ${181+i*86}l10 11l17 -22" fill="none" stroke="#FFD166" stroke-width="7" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>${T(866,192+i*86,t,32,{a:'start'})}<circle cx="${bp[i][0]}" cy="${bp[i][1]}" r="24" fill="#FFD166"/>${T(bp[i][0],bp[i][1]+9,i+1,26,{fill:'#3a2a00'})}${T(760,192+i*86,i+1,30,{fill:'#FFD166'})}</g>`).join('')+
+  `<g class="memo h"><g transform="translate(1390,690)"><rect x="-70" y="-60" width="140" height="100" rx="10" fill="#EAF4F1"/><path d="M-50 -30h100M-50 -5h100M-50 20h60" stroke="#9AA9A5" stroke-width="6" stroke-linecap="round"/><path d="M40 30l50 -70l16 12l-50 70l-22 8z" fill="#FFD166"/></g>${T(1240,705,'해결 과정 기록!',30,{a:'end',fill:'#FFD166'})}</g>`},
+ enter(){fade($('.mm'))},
+ lines:[
+  {say:'코일이 돌지 않아도 당황하지 마세요. 원인을 하나씩 점검하면 돼요.'},
+  {say:'먼저 양쪽 끝의 피복이 제대로 벗겨졌는지, 반만 벗긴 쪽의 방향이 맞는지 확인해요.',cue(){[0,1].forEach((k,j)=>{fade($('.ck'+k),j*700);draw($('.ck'+k+' .tick'),j*700+400,500)})}},
+  {say:'코일이 동그랗고, 양 끝이 한 직선 위에 있어서 한쪽으로 기울지 않는지 봐요.',cue(){fade($('.ck2'));draw($('.ck2 .tick'),400,500)}},
+  {say:'코일과 자석 사이가 너무 멀거나 닿지 않는지, 구리판이 건전지에 잘 닿는지, 건전지가 닳지 않았는지도 살펴요.',cue(){[3,4,5].forEach((k,j)=>{fade($('.ck'+k),j*900);draw($('.ck'+k+' .tick'),j*900+400,500)})}},
+  {say:'무엇이 문제였고 어떻게 고쳤는지 꼭 기록해 두세요. 문제를 해결한 과정도 평가에 들어가요.',cue(){pop($('.memo'))}}]},
+
+{name:'정리',badge:['정리','마무리까지 책임지기'],svg:()=>{const C=[
+  ['건전지 빼기',`<g transform="scale(.32) translate(0,40)">${holder()}</g><g transform="translate(-80,-70)"><g class="tb up">${battery(160,40)}</g></g><path d="M100 -60v-50" stroke="#FFD166" stroke-width="6" marker-end="url(#ah)"/>`],
+  ['부품 반납',`<rect x="-110" y="-50" width="220" height="110" rx="12" fill="#2B2E33"/><g transform="translate(-50,-20)">${magnet(34,10,12)}</g><g transform="translate(40,-62) scale(.3)">${plate()}</g><path d="M60 70l26 26l50 -64" fill="none" stroke="#FFD166" stroke-width="10" stroke-linecap="round"/>`],
+  ['자리 정리',`<rect x="-120" y="30" width="240" height="14" rx="7" fill="#6B5A48"/><path d="M-80 20l30 -8M-30 24l26 4M20 18l34 -6" stroke="#8E3B1B" stroke-width="5" stroke-linecap="round"/><path d="M-60 -40h120" stroke="#9FD3C7" stroke-width="6" marker-end="url(#ah)"/>`]];
+  return C.map((c,i)=>card(140+i*450,170,420,380,`<g transform="translate(210,160)">${c[1]}</g>${T(210,320,c[0],42,{c:'tt',w:400})}`,'cl cl'+i)).join('')},
+ lines:[
+  {say:'실습이 끝나면 정리까지가 실험이에요.',cue(){pop($('.cl0'))}},
+  {say:'건전지는 끼우개에서 빼 두고, 자석과 구리판, 남은 부품을 빠짐없이 반납해요.',cue(){ani($('.up'),[{transform:'translate(0px,30px)'},{transform:'translate(0px,-10px)'}],{duration:900});pop($('.cl1'),700)}},
+  {say:'에나멜선 조각과 사포 가루도 깨끗이 치우고 자리를 정리해요.',cue(){pop($('.cl2'))}}]},
+
+{name:'과제 안내',badge:['과제','구글 클래스룸'],svg:()=>`
+  <g transform="translate(130,170)"><g class="tb task h"><rect width="600" height="420" rx="26" fill="#F4FBF9"/><rect width="600" height="90" rx="26" fill="#1E7F6E"/><rect y="60" width="600" height="30" fill="#1E7F6E"/>
+   <g transform="translate(52,45)"><rect x="-22" y="-26" width="44" height="52" rx="6" fill="#fff"/><rect x="-10" y="-32" width="20" height="12" rx="4" fill="#CDE9E2"/><path d="M-12 -4h24M-12 8h24" stroke="#1E7F6E" stroke-width="4"/></g>
+   ${T(96,58,'과제',34,{a:'start',c:'tt',w:400,fill:'#fff'})}
+   ${T(40,170,'간이 전동기의 원리 설명',46,{a:'start',c:'tt',w:400,fill:'#0F3D3E'})}
+   ${T(40,222,'내 이름이 붙은 슬라이드 1개',28,{a:'start',fill:'#4E6B66',w:400})}
+   <rect x="40" y="252" width="300" height="64" rx="12" fill="#E3F1EE" stroke="#BFDCD5"/><rect x="56" y="266" width="62" height="36" rx="4" fill="#fff" stroke="#9FC9BF"/>${T(132,294,'원리 설명 슬라이드',22,{a:'start',fill:'#0F3D3E',w:400})}
+   <g transform="translate(470,368)"><g class="tb sub"><rect x="-90" y="-32" width="180" height="64" rx="32" fill="#1E7F6E"/>${T(0,11,'제출',30,{fill:'#fff'})}</g></g>
+   <g class="done h">${T(300,368,'완료!',34,{a:'end',c:'tt',w:400,fill:'#1E7F6E'})}</g></g></g>
+  <g transform="translate(800,150)"><g class="tb s1 h"><rect width="640" height="360" rx="14" fill="#fff"/>${T(26,46,'① 그림으로 나타내기',28,{a:'start',fill:'#222',w:700})}
+   <g transform="translate(220,210) scale(.42)"><g transform="rotate(-62)"><ellipse rx="150" ry="110" fill="none" stroke="#A1662F" stroke-width="12"/></g><line x1="-330" y1="80" x2="-140" y2="40" stroke="#A1662F" stroke-width="9"/><line x1="140" y1="-40" x2="330" y2="-80" stroke="#A1662F" stroke-width="9"/><g transform="translate(0,230)">${magnet(110,40,40)}</g></g>
+   <rect x="440" y="70" width="180" height="270" rx="12" fill="#F5F5F5" stroke="#BDBDBD"/>
+   ${[['B 자기장','#43A047'],['I 전류','#FB8C00'],['F 위쪽','#8E24AA'],['F 아래쪽','#D81B60']].map((a,i)=>`<g transform="translate(456,${92+i*60})"><g class="tb arr arr${i}"><path d="M0 8h112v-8l36 20l-36 20v-8H0z" fill="${a[1]}"/>${T(56,26,a[0],15,{fill:'#fff'})}</g></g>`).join('')}
+   <g class="qm h">${T(330,130,'어느 방향일까?',22,{fill:'#8E24AA'})}</g><g transform="translate(470,230)"><g class="tb cur h"><path d="M0 0l0 34l9 -8l7 15l7 -3l-7 -15l12 -1z" fill="#111" stroke="#fff" stroke-width="2"/></g></g></g></g>
+  <g transform="translate(880,360)"><g class="tb s2 h"><rect width="620" height="340" rx="14" fill="#fff"/>${T(30,52,'② 원리 설명하기',30,{a:'start',fill:'#222',w:700})}
+   ${[0,1,2].map(i=>`<rect x="30" y="${80+i*82}" width="560" height="64" rx="8" fill="none" stroke="#BDBDBD" stroke-width="2"/>${T(46,106+i*82,['1. 회전하는 원리','2. 내 전동기의 회전 방향과 연결','3. 건전지·자석을 뒤집으면?'][i],20,{a:'start',fill:'#555',w:400})}`).join('')}</g></g>`,
+ enter(){pop($('.task'))},
+ lines:[
+  {say:'마지막으로, 꼭 해야 할 과제가 있어요.'},
+  {say:'구글 클래스룸에 올라온 간이 전동기의 원리 설명 과제를 열면, 내 이름이 붙은 슬라이드가 준비되어 있어요.',cue(){fade($('.s1'),200)}},
+  {say:'첫째 장에서는 화살표를 끌어다 놓아서 자기장과 전류, 그리고 위쪽과 아래쪽 도선이 받는 힘의 방향을 나타내요.',cue(){fade($('.cur'));ani($('.cur'),[{transform:'translate(0px,0px)'},{transform:'translate(-260px,-40px)'}],{delay:500,duration:1400,easing:'ease-in-out',fill:'forwards'});ani($('.arr2'),[{transform:'translate(0px,0px)'},{transform:'translate(-250px,-40px)'}],{delay:500,duration:1400,easing:'ease-in-out'});fade($('.qm'),2000)}},
+  {say:'둘째 장에서는 코일이 회전하는 원리를, 내가 만든 전동기가 돈 방향과 연결해서 설명해요.',cue(){ani($('.s2'),[{opacity:0,transform:'translate(0px,90px)'},{opacity:1,transform:'translate(0px,0px)'}],{duration:900})}},
+  {say:'다 쓰고 나면 반드시 제출 버튼을 눌러야 과제가 끝나요.',cue(){breathe($('.sub'));fade($('.done'),1800)}},
+  {say:'그럼, 안전 약속을 지키면서 멋진 전동기를 만들어 봅시다!'}]}
+];
+
+/* 애니메이션 시계와 함께 멈추는 지연 실행 */
+function setTimeoutAnim(fn,ms){const d=document.createElementNS(NS,'g');layer.appendChild(d);const a=d.animate([{opacity:1},{opacity:1}],{duration:ms});a.onfinish=()=>{d.remove();fn()}}
+
+/* ---------- 음성 ---------- */
+const synth=('speechSynthesis' in window)?window.speechSynthesis:null;
+const selVoice=document.getElementById('selVoice'), selRate=document.getElementById('selRate'), vnote=document.getElementById('vnote');
+let voices=[], voice=null, rate=1, muted=false; const keep=[];
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+function score(v){const n=v.name;return (/Natural|Neural|Online/i.test(n)?4:0)+(/Google/i.test(n)?3:0)+(/SunHi|InJoon|Heami|Yuna|Sora/i.test(n)?1:0)+(v.localService?0:1)}
+function loadVoices(){if(!synth)return;voices=synth.getVoices().filter(v=>/^ko/i.test(v.lang)).sort((a,b)=>score(b)-score(a));
+  selVoice.innerHTML=voices.length?voices.map((v,i)=>`<option value="${i}">${v.name.replace(/Microsoft |Google /,'').slice(0,28)}</option>`).join(''):'<option>기본 음성</option>';
+  const saved=store.get('motorVoice');const idx=Math.max(0,voices.findIndex(v=>v.name===saved));voice=voices[idx]||null;selVoice.value=String(idx);
+  vnote.textContent=voices.length?'':(synth?'이 기기에서 한국어 음성을 찾지 못하면 자막으로만 진행돼요. Chrome이나 Edge에서 가장 잘 들려요.':'')}
+if(synth){loadVoices();synth.onvoiceschanged=loadVoices}else{vnote.textContent='이 브라우저는 음성을 지원하지 않아 자막으로만 진행돼요.';selVoice.hidden=true}
+selVoice.onchange=()=>{voice=voices[+selVoice.value]||null;if(voice)store.set('motorVoice',voice.name)};
+selRate.onchange=()=>{rate=+selRate.value};
+const bMute=document.getElementById('bMute');
+bMute.onclick=()=>{muted=!muted;bMute.textContent=muted?'음성 끔':'음성 켬';if(muted&&synth)synth.cancel()};
+
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function say(t){const min=sleep(t.length*(muted||!synth?125:70)/rate);
+  if(muted||!synth)return min;
+  const sp=new Promise(res=>{let done=false;const fin=()=>{if(!done){done=true;res()}};
+    const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';if(voice)u.voice=voice;u.rate=rate;u.onend=fin;u.onerror=fin;keep.push(u);if(keep.length>5)keep.shift();
+    synth.speak(u);setTimeout(fin,(t.length*.22/rate+5)*1000)});
+  return Promise.all([sp,min])}
+
+/* ---------- 진행 ---------- */
+let cur=-1,line=0,playing=false,gen=0,cued=new Set();
+const prog=document.getElementById('prog'), now=document.getElementById('now'), icPlay=document.getElementById('icPlay'), bPlay=document.getElementById('bPlay');
+prog.innerHTML=scenes.map((s,i)=>`<button aria-label="${i+1}. ${s.name}" title="${s.name}"></button>`).join('');
+[...prog.children].forEach((b,i)=>b.onclick=()=>go(i));
+function setProg(){[...prog.children].forEach((b,i)=>b.style.setProperty('--p',i<cur?'100%':i>cur?'0%':Math.round(line/scenes[cur].lines.length*100)+'%'));now.textContent=`${cur+1}/${scenes.length} · ${scenes[cur].name}`}
+function caption(t){capEl.textContent=t;capEl.parentElement.style.visibility=t?'visible':'hidden'}
+function show(i){cur=i;line=0;cued=new Set();warns.innerHTML='';layer.innerHTML='';
+  const S=scenes[i];const g=document.createElementNS(NS,'g');g.innerHTML=S.svg();layer.appendChild(g);
+  g.animate([{opacity:0},{opacity:1}],{duration:400,fill:'both'});
+  if(S.badge){badge.innerHTML=`<b>${S.badge[0]}</b><span>${S.badge[1]}</span>`;badge.hidden=false}else badge.hidden=true;
+  S.enter&&S.enter();caption(S.lines[0].say);setProg()}
+function pauseAnims(){document.getAnimations().forEach(a=>{if(a.playState==='running')a.pause()})}
+function resumeAnims(){document.getAnimations().forEach(a=>{if(a.playState==='paused')a.play()})}
+function setBtn(){icPlay.innerHTML=playing?'<path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/>':'<path d="M7 4l13 8-13 8z" fill="currentColor"/>';bPlay.setAttribute('aria-label',playing?'일시 정지':'재생')}
+async function play(){if(playing)return;playing=true;setBtn();resumeAnims();const my=++gen;
+  if(synth)synth.cancel();await sleep(120);
+  while(my===gen){const S=scenes[cur];
+    while(line<S.lines.length){if(my!==gen)return;const L=S.lines[line];
+      if(!cued.has(line)){cued.add(line);if(L.warn)warn(L.warn[0],L.warn[1]);L.cue&&L.cue()}
+      caption(L.say);setProg();await say(L.say);if(my!==gen)return;await sleep(380);if(my!==gen)return;line++;setProg()}
+    await sleep(800);if(my!==gen)return;
+    if(cur+1<scenes.length)show(cur+1);else{playing=false;setBtn();document.getElementById('endCover').hidden=false;return}}}
+function pause(){playing=false;gen++;if(synth)synth.cancel();pauseAnims();setBtn()}
+function go(i){if(i<0||i>=scenes.length)return;const was=playing||!document.getElementById('cover').hidden;document.getElementById('cover').hidden=true;document.getElementById('endCover').hidden=true;pause();show(i);if(was)play()}
+bPlay.onclick=()=>{document.getElementById('cover').hidden=true;document.getElementById('endCover').hidden=true;playing?pause():play()};
+document.getElementById('bPrev').onclick=()=>go(line>0?cur:cur-1);
+document.getElementById('bNext').onclick=()=>go(cur+1);
+document.getElementById('bStart').onclick=()=>{document.getElementById('cover').hidden=true;if(synth&&!voice)loadVoices();play()};
+document.getElementById('bAgain').onclick=()=>{document.getElementById('endCover').hidden=true;go(0)};
+document.getElementById('bFull').onclick=()=>{const el=document.documentElement;try{document.fullscreenElement?document.exitFullscreen():el.requestFullscreen&&el.requestFullscreen().catch(()=>{})}catch(e){}};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;if(e.code==='Space'){e.preventDefault();bPlay.click()}else if(e.key==='ArrowRight')go(cur+1);else if(e.key==='ArrowLeft')go(cur-1)});
+window.__go=i=>{document.getElementById('cover').hidden=true;pause();show(i);scenes[i].lines.forEach((L,k)=>{if(L.warn)warn(L.warn[0],L.warn[1]);L.cue&&L.cue()});line=scenes[i].lines.length};
+show(0);caption('');setBtn();
+}
+</script>
+<script src="../../toolbox-nav.js"></script>
+</body>
+</html>
