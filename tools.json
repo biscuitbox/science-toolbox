@@ -137,6 +137,23 @@
     "achievementStandard": ["9과14-04"]
     },
     {
+    "id": "simple-motor-guide",
+    "name": "간이 전동기 만들기 안내 영상",
+    "description": "음성·자막 애니메이션으로 간이 전동기 만드는 순서와 안전 수칙 익히기",
+    "category": "physics",
+    "subcategory": "실험 안내 영상",
+    "path": "physics/simple-motor-guide/",
+    "tags": ["전기와 자기", "전동기", "간이 전동기", "코일", "에나멜선", "동전자석", "만들기", "실험 안내", "안전", "영상", "음성 안내"],
+    "level": "중2~중3",
+    "featured": false,
+    "activityType": "만들기",
+    "target": "중학교 과학 '전기와 자기' 단원 학생 (간이 전동기 제작 실습 전)",
+    "sessions": "1차시",
+    "materials": ["교실 TV 또는 프로젝터(소리 켜기)", "전지끼우개·1.5V 건전지", "구리판 2개", "양면테이프", "에나멜선", "사포", "동전자석"],
+    "achievementStandard": ["9과14-04"],
+    "safetyNotes": "사포 쓸림, 뾰족한 에나멜선 끝, 동전자석 끼임, 코일을 오래 걸어 둘 때 건전지 과열 주의 — 교사 감독 아래 실습"
+    },
+    {
     "id": "wave-motion-lab",
     "name": "물결파의 움직임 가상실험",
     "description": "물결을 일으켜 매질의 제자리 진동과 파장·주기를 관찰",

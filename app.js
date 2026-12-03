@@ -437,11 +437,13 @@ function renderCategorySection(catId, tools) {
       const sub = (t.subcategory || '').trim();
       (groups[sub] = groups[sub] || []).push(t);
     });
+    // 하위 분류가 없는 도구(그 분야의 기본 도구)는 제목 없이 맨 앞에,
+    // 이름 붙은 하위 분류는 그 아래에 제목과 함께 가나다순으로 놓습니다.
     body = Object.keys(groups)
-      .sort((a, b) => (a === '') - (b === '') || a.localeCompare(b, 'ko'))
+      .sort((a, b) => (b === '') - (a === '') || a.localeCompare(b, 'ko'))
       .map(sub => `
         <div class="subcategory-group">
-          ${sub ? `<h3 class="subcategory-name">${escape(sub)}</h3>` : (Object.keys(groups).length > 1 ? `<h3 class="subcategory-name">기타</h3>` : '')}
+          ${sub ? `<h3 class="subcategory-name">${escape(sub)}</h3>` : ''}
           <div class="tile-grid">${groups[sub].map(t => renderTile(t)).join('')}</div>
         </div>`).join('');
   } else if (ready.length) {
