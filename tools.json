@@ -973,6 +973,22 @@
       "sessions": "자유 (한 판 약 5~10분)",
       "materials": ["PC·TV 또는 전자칠판 (PC 중계 모드)", "학생 스마트폰 (QR로 참가)"],
       "source": "직접 제작 (github.com/biscuitbox/tilt-fortress-3d)"
+    },
+    {
+      "id": "hy-zombie-apocalypse",
+      "name": "HY 좀비 아포칼립스",
+      "description": "쌍검으로 베고 X-가드로 막으며 좀비로 뒤덮인 캠퍼스를 탈출하는 액션 게임 — 웹캠 몸동작·터치로 플레이",
+      "category": "play",
+      "subcategory": "",
+      "path": "play/hy-zombie-apocalypse/",
+      "tags": ["게임", "좀비", "액션", "베기", "웹캠", "바디모션", "몸으로 하는 게임", "2인 협동", "갈림길", "보스전", "반 대항 랭킹", "전자칠판", "학급 행사"],
+      "level": "전 학년",
+      "featured": false,
+      "activityType": "게임",
+      "target": "학급 전체 (전자칠판·TV 앞에서 1~2명씩 웹캠 몸동작, 또는 PC·태블릿 터치로 혼자)",
+      "sessions": "자유 (한 판 약 10~15분)",
+      "materials": ["PC + 웹캠 (몸동작 플레이)", "또는 태블릿·전자칠판 (터치 플레이)", "스피커"],
+      "source": "직접 제작 (github.com/biscuitbox/hy-zombie-apocalypse)"
     }
   ]
 }
