@@ -153,8 +153,8 @@
         </div>
         <div id="resCoop" class="hidden mt-3 grid grid-cols-2 gap-3 text-center text-sm font-black"></div>
         <form id="lbForm" class="mt-3 flex flex-col sm:flex-row gap-2.5">
-          <input id="lbNameInput" type="text" maxlength="18" placeholder="학년 반 이름 (예: 2학년 3반 김HY)" class="flex-1 min-w-0 px-4 py-3 rounded-xl bg-slate-800 border-2 border-slate-600 text-white font-bold text-base focus:outline-none focus:border-amber-400 select-text" />
-          <input id="lbNameInput2" type="text" maxlength="18" placeholder="2P 학년 반 이름" class="hidden flex-1 min-w-0 px-4 py-3 rounded-xl bg-slate-800 border-2 border-rose-500/60 text-white font-bold text-base focus:outline-none focus:border-rose-400 select-text" />
+          <input id="lbNameInput" type="text" lang="ko" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="학년 반 이름 (예: 2학년 3반 김HY)" class="flex-1 min-w-0 px-4 py-3 rounded-xl bg-slate-800 border-2 border-slate-600 text-white font-bold text-base focus:outline-none focus:border-amber-400 select-text" />
+          <input id="lbNameInput2" type="text" lang="ko" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="2P 학년 반 이름" class="hidden flex-1 min-w-0 px-4 py-3 rounded-xl bg-slate-800 border-2 border-rose-500/60 text-white font-bold text-base focus:outline-none focus:border-rose-400 select-text" />
           <button type="submit" class="btn px-6 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black comic-card">📝 기록 등록</button>
         </form>
       </div>
@@ -3393,6 +3393,7 @@ const HY = (() => {
       $('resParry').textContent = `${P[0].parries + (opt.coop ? P[1].parries : 0)} / ${game.rescuedTotal}명 / ${fmt(game.elapsed)}`;
       $('resCoop').classList.toggle('hidden', !opt.coop);
       if (opt.coop) $('resCoop').innerHTML = [0, 1].map((i) => `<div class="p-2.5 rounded-xl bg-slate-900 border-2" style="border-color:${PCOL[i].main}"><div style="color:${PCOL[i].main}">${PCOL[i].name} · ${entries[i].rank}급</div><div class="font-title text-xl text-amber-300">${P[i].score.toLocaleString()}</div><div class="text-xs text-slate-400">격파 ${P[i].kills} · 최대 ${P[i].maxCombo}연참 · 구출 ${P[i].rescued}</div></div>`).join('');
+      $('lbNameInput').value = ''; $('lbNameInput2').value = '';
       $('lbNameInput2').classList.toggle('hidden', !opt.coop);
       $('lbNameInput').placeholder = opt.coop ? '1P 학년 반 이름' : '학년 반 이름 (예: 2학년 3반 김HY)';
       badge.textContent = `${opt.coop ? rankOf(team / 2, win, true) : entries[0].rank}급`; badge.classList.remove('hidden'); box.classList.remove('hidden'); $('lbForm').classList.remove('hidden');
@@ -3453,15 +3454,38 @@ const HY = (() => {
     $('btnResetLB').addEventListener('click', () => { try { localStorage.removeItem(LB_KEY); } catch {} renderLB(); });
     $('tabPersonal').addEventListener('click', () => setLbTab('personal'));
     $('tabClass').addEventListener('click', () => setLbTab('class'));
+    // 한글 IME 대응: 글자를 조합하는 중(받침 입력 등)에 Enter를 누르면
+    // 브라우저마다 마지막 글자가 빠지거나 두 번 들어가는 문제가 있어,
+    // 조합이 끝난 뒤(compositionend)에 등록하고, 등록 후 늦게 들어온 글자는 다음 입력 때 지운다.
+    let composing = false, submitAfterCompose = false;
+    const nameInputs = [$('lbNameInput'), $('lbNameInput2')];
+    nameInputs.forEach((inp) => {
+      inp.addEventListener('compositionstart', () => { composing = true; });
+      inp.addEventListener('compositionend', () => {
+        composing = false;
+        if (submitAfterCompose) { submitAfterCompose = false; setTimeout(submitName, 0); }
+      });
+      inp.addEventListener('blur', () => { composing = false; });
+      inp.addEventListener('input', () => { if (!composing && inp.value.length > 20) inp.value = inp.value.slice(0, 20); }); // 조합 중엔 자르지 않음
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && (e.isComposing || e.keyCode === 229 || composing)) { e.preventDefault(); submitAfterCompose = true; setTimeout(() => { if (submitAfterCompose && !composing) { submitAfterCompose = false; submitName(); } }, 120); }
+      });
+    });
     $('lbForm').addEventListener('submit', (e) => {
-      e.preventDefault(); if (!pending || pending.saved) return;
-      const names = [$('lbNameInput').value.trim() || (opt.coop ? 'HY 생존자 1P' : 'HY 생존자'), $('lbNameInput2').value.trim() || 'HY 생존자 2P'];
+      e.preventDefault();
+      if (composing) { submitAfterCompose = true; return; }
+      submitName();
+    });
+    const cleanName = (v) => v.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().normalize('NFC').slice(0, 20);
+    function submitName() {
+      if (!pending || pending.saved) return;
+      const names = [cleanName($('lbNameInput').value) || (opt.coop ? 'HY 생존자 1P' : 'HY 생존자'), cleanName($('lbNameInput2').value) || 'HY 생존자 2P'];
       const arr = loadLB();
       pending.entries.forEach((en, i) => arr.push({ name: names[i], ...en }));
       arr.sort((a, b) => b.score - a.score); saveLB(arr);
-      pending.saved = true; $('lbNameInput').value = ''; $('lbNameInput2').value = ''; $('lbForm').classList.add('hidden'); renderLB();
+      pending.saved = true; if (document.activeElement && nameInputs.includes(document.activeElement)) document.activeElement.blur(); $('lbForm').classList.add('hidden'); renderLB();
       toast(`🏆 ${names.slice(0, pending.entries.length).join(' · ')} 등록 완료!${pending.entries.some((_, i) => classOf(names[i])) ? ' 반 대항전에도 반영됐어요.' : ''}`);
-    });
+    }
     $('btnFullscreen').addEventListener('click', () => {
       try { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => toast('이 창에서는 전체화면이 막혀 있어요.')); else document.exitFullscreen().catch(() => {}); } catch { toast('이 창에서는 전체화면이 막혀 있어요.'); }
     });
@@ -3529,10 +3553,14 @@ const HY = (() => {
   let lastT = now(), timeScale = 1;
   function loop(t) {
     const dt = Math.min(0.05, Math.max(0.001, (t - lastT) / 1000)) * timeScale; lastT = t;
-    updateMotion(t);
-    if (!game.paused && game.state !== 'LOADING') updateWorld(dt);
-    else if (game.state === 'HOME') updateFx(dt);
-    render();
+    // 랭킹 창이 떠 있으면 뒤 화면 갱신·웹캠 인식을 쉬어서 이름 입력(한글 조합)이 버벅이지 않게
+    const lbUp = !$('lbModal').classList.contains('hidden');
+    if (!lbUp) {
+      updateMotion(t);
+      if (!game.paused && game.state !== 'LOADING') updateWorld(dt);
+      else if (game.state === 'HOME') updateFx(dt);
+      render();
+    }
     const dock = ['FIGHT', 'MOVE', 'WAVECLEAR', 'WARMUP'].includes(game.state) && !game.paused;
     if (dock === $('guardDock').classList.contains('hidden')) $('guardDock').classList.toggle('hidden', !dock);
     const playing = !['HOME', 'LOADING'].includes(game.state) && $('homeModal').classList.contains('hidden');
