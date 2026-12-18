@@ -795,7 +795,7 @@ footer p { margin: 0 0 4px; }
     <label>데이터셋 이름<input id="in-ds" value="pen_to_cup" spellcheck="false" autocomplete="off"></label>
     <label>위 카메라 번호<input id="in-ctop" value="1" inputmode="numeric" spellcheck="false" autocomplete="off"></label>
     <label>손목 카메라 번호<input id="in-cwrist" value="2" inputmode="numeric" spellcheck="false" autocomplete="off"></label>
-    <span class="hint">데이터셋 이름은 영어 소문자, 숫자, 밑줄(_)만 써요. 다른 글자는 명령어에서 빠져요. 카메라 번호는 3단계에서 찾아요.</span>
+    <span class="hint">데이터셋 이름은 영어 소문자, 숫자, 밑줄(_), 빼기(-)만 써요. 다른 글자는 명령어에서 빠져요. 카메라 번호는 3단계에서 찾아요.</span>
     <span class="hint ai-warn" id="ai-warn" hidden></span>
   </div>
 
@@ -851,7 +851,8 @@ footer p { margin: 0 0 4px; }
             <circle cx="270" cy="110" r="26" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
             <text x="270" y="114" text-anchor="middle" font-size="11.5" fill="var(--ink)">연필꽂이</text>
             <path d="M240 80 h-8 v-8 M300 80 h8 v-8 M240 140 h-8 v8 M300 140 h8 v8" stroke="var(--warn)" stroke-width="2.5" fill="none"/>
-            <text x="270" y="160" text-anchor="middle" font-size="10.5" fill="var(--warn)">테이프로 자리 표시</text>
+            <rect x="222" y="150" width="96" height="15" rx="3" fill="var(--surface)"/>
+            <text x="270" y="161" text-anchor="middle" font-size="10.5" fill="var(--warn)">테이프로 자리 표시</text>
             <rect x="150" y="196" width="60" height="40" rx="6" fill="var(--follow)"/>
             <text x="180" y="221" text-anchor="middle" font-size="11.5" fill="#fff">팔로워암</text>
             <circle cx="180" cy="44" r="7" fill="var(--ink)"/>
@@ -936,7 +937,10 @@ footer p { margin: 0 0 4px; }
           <li>녹화 중에는 <code>--display_data=true</code>를 붙이지 않아요. 화면 표시 때문에 초당 프레임이 떨어져요.</li>
           <li>모둠원이 돌아가며 시범해도 되지만, 1단계에서 정한 <b>같은 방법</b>으로 해요.</li>
           <li>중간에 끊겼다면 같은 명령어 끝에 <code>--resume=true</code>를 붙이고, <code>--dataset.num_episodes=</code> 값을 <b>남은 횟수</b>로 바꿔 이어서 녹화해요. (예: 32번 했으면 18) 이어서 녹화할 때 적는 횟수는 "더 녹화할 횟수"예요.</li>
-          <li>본 녹화를 시작하자마자 <code>already exists</code> 오류가 나면, 아직 녹화한 게 없을 때만 그 폴더를 지우고 다시 해요. 녹화한 게 있으면 <code>--resume=true</code>로 이어서 해요.</li>
+          <li>본 녹화를 시작하자마자 <code>already exists</code> 오류가 나면, <b>아직 녹화한 게 없을 때만</b> 아래 명령으로 폴더를 지우고 다시 해요. 녹화한 게 있으면 지우지 말고 <code>--resume=true</code>로 이어서 해요.</li>
+        </ul>
+        <div class="cmd" data-tpl="rmdir /s /q &quot;%USERPROFILE%\.cache\huggingface\lerobot\{hf}\{ds}&quot;"></div>
+        <ul>
           <li>끝나면 데이터셋이 허깅페이스에 <b>비공개</b>로 올라가요. 영상에 얼굴이나 이름표가 찍히지 않게 해요.</li>
         </ul>
       </div>
@@ -968,7 +972,8 @@ footer p { margin: 0 0 4px; }
         </ol>
         <p>① LeRobot 학습 기능 설치 (몇 분 걸려요)</p>
         <div class="cmd">!pip install "lerobot[training]"</div>
-        <p>② 허깅페이스 로그인 (상자가 뜨면 토큰을 붙여넣어요. 데이터셋을 올린 <b>같은 계정</b>의 토큰이어야 해요.)</p>
+        <p>빨간 경고 글씨나 "세션 다시 시작" 안내가 떠도 괜찮아요. 세션을 다시 시작했다면 ②부터 이어서 해요.</p>
+        <p>② 허깅페이스 로그인 (상자가 뜨면 토큰을 붙여넣어요. 데이터셋을 올린 <b>같은 계정</b>의 <b>Write 권한</b> 토큰이어야 해요.)</p>
         <div class="cmd">from huggingface_hub import notebook_login; notebook_login()</div>
         <p>③ 학습 시작</p>
         <div class="cmd" data-tpl="!lerobot-train --dataset.repo_id={hf}/{ds} --policy.type=act --output_dir=outputs/train/act_{ds} --job_name=act_{ds} --policy.device=cuda --batch_size=8 --steps={steps} --save_freq=5000 --trackio.enable=false --policy.repo_id={hf}/act_{ds} --policy.private=true"></div>
@@ -987,7 +992,7 @@ footer p { margin: 0 0 4px; }
         <div class="cmd" data-tpl="lerobot-train --dataset.repo_id={hf}/{ds} --policy.type=act --output_dir=outputs/train/act_{ds} --job_name=act_{ds} --policy.device=cuda --batch_size=8 --steps={steps} --save_freq=5000 --trackio.enable=false --policy.repo_id={hf}/act_{ds} --policy.private=true"></div>
         <p>끝나면 학습한 AI가 <code class="ai-v" data-k="polfull">YOUR_HF_NAME/act_pen_to_cup</code>로 허깅페이스에 올라가요. 중간 저장본은 5,000스텝마다 <code>outputs\train\act_…\checkpoints</code> 폴더에 저장돼요.</p>
         <div class="callout"><strong>다시 학습할 때</strong> 같은 <code>--output_dir</code> 폴더가 이미 있으면 오류가 나요. 시범을 더 녹화해 다시 학습할 때는 명령어에서 <code>act_</code>로 시작하는 이름 세 곳(폴더, 작업 이름, 올릴 이름) 끝에 <code>_2</code>를 붙이는 식으로 바꾸고, 6단계 실행 명령의 <code>--policy.path</code>도 같은 이름으로 바꿔요.</div>
-        <div class="callout info"><strong>선생님이 대신 학습할 때</strong> 데이터셋이 학생 계정에 <b>비공개</b>로 올라가 있으면 선생님 계정으로는 읽을 수 없어요. 허깅페이스에서 <b>학급용 조직(Organization)</b>을 만들어 학생들을 초대하고, 위쪽 "허깅페이스 아이디" 칸에 개인 아이디 대신 <b>조직 이름</b>을 적으면 데이터셋과 학습한 AI가 모두 조직에 올라가 함께 쓸 수 있어요.</div>
+        <div class="callout info"><strong>선생님이 대신 학습할 때</strong> 데이터셋이 학생 계정에 <b>비공개</b>로 올라가 있으면 선생님 계정으로는 읽을 수 없어요. 허깅페이스에서 <b>학급용 조직(Organization)</b>을 만들어 학생들을 <b>write 권한</b>으로 초대하고, 위쪽 "허깅페이스 아이디" 칸에 개인 아이디 대신 <b>조직 이름</b>을 적으면 데이터셋과 학습한 AI가 모두 조직에 올라가 함께 쓸 수 있어요.</div>
       </div>
     </details>
 
@@ -1029,7 +1034,7 @@ footer p { margin: 0 0 4px; }
             <tr><td>녹화가 갑자기 넘어가거나 끝남</td><td>다른 창에서 친 n, r, q, 화살표, Esc가 조작 키로 들어감</td><td>녹화 중에는 다른 창에서 타자 치지 않기</td></tr>
             <tr><td>녹화 시작 때 <code>already exists</code> 오류</td><td>같은 데이터셋 이름의 폴더가 이미 있음 (실패한 첫 실행 포함)</td><td>연습용이면 4단계의 지우기 명령, 녹화한 게 있으면 <code>--resume=true</code></td></tr>
             <tr><td>학습 시작 때 폴더가 이미 있다는 오류</td><td>같은 <code>--output_dir</code>로 다시 학습</td><td>이름 끝에 <code>_2</code>를 붙여 새 폴더로</td></tr>
-            <tr><td>업로드·다운로드 오류 (401, 403)</td><td>로그인 안 됨, 읽기 전용 토큰, 다른 사람 계정의 비공개 데이터</td><td>Write 권한 토큰으로 <code>hf auth login</code> 다시</td></tr>
+            <tr><td>업로드·다운로드 오류 (401, 403)</td><td>로그인 안 됨, 읽기 전용 토큰, 다른 사람 계정의 비공개 데이터</td><td>Write 권한 토큰으로 <code>hf auth login</code> 다시. 다른 사람이 학습하려면 학급 조직 사용 (5단계 안내)</td></tr>
             <tr><td>펜 근처까지 가서 머뭇거림</td><td>그 위치의 시범이 부족함</td><td>실패하는 위치에서 <code>--resume=true --dataset.num_episodes=10</code>으로 시범을 더 녹화하고 새 이름으로 다시 학습</td></tr>
             <tr><td>펜을 잡는데 엉뚱한 곳에 꽂음</td><td>연필꽂이나 카메라가 녹화 때와 다른 곳에 있음</td><td>테이프 자리 확인, 카메라 위치를 녹화 때로 되돌리기</td></tr>
             <tr><td>꽂다가 입구에 걸림</td><td>펜을 세우는 각도가 매번 다름, 입구가 좁음</td><td>입구가 더 넓은 통으로, 시범 때 꽂는 동작을 더 천천히</td></tr>
