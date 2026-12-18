@@ -53,6 +53,10 @@
       if (k === "ctop" || k === "cwrist") v = v.replace(/[^0-9]/g, "");
       my[k] = v || el.defaultValue;
     });
+    var warn = [];
+    if (my.ctop === my.cwrist) warn.push("위 카메라와 손목 카메라 번호가 같아요. 서로 다른 번호를 적어요.");
+    if ($("in-hf").value.trim() && my.hf !== $("in-hf").value.trim()) warn.push("허깅페이스 아이디에는 영어, 숫자, - _ . 만 들어가요.");
+    $("ai-warn").textContent = warn.join(" "); $("ai-warn").hidden = !warn.length;
     my.cams = "{ top: {type: opencv, index_or_path: " + my.ctop + ", width: 640, height: 480, fps: 30}, wrist: {type: opencv, index_or_path: " + my.cwrist + ", width: 640, height: 480, fps: 30}}";
     my.steps = String(calcSteps());
   }
