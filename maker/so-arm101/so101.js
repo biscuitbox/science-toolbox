@@ -1,7 +1,8 @@
 /* SO-ARM101 페이지 스크립트
    1) 설명서: 내 포트·이름으로 명령어 채우기, 복사 단추, 목차
    2) 3D: URDF(TheRobotStudio SO-ARM100, Apache-2.0)를 줄인 model/so101.json + so101.bin 을 읽어 로봇 조립
-   3) 조립 순서 뷰어, 4) 리더-팔로워 연동 시뮬레이션, 5) 캘리브레이션 연습 */
+   3) 조립 순서 뷰어, 4) 리더-팔로워 연동 시뮬레이션, 5) 캘리브레이션 연습
+   6) AI 학습: 학습 정보 칸·학습량 계산기 (설명서 명령어 채우기와 같은 방식) */
 (function () {
   "use strict";
 
@@ -28,23 +29,43 @@
   };
 
   /* ───────── 1. 설명서 ───────── */
-  var FIELDS = { lport: "in-lport", fport: "in-fport", lid: "in-lid", fid: "in-fid" };
+  var FIELDS = { lport: "in-lport", fport: "in-fport", lid: "in-lid", fid: "in-fid",
+    hf: "in-hf", ds: "in-ds", ctop: "in-ctop", cwrist: "in-cwrist" };
   var my = {};
+  function fmtNum(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  // AI 학습량 계산기: 초당 30장면, 배치 8 (LeRobot 기본값)
+  function calcSteps() {
+    var ep = +$("c-ep").value, len = +$("c-len").value, epo = +$("c-epo").value;
+    var frames = ep * len * 30, spe = Math.ceil(frames / 8);
+    var steps = Math.max(1000, Math.round(spe * epo / 1000) * 1000);
+    $("c-ep-o").textContent = ep; $("c-len-o").textContent = len; $("c-epo-o").textContent = epo;
+    $("c-frames").textContent = fmtNum(frames); $("c-spe").textContent = fmtNum(spe);
+    $("c-steps").textContent = fmtNum(steps); $("c-rec").textContent = "약 " + fmtNum(ep * (len + 10) / 60);
+    return steps;
+  }
   function readMine() {
     Object.keys(FIELDS).forEach(function (k) {
       var el = $(FIELDS[k]);
       var v = el.value.trim().replace(/\s+/g, "");
       if (k === "lport" || k === "fport") v = v.toUpperCase();
+      if (k === "ds") v = v.toLowerCase().replace(/[^a-z0-9_-]/g, "");
+      if (k === "hf") v = v.replace(/[^A-Za-z0-9_.-]/g, "");
+      if (k === "ctop" || k === "cwrist") v = v.replace(/[^0-9]/g, "");
       my[k] = v || el.defaultValue;
     });
+    my.cams = "{ top: {type: opencv, index_or_path: " + my.ctop + ", width: 640, height: 480, fps: 30}, wrist: {type: opencv, index_or_path: " + my.cwrist + ", width: 640, height: 480, fps: 30}}";
+    my.steps = String(calcSteps());
   }
   function renderCmds() {
     readMine();
     document.querySelectorAll(".cmd[data-tpl]").forEach(function (el) {
       var tpl = el.getAttribute("data-tpl");
-      var html = esc(tpl).replace(/\{(lport|fport|lid|fid)\}/g, function (_, k) { return '<span class="v">' + esc(my[k]) + "</span>"; });
+      var html = esc(tpl).replace(/\{(lport|fport|lid|fid|hf|ds|cams|steps)\}/g, function (_, k) { return '<span class="v">' + esc(my[k]) + "</span>"; });
       el.innerHTML = html;
       addCopy(el);
+    });
+    document.querySelectorAll(".ai-v").forEach(function (el) {
+      el.textContent = el.getAttribute("data-k") === "dsfull" ? my.hf + "/" + my.ds : my.hf + "/act_" + my.ds;
     });
     updateTerm && updateTerm(true);
   }
@@ -69,14 +90,15 @@
     if (saved) el.value = saved;
     el.addEventListener("input", function () { store("so101-" + k, el.value.trim()); renderCmds(); });
   });
+  ["c-ep", "c-len", "c-epo"].forEach(function (id) { $(id).addEventListener("input", renderCmds); });
   document.querySelectorAll(".cmd:not([data-tpl])").forEach(addCopy);
 
   // 흐름 링크 → 해당 단계 펼치기
   function openStep(id) { var d = $(id); if (d && d.tagName === "DETAILS") d.open = true; }
-  document.querySelectorAll('a[href^="#m"]').forEach(function (a) {
+  document.querySelectorAll('a[href^="#m"], a[href^="#a"]').forEach(function (a) {
     a.addEventListener("click", function () { openStep(a.getAttribute("href").slice(1)); });
   });
-  if (/^#m\d$/.test(location.hash)) openStep(location.hash.slice(1));
+  if (/^#[ma]\d$/.test(location.hash)) openStep(location.hash.slice(1));
   document.querySelectorAll('a[href="#motor-table"]').forEach(function (a) { a.addEventListener("click", function () { openStep("m5"); }); });
 
   // 목차 강조
