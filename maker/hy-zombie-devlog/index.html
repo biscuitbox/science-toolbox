@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HY 좀비 아포칼립스 제작기 · 개발 과정과 수정 기록</title>
+<meta name="description" content="웹캠으로 베고 막는 브라우저 좀비 탈출 게임 'HY 좀비 아포칼립스'를 만든 과정. 그림 넣기, 게임 구조 개편, 긴장감·타격감, 기능 추가, 웹캠 막기 판정과 한글 입력 수정까지 바꾼 내용과 그 까닭을 정리했습니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* 다른 메이커 설명서와 같은 틀. 색은 게임 화면(좀비 녹색 + 형광 연두)에서 가져옴 */
+:root {
+  --bg: #EEF1F4; --surface: #FFFFFF; --ink: #17202B; --muted: #546170; --line: #CAD2DB;
+  --accent: #1F6B43; --accent-soft: #DCEFE3; --hi: #C6F24E; --hi-ink: #17202B;
+  --ok: #1E8A4C; --warn: #B4471B; --warn-soft: #FBE6DC;
+  --go: #1A9E52; --wait: #F2B705; --stop: #E0453A;
+  --font-display: "Black Han Sans", "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --r: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10151B; --surface: #18202A; --ink: #E6EBF0; --muted: #9AA6B2; --line: #2B3642;
+    --accent: #8FD9A8; --accent-soft: #17301F; --warn: #F08A5C; --warn-soft: #3A2116; --ok: #5CC28A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #10151B; --surface: #18202A; --ink: #E6EBF0; --muted: #9AA6B2; --line: #2B3642;
+  --accent: #8FD9A8; --accent-soft: #17301F; --warn: #F08A5C; --warn-soft: #3A2116; --ok: #5CC28A;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body { font-family: var(--font-body); font-size: 16px; line-height: 1.7; word-break: keep-all; overflow-wrap: anywhere; }
+.wrap { max-width: 1000px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3, h4 { text-wrap: balance; line-height: 1.3; }
+a { color: var(--accent); }
+code, .mono { font-family: var(--font-mono); font-size: 0.9em; }
+code { background: var(--accent-soft); padding: 0.05em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+pre { background: #17202B; color: #E6EBF0; padding: 14px 16px; border-radius: 8px; overflow-x: auto; font-size: 14px; line-height: 1.55; }
+pre code { background: none; padding: 0; color: inherit; overflow-wrap: normal; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+img { max-width: 100%; height: auto; }
+button { font: inherit; }
+
+/* 머리말 */
+header.top { padding-block: 64px 20px; }
+.kicker { font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(32px, 6vw, 52px); line-height: 1.1; margin: 6px 0 0; }
+h1 em { font-style: normal; background: var(--hi); color: var(--hi-ink); padding: 0 0.15em; border-radius: 4px; }
+.lead { max-width: 62ch; color: var(--muted); margin: 12px 0 0; }
+.specs { display: flex; flex-wrap: wrap; gap: 10px 26px; margin-top: 18px; font-size: 14px; color: var(--muted); }
+.specs b { display: block; color: var(--ink); font-size: 16px; }
+.toc { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 20px; }
+.toc a { text-decoration: none; color: var(--ink); border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 12px; font-size: 14px; }
+.toc a:hover { border-color: var(--accent); }
+.toc a b { font-family: var(--font-mono); color: var(--accent); font-weight: 500; margin-right: 4px; }
+.theme-btn { position: absolute; top: 14px; right: 16px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 5px 14px; font-size: 14px; cursor: pointer; }
+
+/* 안전·알림 상자 */
+.safety-box { border: 1px solid var(--warn); border-left-width: 6px; background: var(--warn-soft); border-radius: var(--r); padding: 12px 16px; margin: 18px 0 0; }
+.safety-box strong { color: var(--warn); }
+.note { border-left: 4px solid var(--accent); background: var(--accent-soft); border-radius: 0 var(--r) var(--r) 0; padding: 10px 14px; }
+.warn-note { border-left: 4px solid var(--warn); background: var(--warn-soft); border-radius: 0 var(--r) var(--r) 0; padding: 10px 14px; }
+
+/* 섹션 공통 */
+section { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 22px clamp(16px, 4vw, 30px); margin-bottom: 18px; }
+section > h2 { font-size: 24px; margin: 0 0 12px; display: flex; align-items: center; gap: 10px; }
+section h3 { font-size: 19px; margin: 26px 0 8px; padding-top: 6px; border-top: 1px dashed var(--line); }
+section h4 { font-size: 16.5px; margin: 18px 0 4px; }
+.n { display: inline-grid; place-items: center; min-width: 32px; height: 32px; border-radius: 8px; background: var(--accent); color: var(--surface); font-family: var(--font-mono); font-size: 16px; font-weight: 500; }
+blockquote { margin: 12px 0; border-left: 4px solid var(--hi); background: var(--bg); padding: 8px 14px; border-radius: 0 8px 8px 0; }
+blockquote p { margin: 4px 0; }
+.tbl { overflow-x: auto; margin: 10px 0; -webkit-overflow-scrolling: touch; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; min-width: 460px; }
+th, td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: var(--accent-soft); font-weight: 700; white-space: nowrap; }
+table.fit { min-width: 0; } table.fit td:first-child { white-space: nowrap; }
+
+/* 케이스 그림 */
+.gallery { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+.gallery figure { margin: 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); padding: 6px; text-align: center; }
+.gallery img { display: block; margin: 0 auto 4px; width: 100%; aspect-ratio: 6 / 5; object-fit: cover; border-radius: 6px; }
+.gallery figcaption { font-size: 13px; color: var(--muted); }
+@media (max-width: 720px) { .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* 보드 살 때 참고 */
+.buy { display: grid; grid-template-columns: minmax(0, 340px) 1fr; gap: 18px; align-items: start; margin: 8px 0 6px; }
+.buy figure { margin: 0; border: 1px solid var(--line); border-radius: var(--r); background: #fff; padding: 8px; text-align: center; }
+.buy img { display: block; width: 100%; height: auto; margin: 0 auto 4px; }
+.buy figcaption { font-size: 13px; color: #546170; }
+.buy p { margin-top: 0; }
+.buy.wide { grid-template-columns: minmax(0, 450px) 1fr; }
+@media (max-width: 720px) { .buy, .buy.wide { grid-template-columns: minmax(0, 1fr); } }
+
+/* 기기 카드 */
+.devices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 10px 0; }
+.devices div { border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; background: var(--bg); }
+.devices b { display: block; font-size: 17px; }
+.devices .tag { font-family: var(--font-mono); font-size: 13px; color: var(--muted); }
+
+.steps { counter-reset: s; list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 8px; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: var(--r); padding: 8px 12px; background: var(--bg); }
+.steps li::before { content: counter(s); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--hi); color: var(--hi-ink); font-weight: 700; }
+.steps .time { font-size: 14px; color: var(--muted); }
+
+/* 따라 하기 단계 (설명이 긴 것) */
+.howto { counter-reset: h; list-style: none; padding: 0; margin: 12px 0; }
+.howto > li { counter-increment: h; position: relative; padding: 2px 0 14px 44px; }
+.howto > li::before { content: counter(h); position: absolute; left: 0; top: 0; width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: var(--surface); display: grid; place-items: center; font-family: var(--font-mono); font-weight: 500; }
+.howto > li > b:first-child { display: block; font-size: 17px; margin-bottom: 2px; }
+
+/* 화면 속 버튼·키 표시 */
+.k { display: inline-block; padding: 0 7px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; background: var(--surface); font-size: .92em; font-weight: 700; line-height: 1.6; white-space: nowrap; }
+.menu { font-weight: 700; }
+.light { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; margin-right: 3px; }
+.grade { display: inline-block; min-width: 64px; text-align: center; color: #fff; font-weight: 700; border-radius: 99px; padding: 0 10px; font-size: 13px; }
+.g0 { background: #2b8cff; } .g1 { background: #26a845; } .g2 { background: #e98300; } .g3 { background: #e0453a; }
+
+details { border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); margin: 8px 0; }
+details summary { cursor: pointer; padding: 10px 14px; font-weight: 700; }
+details .body { padding: 0 16px 12px; }
+
+.btn { display: inline-block; background: var(--accent); color: var(--surface); text-decoration: none; padding: 10px 18px; border-radius: 8px; font-weight: 700; }
+.btn:hover { filter: brightness(1.1); }
+footer { color: var(--muted); font-size: 14px; padding: 10px 0 40px; }
+
+@media (max-width: 720px) {
+  .devices { grid-template-columns: minmax(0, 1fr); }
+  .steps li { grid-template-columns: 34px 1fr; }
+  .steps .time { grid-column: 2; }
+}
+@media print {
+  .toc, .theme-btn, .toolbox-back-link, .btn { display: none !important; }
+  body { background: #fff; color: #000; }
+  section { break-inside: auto; border-color: #999; }
+  table, pre, details { break-inside: avoid; }
+  details .body { display: block; }
+  header.top { padding-top: 10px; }
+}
+
+/* 게임 화면 캡처 */
+.shot { margin: 14px 0; }
+.shot img { display: block; width: 100%; border-radius: 8px; border: 1px solid var(--line); }
+.shot figcaption, .gallery figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+td.d { white-space: nowrap; }
+.gallery.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.gallery img { aspect-ratio: 16 / 9.5; }
+.buy.wide figure { background: var(--bg); }
+.buy.wide figcaption { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap" style="position:relative">
+  <button class="theme-btn" id="themeBtn" type="button" aria-label="밝게/어둡게 화면 바꾸기">🌓 화면 바꾸기</button>
+  <header class="top">
+    <div class="kicker">MAKER · GAME DEV LOG · HTML5 CANVAS · MEDIAPIPE POSE · AI 코딩 도우미</div>
+    <h1>HY 좀비 아포칼립스 <em>제작기</em></h1>
+    <p class="lead">웹캠 앞에서 두 팔을 휘둘러 좀비를 베고, 팔을 교차해 막으며 학교를 탈출하는 브라우저 게임을 만든 기록입니다. 선생님이 그린 배경·캐릭터 그림과 기존에 만들어 둔 게임에서 출발해, AI 코딩 도우미(Claude Code)와 대화하며 이틀 동안 고쳐 나갔습니다. <b>무엇을 바꿨는지</b>보다 <b>왜 그렇게 바꿨는지</b>를 중심으로 적었습니다.</p>
+    <div class="specs">
+      <div>결과물<b>HTML 파일 한 개 (약 3.7MB)</b></div>
+      <div>코드 규모<b>약 3,700줄 · 파일 7개</b></div>
+      <div>내용<b>구역 10곳 · 적 38종 · 보스 1</b></div>
+      <div>제작 기간<b>2026년 12월 17~18일</b></div>
+    </div>
+    <p style="margin-top:18px; display:flex; flex-wrap:wrap; gap:8px">
+      <a class="btn" href="../../play/hy-zombie-apocalypse/">▶ 게임 해 보기</a>
+      <a class="btn" style="background:var(--ink)" href="https://github.com/biscuitbox/hy-zombie-apocalypse" target="_blank" rel="noopener">원본 코드 (GitHub)</a>
+    </p>
+    <nav class="toc" aria-label="목차">
+      <a href="#about"><b>0</b>한눈에 보기</a>
+      <a href="#start"><b>1</b>출발점</a>
+      <a href="#art"><b>2</b>그림 넣기</a>
+      <a href="#loop"><b>3</b>게임 구조</a>
+      <a href="#feel"><b>4</b>긴장감·타격감</a>
+      <a href="#features"><b>5</b>기능 5가지</a>
+      <a href="#ship"><b>6</b>배포</a>
+      <a href="#fixes"><b>7</b>써 보고 고친 것</a>
+      <a href="#test"><b>8</b>시험 방법</a>
+      <a href="#files"><b>9</b>파일 구조</a>
+      <a href="#retro"><b>10</b>돌아보며</a>
+      <a href="#credits"><b>11</b>출처</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ============================ 0 ============================ -->
+    <section id="about">
+      <h2><span class="n">0</span>한눈에 보기</h2>
+      <figure class="shot"><img src="images/home.webp" alt="HY 좀비 아포칼립스 첫 화면. 큰 제목 아래 1인·2인 버튼과 좀비 캐릭터들이 줄지어 서 있다." loading="lazy" width="960" height="570"><figcaption>첫 화면. 1인 플레이 또는 2인 협동, 15초 연습, 웹캠 바디모션을 고를 수 있습니다.</figcaption></figure>
+      <p>정문에서 뒷동산 헬기장까지 7개 구간을 지나 탈출하는 게임입니다. 두 장르를 섞었습니다.</p>
+      <div class="devices">
+        <div><span class="tag">과일 베기 게임에서</span><b>⚔️ 베기</b>화면을 쓸어 넘기거나, 웹캠 앞에서 손을 휘두르면 양손의 칼이 그 길을 따라 좀비를 벱니다.</div>
+        <div><span class="tag">엄폐 레일 슈팅 게임에서</span><b>🙅 숨기·막기·전진</b>공격 예고가 뜨면 두 팔을 교차해 막고, 웨이브를 깨면 카메라가 다음 지점으로 전진합니다. 제한 시간이 있습니다.</div>
+      </div>
+      <h3>만든 순서</h3>
+      <ol class="steps">
+        <li><a href="#start">기존 게임과 그림 받기, 목표 정하기</a><span class="time">12월 17일</span></li>
+        <li><a href="#art">배경 7장·캐릭터 14종 넣고, 나머지 캐릭터를 같은 화풍으로 그리기</a><span class="time">12월 17일</span></li>
+        <li><a href="#loop">베기 + 레일 슈팅 구조로 개편, 크기·움직임·타격감 다듬기</a><span class="time">12월 17일</span></li>
+        <li><a href="#features">기력·2인 협동·갈림길·보스 3단계·생존자 구출 추가</a><span class="time">12월 17일</span></li>
+        <li><a href="#ship">GitHub 저장소에 올리고 과학 도구상자 놀거리에 넣기</a><span class="time">12월 17일</span></li>
+        <li><a href="#fix-throw">물건 든 좀비가 던지고 차게 하기</a><span class="time">12월 17일</span></li>
+        <li><a href="#fix-guard">웹캠 막기 판정 두 번 고치기 (엄격하게 → 너그럽게)</a><span class="time">12월 18일</span></li>
+        <li><a href="#fix-ime">랭킹 이름 한글 입력 고치기</a><span class="time">12월 18일</span></li>
+      </ol>
+      <div class="note"><b>AI와 함께 만든 방식</b> — 선생님은 기획·그림·실제 플레이 소감을 말로 전하고, AI 코딩 도우미가 코드를 고친 뒤 자동 플레이로 시험해 결과를 보고했습니다. 아이디어는 AI가 제안하고 선생님이 골랐습니다. 이 페이지의 수정 기록은 모두 그 대화에서 나온 실제 요청과 판단입니다.</div>
+    </section>
+
+    <!-- ============================ 1 ============================ -->
+    <section id="start">
+      <h2><span class="n">1</span>출발점: 무엇을 받았고, 무엇을 원했나</h2>
+      <h3>이미 있던 것</h3>
+      <p>선생님이 먼저 만들어 둔 <b>'블레이드 이스케이프'</b>라는 HTML 게임(약 140KB, 7스테이지)이 있었습니다. 웹캠으로 양손을 추적해 쌍검을 휘두르고, 두 팔을 X자로 교차하면 막는 기본 아이디어는 이미 들어 있었습니다.</p>
+      <ul>
+        <li>단점 1: 배경과 캐릭터 그림을 <b>사용자가 직접 화면에 끌어다 놓아야</b> 게임에 들어갔습니다. 그림이 없으면 단순한 도형만 나왔습니다.</li>
+        <li>단점 2: 좀비가 나타나면 베는 것 말고는 할 일이 적어, 긴장감이 오래 가지 않았습니다.</li>
+      </ul>
+      <h3>함께 받은 그림</h3>
+      <p>웹툰풍 학교 배경 7장과, 학생·선생님 좀비가 여럿 그려진 캐릭터 시트 3장이었습니다.</p>
+      <figure class="shot"><img src="images/backgrounds.webp" alt="정문, 운동장, 체육관, 구름다리, 도서관, 벚꽃 계단, 뒷동산의 웹툰풍 배경 7장" loading="lazy" width="960" height="320"><figcaption>받은 배경 7장: 정문 · 운동장 · 체육관 · 구름다리 / 도서관 · 벚꽃계단 · 뒷동산</figcaption></figure>
+      <h3>요청</h3>
+      <blockquote>
+        <p>게임 제목은 'HY 좀비 아포칼립스', 과일 베기 게임과 엄폐 레일 슈팅 게임을 섞은, 좀비를 물리치고 탈출하는 게임.</p>
+        <p>첨부한 배경과 좀비를 넣고, 같은 스타일로 다른 몬스터도 다듬기. 크기와 움직임을 검토해 긴장감과 타격감 있게. 큰 틀의 변경도 괜찮음.</p>
+      </blockquote>
+      <p>"큰 틀의 변경도 괜찮다"는 말이 중요했습니다. 그래서 그림만 끼워 넣지 않고 게임의 흐름 자체를 다시 짰습니다.</p>
+    </section>
+
+    <!-- ============================ 2 ============================ -->
+    <section id="art">
+      <h2><span class="n">2</span>그림 넣기</h2>
+      <h3>배경: 게임 파일 안에 넣기</h3>
+      <p>원래는 실행할 때마다 그림을 끌어다 놓아야 했습니다. 교실에서는 <b>링크 하나로 바로 열려야</b> 쓸 수 있으므로, 그림을 WebP로 압축해 HTML 파일 안에 직접 넣었습니다. 배경 한 장이 수백 KB라 전부 합쳐 약 3.7MB가 되었지만, 인터넷이 느린 교실에서도 한 번 받으면 끝입니다.</p>
+      <h3>캐릭터 시트에서 14종 잘라내기</h3>
+      <p>시트 한 장에 캐릭터 4~6명이 나란히, 일부는 겹쳐서 그려져 있었습니다. 파이썬 스크립트(<code>src/extract_sprites.py</code>)로 이렇게 잘랐습니다.</p>
+      <ol class="howto">
+        <li><b>상자 좌표 정하기</b>캐릭터마다 대략의 사각형 범위를 손으로 정했습니다. 자동으로 찾으면 겹친 캐릭터가 한 덩어리로 잡히기 때문입니다.</li>
+        <li><b>바깥 배경 지우기</b>상자 테두리에서 시작해 배경색과 비슷한 픽셀을 물감 채우기(flood fill)처럼 퍼져 나가며 투명하게 만들었습니다. 테두리에서 이어진 것만 지우므로 캐릭터 안쪽의 흰 셔츠는 남습니다.</li>
+        <li><b>옆 캐릭터 조각 떼기</b>상자 안에 이웃 캐릭터의 팔이나 공이 걸쳐 들어온 경우, 서로 붙어 있는 픽셀 덩어리를 나눠(연결 요소 라벨링) 가장 큰 덩어리만 남겼습니다.</li>
+        <li><b>가장자리 다듬기</b>외곽을 1~2픽셀 부드럽게 만들어 배경 위에 올렸을 때 흰 테두리가 보이지 않게 했습니다.</li>
+      </ol>
+      <figure class="shot"><img src="images/sprites.webp" alt="시트에서 잘라낸 좀비 캐릭터 14종: 수위, 교문 지도 선생님, 선도부, 지각생, 체육 교사, 축구부, 플라잉디스크, 육상부, 킨볼 거구, 농구부, 벚꽃 동아리, 계단 매복, 사서, 도서부" loading="lazy" width="960" height="329"><figcaption>시트에서 잘라낸 14종. 계단 매복 좀비는 시트에서 계단과 붙어 있어 계단 선이 희미하게 남았습니다.</figcaption></figure>
+      <h3>그림이 없는 캐릭터는 같은 화풍으로 새로 그리기</h3>
+      <p>기본 남·여학생 좀비, 박쥐 6종, 까마귀, 날아다니는 고서적, 보스, 투척물, 구조 헬기는 그림이 없었습니다. 코드로 그리는 <b>SVG</b>로 만들었습니다.</p>
+      <ul>
+        <li><b>왜 SVG?</b> 파일 크기가 작고(캐릭터 하나에 몇 KB), 프레임을 여러 장 만들어 걷기·날갯짓 애니메이션을 넣기 쉽고, 크게 확대해도 깨지지 않습니다.</li>
+        <li><b>화풍 맞추기 규칙</b>: 받은 그림을 보고 공통점을 뽑았습니다. ① 굵고 검은 외곽선 ② 녹회색 피부와 퀭한 눈 밑 그림자 ③ 형광 연두색으로 빛나는 눈 ④ 교복·체육복 같은 학교 소품. 새 캐릭터는 모두 이 네 가지를 지켰습니다.</li>
+      </ul>
+      <figure class="shot"><img src="images/new-art.webp" alt="코드로 그린 새 캐릭터들: 식판 좀비, 조리원 좀비, 과학부 좀비, 인체 모형 해골, 지휘자 좀비, 마칭밴드 드럼 좀비, 보스의 뿌리" loading="lazy"><figcaption>나중에 추가한 급식실·과학실·음악실 캐릭터. 받은 그림과 같은 규칙으로 그렸습니다.</figcaption></figure>
+    </section>
+
+    <!-- ============================ 3 ============================ -->
+    <section id="loop">
+      <h2><span class="n">3</span>게임 구조 바꾸기: 베기 + 레일 슈팅</h2>
+      <p>원래 게임은 "좀비가 나온다 → 벤다"의 반복이었습니다. 레일 슈팅 장르에서 <b>숨었다가 튀어나오는 리듬</b>과 <b>앞으로 나아가는 느낌</b>을 가져왔습니다.</p>
+      <div class="tbl"><table class="fit">
+        <thead><tr><th>바꾼 것</th><th>내용</th><th>까닭</th></tr></thead>
+        <tbody>
+          <tr><td>웨이브 3번 + 전진</td><td>구역마다 웨이브가 3번 있고, 깨면 "MOVE!"와 함께 카메라가 배경 속으로 다가갑니다. 마지막 웨이브에는 엘리트가 나옵니다.</td><td>같은 배경에서도 장면이 바뀌어 지루하지 않고, '탈출하고 있다'는 느낌이 듭니다.</td></tr>
+          <tr><td>제한 시간</td><td>화면 위 TIME이 0이 되면 체력이 1 줄어듭니다. 웨이브를 깨면 시간이 늘어납니다.</td><td>막기만 하며 버티지 못하게 해, 베기와 막기 사이에서 계속 판단하게 합니다.</td></tr>
+          <tr><td>X-가드</td><td>공격 직전 붉은 조준선이 좁혀지고, 그때 막으면 막기, 정확한 순간에 막으면 '퍼펙트 패링'.</td><td>레일 슈팅의 '숨기'를 몸동작으로 옮긴 것입니다. 타이밍 보상이 있어야 막기가 재미있습니다.</td></tr>
+          <tr><td>방패 좀비</td><td>출석부·킨볼·삼각대·북카트를 든 좀비는 몸을 베면 튕겨 나가고, 머리를 베거나 패링해야 뚫립니다.</td><td>마구 휘두르기만 해서는 안 되게, 노리는 곳을 생각하게 합니다.</td></tr>
+          <tr><td>마지막 구역</td><td>헬기가 도착할 때까지 60초를 버티며 보스 '벚꽃 고목 타이탄'을 쓰러뜨려야 탈출합니다.</td><td>탈출이라는 이야기를 끝맺는 장면이 필요했습니다.</td></tr>
+        </tbody>
+      </table></div>
+      <div class="gallery g2">
+        <figure><img src="images/brief.webp" alt="스테이지 1 정문과 필로티 소개 화면. 이번 구역에 나오는 좀비들이 줄지어 있다." loading="lazy"><figcaption>구역 소개 화면: 나올 적을 미리 보여 줍니다.</figcaption></figure>
+        <figure><img src="images/fight.webp" alt="전투 화면. 50연참 콤보 표시와 ELITE 문구, 칼날 궤적" loading="lazy"><figcaption>전투 중. 위쪽은 TIME, 아래는 체력과 가드 버튼.</figcaption></figure>
+      </div>
+    </section>
+
+    <!-- ============================ 4 ============================ -->
+    <section id="feel">
+      <h2><span class="n">4</span>긴장감과 타격감</h2>
+      <h3>크기: 원근감으로 '다가오는 공포'</h3>
+      <p>처음에는 좀비가 화면 위에 같은 크기로 떠 있었습니다. 배경 사진 속 바닥 위치를 기준점으로 잡고, 거리 <code>d</code>에 따라 크기를 <code>1/d</code>로 바꿨습니다.</p>
+      <ul>
+        <li>멀리서는 작게 나타나 <b>빠르게</b> 다가오고, 코앞에서는 <b>화면 높이의 약 2/3</b>까지 커져 천천히 압박합니다.</li>
+        <li>까닭: 실제로 다가오는 물체는 가까울수록 크기가 급격히 커집니다. 같은 속도로 커지면 '다가온다'기보다 '부풀어 오른다'처럼 보입니다.</li>
+        <li>날아다니는 박쥐는 땅이 아닌 화면 가운데 높이로 다가오게 따로 계산했습니다.</li>
+      </ul>
+      <h3>움직임: 좀비마다 다르게</h3>
+      <p>모두 똑같이 걸어오면 패턴을 금방 외웁니다. 걷는 방식을 여러 가지로 나눴습니다: 비틀거리는 걸음, 지그재그 질주(지각생), 쿵쿵 걷는 거구(킨볼), 난간에서 떨어지기(구름다리), 계단 밑에서 튀어나오기, 사라졌다 나타나기(정숙 망령), 북카트 돌진, 점프 스파이크(배구부).</p>
+      <h3>공격 예고: 공정한 긴장감</h3>
+      <figure class="shot"><img src="images/windup.webp" alt="삼각대 좀비 앞에 붉은 원형 조준선과 느낌표가 떠 있는 화면" loading="lazy"><figcaption>공격 직전: 붉은 조준선이 좁혀지고 몸이 붉게 깜빡입니다.</figcaption></figure>
+      <p>맞는 순간이 예측되지 않으면 긴장감이 아니라 억울함이 됩니다. 공격 전에 반드시 <b>조준선 + 붉은 깜빡임 + 소리</b>로 예고했습니다. 체력이 적으면 심장 박동 소리와 화면 가장자리의 붉은 경고가 나옵니다.</p>
+      <h3>타격감: 베는 순간을 '느끼게'</h3>
+      <div class="tbl"><table class="fit">
+        <thead><tr><th>효과</th><th>어떻게</th><th>까닭</th></tr></thead>
+        <tbody>
+          <tr><td>히트스톱</td><td>베는 순간 화면을 0.025~0.14초 멈춤 (세게 벨수록 길게)</td><td>칼이 '걸리는' 느낌. 격투 게임에서 많이 쓰는 방법입니다.</td></tr>
+          <tr><td>번쩍임·밀려남</td><td>맞은 좀비가 하얗게 번쩍이며 뒤로 밀림</td><td>맞았다는 것을 한눈에 알 수 있습니다.</td></tr>
+          <tr><td>두 동강</td><td>처치하면 그림이 <b>실제로 벤 선을 따라</b> 둘로 갈라져 떨어짐</td><td>내가 휘두른 방향이 결과에 남아, 손동작과 화면이 이어집니다.</td></tr>
+          <tr><td>진액·흔들림</td><td>녹색 진액이 화면에 튀고, 세게 맞으면 화면이 흔들림</td><td>교실용이라 피 대신 녹색으로 했습니다. 설정에서 끌 수 있습니다.</td></tr>
+          <tr><td>슬로모션</td><td>한 번에 3마리 이상, 퍼펙트 패링, 엘리트 처치 때</td><td>잘한 순간을 강조하는 보상입니다.</td></tr>
+          <tr><td>소리</td><td>베기·절단·신음·쿵 소리와 배경음악을 코드로 합성(Web Audio)</td><td>음원 파일 없이도 소리가 나고, 파일 크기가 늘지 않습니다.</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <!-- ============================ 5 ============================ -->
+    <section id="features">
+      <h2><span class="n">5</span>기능 5가지 추가</h2>
+      <p>1차 완성 뒤 AI가 아이디어 7개를 제안했고, 선생님이 그중 5개(기력, 2인 협동, 갈림길, 보스 3단계, 생존자 구출)를 골랐습니다. '오늘의 도전'과 '쉬움 모드·한 손 모드'는 다음으로 미뤘습니다.</p>
+
+      <h3>① 기력 (재장전)</h3>
+      <div class="buy wide"><figure><img src="images/reload.webp" alt="기력이 바닥나 RELOAD! X-가드로 기력 충전이라는 문구가 뜬 화면" loading="lazy"><figcaption>기력이 바닥나면 칼이 무뎌집니다.</figcaption></figure>
+      <p>휘두르고 벨 때마다 기력이 닳고, 바닥나면 칼이 회색으로 변해 베어지지 않습니다. X-가드 중에는 1초 남짓이면 다시 찹니다. <b>까닭:</b> 쉬지 않고 휘두르기만 하는 전략을 막고, 레일 슈팅의 '숨어서 재장전 → 튀어나와 공격' 리듬을 몸동작으로 만들기 위해서입니다. 퍼펙트 패링은 기력을 가득 채워 줘, 막기를 잘하면 공격도 잘 되게 이어 놓았습니다.</p></div>
+
+      <h3>② 2인 협동과 반 대항 랭킹</h3>
+      <div class="buy wide"><figure><img src="images/coop.webp" alt="화면이 좌우로 나뉜 2인 협동 화면. 1P와 2P 점수가 따로 표시된다." loading="lazy"><figcaption>왼쪽 1P(하늘색), 오른쪽 2P(분홍색).</figcaption></figure>
+      <div><p>화면을 반으로 나눠 왼쪽·오른쪽을 맡습니다. 체력은 함께 쓰고 점수·기력은 따로입니다. 웹캠은 두 사람을 동시에 인식하고, 화면 기준 왼쪽에 선 사람이 1P입니다. 공격 예고에는 누구를 노리는지 "! 1P"처럼 표시합니다.</p>
+      <p><b>까닭:</b> 교실 전자칠판 앞에서는 한 명이 하고 나머지는 구경만 하게 됩니다. 두 명이 함께 하면 구경하는 친구들도 응원하게 됩니다. 랭킹에는 이름에 적은 "2학년 3반", "2-3"을 읽어 반별 상위 5명 점수를 더하는 <b>반 대항전</b>을 붙였습니다. 한 명의 고수보다 여러 명이 참여한 반이 유리하도록 '상위 5명 합'으로 정했습니다.</p></div></div>
+
+      <h3>③ 갈림길과 새 구역 3곳</h3>
+      <figure class="shot"><img src="images/choice.webp" alt="갈림길 화면. 체육관과 급식실 두 카드 중 하나를 고르게 한다." loading="lazy"><figcaption>갈림길: 카드를 칼로 베거나 터치해 고릅니다. 12초가 지나면 자동으로 정해집니다.</figcaption></figure>
+      <p>경로: 정문 → 운동장 → <b>[체육관 / 급식실]</b> → 구름다리 → <b>[도서관 / 과학실]</b> → <b>[벚꽃계단 / 음악실]</b> → 뒷동산. 경우의 수가 8가지가 되어 <b>다시 할 이유</b>가 생깁니다.</p>
+      <div class="gallery">
+        <figure><img src="images/cafeteria.webp" alt="급식실 구역. 생존 학생이 살려줘를 외치며 달려온다." loading="lazy"><figcaption>급식실: 식판 투척, 냄비뚜껑 방패</figcaption></figure>
+        <figure><img src="images/science.webp" alt="과학실 구역. 독성 플라스크에 맞아 화면이 녹색으로 덮였다." loading="lazy"><figcaption>과학실: 독성 플라스크, 되살아나는 해골</figcaption></figure>
+        <figure><img src="images/music.webp" alt="음악실 구역. 지휘자 좀비와 음표 박쥐" loading="lazy"><figcaption>음악실: 드럼 충격파, 지휘하면 모두 빨라짐</figcaption></figure>
+        <figure><img src="images/survivor.webp" alt="구름다리 구역에서 초록빛 생존 학생이 달려오는 장면" loading="lazy"><figcaption>④ 생존자 구출 (아래 설명)</figcaption></figure>
+      </div>
+      <p>새 구역마다 <b>그 장소에서만 할 수 있는 규칙</b>을 하나씩 넣었습니다. 급식실은 구급상자가 자주 나와 쉬어 가는 구역, 과학실은 화면을 가리는 독, 음악실은 템포가 빨라지는 구역입니다. 받은 배경 그림이 없어, 이 세 곳의 배경은 같은 화풍의 SVG로 직접 그렸습니다(받은 배경보다는 단순합니다).</p>
+
+      <h3>④ 보스 3단계</h3>
+      <div class="gallery g2">
+        <figure><img src="images/boss-guard.webp" alt="보스 앞에서 두 칼날을 X자로 교차해 막는 장면" loading="lazy"><figcaption>2단계: 꽃잎 폭풍과 땅에서 솟는 뿌리</figcaption></figure>
+        <figure><img src="images/boss-heart.webp" alt="껍질이 굳은 보스의 가슴에 분홍 심장 옹이가 빛나는 장면" loading="lazy"><figcaption>3단계: 가슴의 💗 심장 옹이만 노려야 함</figcaption></figure>
+      </div>
+      <p>체력이 2/3, 1/3 아래로 떨어질 때마다 포효하며 패턴이 바뀝니다. 3단계에서는 껍질이 굳어 다른 곳은 칼이 튕겨 나가고, 심장 옹이만 피해가 2배로 들어갑니다. <b>까닭:</b> 마지막 보스가 체력만 많은 '큰 좀비'면 지루합니다. 단계마다 <b>막기 → 피하기(뿌리 끊기) → 정확히 노리기</b>로 요구하는 기술을 바꿔, 지금까지 배운 것을 모두 쓰게 했습니다.</p>
+
+      <h3>⑥ 생존자 구출</h3>
+      <p>웨이브마다 초록빛 학생이 "살려줘!"를 외치며 좀비에게 쫓겨 달려옵니다. 무사히 앞까지 오면 +800점과 시간 보너스, 학생을 베면 −400점에 연참이 끊깁니다. 쫓던 좀비에게 잡히면 학생이 좀비가 됩니다. <b>까닭:</b> 화면 전체를 마구 휘두르면 학생도 베이므로, <b>보고 골라서 베는</b> 판단을 하게 만드는 장치입니다.</p>
+    </section>
+
+    <!-- ============================ 6 ============================ -->
+    <section id="ship">
+      <h2><span class="n">6</span>저장소에 올리고 도구상자에 넣기</h2>
+      <ol class="howto">
+        <li><b>파일 하나로 빌드</b>코드는 여러 파일로 나눠 고치고, <code>src/build.py</code>가 CSS·그림·스크립트를 모두 <code>index.html</code> 하나에 넣습니다. 학교 PC에서 내려받아 크롬으로 열기만 해도 돌아가게 하려는 것입니다.</li>
+        <li><b>GitHub 저장소</b>AI 도구는 저장소를 새로 만들 권한이 없어, 선생님이 빈 저장소(<code>hy-zombie-apocalypse</code>)를 만들고 AI가 코드를 올렸습니다. 이후 모든 수정은 이 저장소에 기록(커밋)으로 남겼습니다.</li>
+        <li><b>과학 도구상자 놀거리에 등록</b>빌드한 파일을 <code>play/hy-zombie-apocalypse/</code>에 넣고, <code>tools.json</code>에 카드 정보를 추가했습니다. 수정할 때마다 '변경 요청(PR)'을 만들어 합치는 방식으로 기록을 남겼습니다.</li>
+        <li><b>'← 도구상자' 버튼 숨기기</b>도구상자의 공통 버튼이 왼쪽 위에 고정되어 게임 점수판을 가렸습니다. 첫 화면에서만 보이고 플레이 중에는 숨게 했습니다.</li>
+      </ol>
+      <div class="note"><b>웹캠과 https</b> — 브라우저는 보안 때문에 https 주소에서만 카메라를 허용합니다. GitHub Pages 주소는 https라서 도구상자에서 열면 웹캠 바디모션을 쓸 수 있습니다. (AI 채팅 화면 안의 미리보기에서는 카메라가 막혀 있었습니다.)</div>
+    </section>
+
+    <!-- ============================ 7 ============================ -->
+    <section id="fixes">
+      <h2><span class="n">7</span>써 보고 고친 것</h2>
+      <p>선생님이 직접 해 보고 전한 소감을 바탕으로 고친 기록입니다. 자동 시험으로는 찾을 수 없고, <b>사람이 실제로 해 봐야 보이는 문제</b>들이었습니다.</p>
+      <div class="tbl"><table>
+        <thead><tr><th>날짜</th><th>들어온 의견</th><th>원인</th><th>고친 방법</th></tr></thead>
+        <tbody>
+          <tr><td class="d">12.17</td><td>공·원반 든 좀비가 가끔 던지거나 차서 막기를 자주 쓰게 해 달라</td><td>멀리 있을 때만 드물게 던짐</td><td>예고 자세 추가, 코앞에서도 던짐, 간격 단축, 동시 개수 제한</td></tr>
+          <tr><td class="d">12.18</td><td>팔이 엇갈리기만 해도 의도치 않게 막기가 된다</td><td>교차가 <b>어디서든</b> 일어나면 막기로 봄</td><td>가슴 앞에서 교차할 때만 막기로 (엄격)</td></tr>
+          <tr><td class="d">12.18</td><td>이번엔 너무 엄격해서 잘 안 된다. 가슴 앞 크로스나 삼각형이면 되게</td><td>조건이 너무 많고 영역이 좁음</td><td>영역을 넓히고 조건을 줄이고, 삼각형 자세 추가</td></tr>
+          <tr><td class="d">12.18</td><td>랭킹 이름에 한글이 제대로 안 들어간다</td><td>한글 조합 중 입력 처리 (추정)</td><td>조합이 끝난 뒤 등록, 글자 수 제한 방식 변경, 뒤 화면 정지</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3 id="fix-throw">수정 1. 던지고 차는 좀비 — 막기를 자주 쓰게</h3>
+      <figure class="shot"><img src="images/throw.webp" alt="축구부 좀비가 몸을 젖히며 공을 차려는 예고 자세와 '킥!' 표시. 화면 위에 '공·원반을 든 좀비는 던지거나 차요! 날아오면 X-가드!' 안내" loading="lazy"><figcaption>던지기 전 예고 자세: 몸이 주황색으로 빛나고 "⚽ 킥!" 같은 표시가 뜹니다.</figcaption></figure>
+      <ul>
+        <li><b>예고 자세</b>: 할퀴기 예고(빨강)와 색을 달리해 <b>주황색</b>으로 빛나고, 몸을 뒤로 젖히며 물건에 맞는 말(⚽ 킥!, 🏀 슛!, 🥏 던진다!, 📕 던진다! 등)이 뜹니다. 무엇이 날아올지 미리 알아야 막을 준비를 할 수 있습니다.</li>
+        <li><b>코앞에서도 던짐</b>: 가까이 와서도 절반 확률로 할퀴는 대신 던지거나 찹니다. 대신 가까이서 던진 물체는 조금 느리게 날아와 예고 후 약 1초 여유를 줬습니다. 가까울수록 피할 시간이 짧아져 불공평해지기 때문입니다.</li>
+        <li><b>간격과 상한</b>: 던지는 간격을 2.8~4.2초 → 1.7~2.8초로 줄였습니다. 대신 동시에 날아오는 수를 앞 구역 2개, 뒤 구역 3개로 제한했습니다. 한꺼번에 몰리면 막아도 다 못 막아 억울해집니다.</li>
+        <li><b>보상</b>: 막으면 점수와 기력 +25, 퍼펙트 패링이면 던진 좀비에게 되받아치고, 예고 자세 중에 베면 "투척 저지!" 보너스. 막기·패링·선제공격 세 가지 대응이 모두 이득이 되게 했습니다.</li>
+        <li><b>결과</b>: 같은 조건(운동장, 45초)에서 날아온 물체가 6개 → 10개로 늘었습니다.</li>
+      </ul>
+
+      <h3 id="fix-guard">수정 2·3. 웹캠 막기 판정 — 엄격하게, 다시 너그럽게</h3>
+      <p>웹캠 판정은 MediaPipe가 찾아 주는 <b>어깨·팔꿈치·손목 좌표</b>로 합니다. 막기 판정은 결국 "이 좌표들이 어떤 모양일 때 막기로 볼까?"를 정하는 문제입니다.</p>
+      <figure class="shot">
+        <svg viewBox="0 0 1000 250" role="img" aria-label="막기 판정 그림. 가슴 앞 크로스와 삼각형은 막기, 머리 위 교차, 팔 내린 채 손 모으기, 베다가 스침은 막기 아님." style="width:100%;height:auto;background:var(--bg);border-radius:8px">
+          <defs><style>.b{stroke:var(--ink);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;fill:none}.ok{stroke:#1E8A4C}.no{stroke:#D64533}.box{fill:none;stroke:#C9A800;stroke-width:2;stroke-dasharray:6 5}.t{font:700 16px sans-serif;fill:var(--ink);text-anchor:middle}.m{font:900 22px sans-serif;text-anchor:middle}</style></defs>
+          <g transform="translate(0,0)"><rect class="box" x="62" y="64" width="76" height="70"/><circle class="b" cx="100" cy="40" r="16"/><path class="b" d="M100 56V165M70 75H130"/><path class="b ok" d="M70 75L55 118L120 92M130 75L145 118L80 92"/><text class="m" x="100" y="200" fill="#1E8A4C">○</text><text class="t" x="100" y="228">가슴 앞 크로스</text></g>
+          <g transform="translate(200,0)"><rect class="box" x="62" y="64" width="76" height="70"/><circle class="b" cx="100" cy="40" r="16"/><path class="b" d="M100 56V165M70 75H130"/><path class="b ok" d="M70 75L42 104L97 96M130 75L158 104L103 96"/><text class="m" x="100" y="200" fill="#1E8A4C">○</text><text class="t" x="100" y="228">삼각형 (손 모으고 팔꿈치 벌림)</text></g>
+          <g transform="translate(400,0)"><rect class="box" x="62" y="64" width="76" height="70"/><circle class="b" cx="100" cy="40" r="16"/><path class="b" d="M100 56V165M70 75H130"/><path class="b no" d="M70 75L62 46L118 14M130 75L138 46L82 14"/><text class="m" x="100" y="200" fill="#D64533">✕</text><text class="t" x="100" y="228">머리 위 교차</text></g>
+          <g transform="translate(600,0)"><rect class="box" x="62" y="64" width="76" height="70"/><circle class="b" cx="100" cy="40" r="16"/><path class="b" d="M100 56V165M70 75H130"/><path class="b no" d="M70 75L70 125L97 168M130 75L130 125L103 168"/><text class="m" x="100" y="200" fill="#D64533">✕</text><text class="t" x="100" y="228">팔 내린 채 손 모음</text></g>
+          <g transform="translate(800,0)"><rect class="box" x="62" y="64" width="76" height="70"/><circle class="b" cx="100" cy="40" r="16"/><path class="b" d="M100 56V165M70 75H130"/><path class="b no" d="M70 75L60 122L58 165M130 75L112 112L34 118"/><text class="m" x="100" y="200" fill="#D64533">✕</text><text class="t" x="100" y="228">베다가 팔이 스침</text></g>
+        </svg>
+        <figcaption>최종 판정. 노란 점선은 가슴 앞 영역이고, 게임의 웹캠 미리보기 화면에도 그대로 표시됩니다.</figcaption>
+      </figure>
+      <div class="tbl"><table>
+        <thead><tr><th>버전</th><th>막기로 본 모양</th><th>문제</th></tr></thead>
+        <tbody>
+          <tr><td>처음</td><td>① 두 팔뚝 선분이 <b>어디서든</b> 교차하면 막기<br>② 또는 두 손이 가슴 높이에서 가까이 붙으면 막기</td><td>머리 위로 휘두를 때, 허리 아래로 베어 내릴 때, 손이 스치기만 해도 막기가 켜짐. 막기 중엔 칼이 안 나가니 "베려는데 안 베어진다"가 됨.</td></tr>
+          <tr><td>2차 (엄격)</td><td>모두 만족해야 막기: 두 손목이 몸 중심선을 넘어 엇갈림 · 팔꿈치는 각자 자기 쪽, 어깨 아래 · 팔뚝 교차점이 좁은 가슴 상자 안 · 인식 신뢰도 35% 이상 · 2프레임 연속</td><td>실제 몸으로는 조건을 다 맞추기 어려움. 웹캠은 팔이 겹치면 손목 위치가 흔들려 한두 조건이 자주 깨짐. "잘 인식이 안 된다".</td></tr>
+          <tr><td>3차 (최종)</td><td>공통: 팔꿈치는 각자 자기 쪽(여유 있게), 두 손은 <b>넓힌</b> 가슴 앞 영역(얼굴 아래~배꼽 위) 안<br>그리고 ⓐ 팔뚝이 교차하고 교차점이 영역 안 <b>또는</b> ⓑ 두 손이 가운데로 모이고 팔꿈치 간격이 손 간격보다 확실히 넓음(삼각형)</td><td>—</td></tr>
+        </tbody>
+      </table></div>
+      <h4>이렇게 정한 까닭</h4>
+      <ul>
+        <li><b>'어디서'를 먼저 본다</b>: 의도치 않은 막기는 대부분 몸 바깥이나 머리 위·허리 아래에서 일어났습니다. 막으려는 사람의 손은 거의 항상 <b>가슴 앞</b>에 있습니다. 위치 조건 하나가 가장 많은 오작동을 걸러 냅니다.</li>
+        <li><b>'엇갈림'은 손목 대신 팔뚝 교차점으로</b>: 2차의 '두 손목이 중심선을 넘어야 함'은 손목만 살짝 겹친 X를 놓쳤습니다. 팔뚝 선분이 실제로 만나는지를 보면 살짝 겹쳐도 잡힙니다.</li>
+        <li><b>삼각형 추가</b>: 학생들은 X 대신 두 손을 모아 얼굴 앞을 가리는 자세도 자연스럽게 취합니다. 다만 '두 손이 가깝다'만 보면 처음 버전처럼 베다가 손이 스칠 때도 켜지므로, <b>팔꿈치가 양옆으로 벌어져 있어야</b> 한다는 조건을 붙였습니다. 팔을 내린 채 손만 모은 자세와 구별됩니다.</li>
+        <li><b>순간 스침 무시 + 끊김 유예</b>: 같은 모양이 2프레임(약 0.03초) 이상 이어질 때만 막기를 켭니다. 막는 중에 인식이 한 프레임 끊기는 것은 봐줘서 막기가 깜빡이지 않게 했습니다.</li>
+        <li><b>영역을 화면에 보여 주기</b>: 웹캠 미리보기에 노란 점선 상자를 그려, 어디서 팔을 교차해야 하는지 학생이 직접 보고 맞출 수 있게 했습니다.</li>
+      </ul>
+      <p>판정을 고칠 때마다 팔 자세 좌표를 직접 만들어 넣는 시험을 돌렸습니다. 최종 버전에서 <b>막아야 할 자세 9가지</b>는 모두 막기, <b>막으면 안 되는 자세 8가지</b>는 모두 막기 아님으로 나왔습니다.</p>
+      <div class="warn-note"><b>배운 점</b> — 오작동을 줄이려고 조건을 계속 더하면 이번엔 진짜 동작이 안 잡힙니다. 사람 몸과 웹캠 인식에는 흔들림이 있으므로, <b>조건 개수를 줄이고 각 조건에 여유</b>를 두는 쪽이 낫습니다. 이 균형은 실제로 몸을 움직여 봐야만 찾을 수 있었습니다.</div>
+
+      <h3 id="fix-ime">수정 4. 랭킹 이름 한글 입력</h3>
+      <p>한글은 'ㄱ → 기 → 김'처럼 <b>조합</b>하며 입력합니다(IME). 이 조합 중에 다른 일이 끼어들면 글자가 빠지거나 두 번 들어가거나 자모가 흩어질 수 있습니다.</p>
+      <p>AI 쪽 시험 환경(화면 없는 크롬)에서 조합 입력을 흉내 내 보니 정상으로 입력돼 <b>문제를 그대로 재현하지는 못했습니다.</b> 그래서 실제 기기에서 문제를 일으킬 만한 원인을 모두 막았습니다.</p>
+      <div class="tbl"><table class="fit">
+        <thead><tr><th>의심한 원인</th><th>고친 방법</th></tr></thead>
+        <tbody>
+          <tr><td>마지막 글자를 조합하는 중에 Enter·등록 버튼 → 브라우저에 따라 마지막 글자 누락·중복 (특히 맥·사파리)</td><td>조합 중이면 등록을 미뤘다가, 조합이 끝난 뒤(compositionend) 등록</td></tr>
+          <tr><td>입력칸 글자 수 제한(maxlength)이 조합 중에 끼어들어 글자가 잘림</td><td>제한을 없애고, 조합이 끝난 뒤 20자로 자름</td></tr>
+          <tr><td>랭킹 창 뒤에서 게임 화면과 웹캠 인식이 계속 돌아 입력이 밀림</td><td>랭킹 창이 떠 있는 동안 뒤 화면 갱신·웹캠 인식을 멈춤</td></tr>
+          <tr><td>자동완성·자동수정이 조합에 끼어듦</td><td>입력칸을 한국어로 지정하고 자동완성·자동수정·맞춤법 검사를 끔</td></tr>
+        </tbody>
+      </table></div>
+      <p>수정 뒤 같은 방법으로 윈도우식·맥식 Enter, 조합 중 등록 버튼, 긴 이름을 시험해 모두 정상이었습니다. 실제 학교 PC에서의 확인은 아직 남아 있습니다.</p>
+      <figure class="shot"><img src="images/rank.webp" alt="랭킹 창의 반 대항전 탭. 반별 합계 점수와 인원, 에이스가 표로 나온다." loading="lazy"><figcaption>랭킹 창(반 대항전 탭). 이름에 "2-3"처럼 반을 적으면 반별로 합산됩니다.</figcaption></figure>
+    </section>
+
+    <!-- ============================ 8 ============================ -->
+    <section id="test">
+      <h2><span class="n">8</span>어떻게 시험했나</h2>
+      <div class="devices">
+        <div><span class="tag">게임 전체</span><b>🤖 자동 플레이 봇</b>브라우저 자동화 도구(Playwright)로 게임을 열고, 봇이 좀비를 찾아 베고 공격 예고에 막도록 만들었습니다. 수정할 때마다 정문부터 헬기 탈출까지 한 판을 돌려 오류가 없는지 봤습니다. 1인·2인 모두 시험했습니다.</div>
+        <div><span class="tag">웹캠 판정</span><b>🦾 가짜 자세 넣기</b>클라우드에서는 카메라를 쓸 수 없어, 어깨·팔꿈치·손목 좌표를 직접 만들어 판정 함수에 넣었습니다. '막아야 할 자세'와 '막으면 안 되는 자세' 목록을 정해 두고 매번 비교했습니다.</div>
+        <div><span class="tag">숫자로 확인</span><b>📊 전후 비교</b>투척 강화는 "같은 조건 45초 동안 날아온 물체 수", 기력은 "가드 0.5초에 1 → 50 충전"처럼 숫자로 비교했습니다.</div>
+        <div><span class="tag">한글 입력</span><b>⌨️ 입력기 흉내</b>브라우저 개발자 도구 기능(CDP)으로 'ㄱ→기→김' 조합 과정과 조합 중 Enter를 흉내 내, 저장된 이름을 확인했습니다.</div>
+      </div>
+      <div class="warn-note"><b>자동 시험의 한계</b> — 봇은 한 대도 안 맞을 만큼 사람보다 훨씬 잘해서, <b>난이도와 등급 기준(S·A 점수)은 추정치</b>입니다. 웹캠 판정과 한글 입력도 실제 기기에서만 확인할 수 있습니다. 7장의 수정 기록이 모두 '사람이 해 봐야 보이는 문제'였던 것도 이 때문입니다.</div>
+    </section>
+
+    <!-- ============================ 9 ============================ -->
+    <section id="files">
+      <h2><span class="n">9</span>파일 구조와 고쳐 쓰는 법</h2>
+      <pre><code>hy-zombie-apocalypse/
+├── index.html              ← 빌드 결과 (이 파일 하나로 게임이 돌아감)
+├── assets/                 ← 받은 배경 7장, 잘라낸 캐릭터 14종 (WebP)
+└── src/
+    ├── index.template.html ← 화면 틀 (첫 화면, 랭킹 창, 설정 창)
+    ├── data.js             ← 구역·좀비 능력치·경로 (숫자만 고쳐도 난이도 조절)
+    ├── game.js             ← 게임 엔진: 원근, 베기·막기, 웹캠, 보스, 랭킹
+    ├── art.js              ← 코드로 그린 캐릭터·투척물 (SVG)
+    ├── bgart.js            ← 코드로 그린 배경 3장 (급식실·과학실·음악실)
+    ├── extract_sprites.py  ← 캐릭터 시트에서 캐릭터 잘라내기
+    └── build.py            ← 모두 합쳐 index.html 만들기</code></pre>
+      <h3>고치는 순서</h3>
+      <ol class="howto">
+        <li><b>src 안의 파일 고치기</b>난이도는 <code>data.js</code>의 숫자(속도·체력·제한 시간)만 바꿔도 됩니다.</li>
+        <li><b>빌드</b><code>python3 src/build.py</code>를 실행하면 <code>index.html</code>이 새로 만들어집니다.</li>
+        <li><b>도구상자에 반영</b>새 <code>index.html</code>을 <code>play/hy-zombie-apocalypse/</code>에 덮어쓰고, 맨 아래 <code>&lt;script src="../../toolbox-nav.js"&gt;&lt;/script&gt;</code> 한 줄을 다시 붙입니다.</li>
+      </ol>
+      <h3>동아리 활동으로 바꿔 보기</h3>
+      <ul>
+        <li>우리 학교 사진으로 <code>assets/bg_*.webp</code>를 바꾸고, <code>data.js</code>의 구역 이름을 고쳐 '우리 학교 탈출'로 만들기</li>
+        <li>새 좀비 하나를 <code>art.js</code>에 그리고, <code>data.js</code>에 능력치를 정해 등장시키기</li>
+        <li>막기 판정의 가슴 앞 영역 크기(<code>game.js</code>의 <code>chestBox</code>)를 바꿔 가며 친구들과 '가장 오작동이 적은 값' 찾기</li>
+      </ul>
+    </section>
+
+    <!-- ============================ 10 ============================ -->
+    <section id="retro">
+      <h2><span class="n">10</span>돌아보며</h2>
+      <h3>잘 된 것</h3>
+      <ul>
+        <li><b>'왜'를 먼저 정하고 바꾸기</b>: 기력은 '숨었다 튀어나오기', 생존자는 '골라서 베기'처럼, 기능마다 플레이어에게 바라는 행동을 먼저 정하니 숫자를 정하기도 쉬웠습니다.</li>
+        <li><b>예고는 공정하게</b>: 모든 공격에 예고를 붙이고, 가까이서 던지면 느리게 날아오게 하는 등 '긴장'과 '억울함'을 구분했습니다.</li>
+        <li><b>작게 고치고 바로 기록</b>: 수정마다 저장소에 커밋, 도구상자에 PR로 남겨, 언제 무엇을 왜 바꿨는지 이 페이지처럼 다시 정리할 수 있었습니다.</li>
+      </ul>
+      <h3>아쉬운 것과 다음 할 일</h3>
+      <ul>
+        <li>실제 학생들과 해 보고 난이도·등급 기준 맞추기 (지금은 봇 기준 추정치)</li>
+        <li>웹캠 막기 판정과 한글 입력을 학교 PC·전자칠판에서 확인하기</li>
+        <li>랭킹은 브라우저 안에만 저장되어, 같은 컴퓨터에서만 반 대항전이 됩니다. 여러 컴퓨터를 묶으려면 온라인 저장소가 필요합니다.</li>
+        <li>미뤄 둔 아이디어: 오늘의 도전(매일 바뀌는 조건), 저학년용 쉬움 모드와 한 손 터치 모드</li>
+      </ul>
+      <figure class="shot"><img src="images/victory.webp" alt="벚꽃 광장 위로 구조 헬기가 도착하고 '탈출 성공!!' 문구가 뜬 화면" loading="lazy"><figcaption>탈출 성공. 구조 헬기는 코드로 그렸습니다.</figcaption></figure>
+    </section>
+
+    <!-- ============================ 11 ============================ -->
+    <section id="credits">
+      <h2><span class="n">11</span>사용한 기술과 출처</h2>
+      <div class="tbl"><table class="fit">
+        <thead><tr><th>이름</th><th>쓴 곳</th><th>라이선스·비고</th></tr></thead>
+        <tbody>
+          <tr><td>배경 7장 · 캐릭터 시트 3장</td><td>게임 배경과 좀비 14종</td><td>선생님이 제작해 제공한 그림</td></tr>
+          <tr><td><a href="https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker" target="_blank" rel="noopener">MediaPipe Pose Landmarker</a></td><td>웹캠 몸 관절 인식 (최대 2명)</td><td>Apache 2.0 · 웹캠 영상은 브라우저 밖으로 보내지 않음</td></tr>
+          <tr><td><a href="https://tailwindcss.com/" target="_blank" rel="noopener">Tailwind CSS</a></td><td>화면 꾸미기 (빌드 때 필요한 부분만 넣음)</td><td>MIT</td></tr>
+          <tr><td>Black Han Sans · Do Hyeon · Noto Sans KR</td><td>게임 글꼴 (Google Fonts)</td><td>SIL Open Font License</td></tr>
+          <tr><td>Playwright</td><td>자동 플레이 시험</td><td>Apache 2.0 · 게임에는 들어가지 않음</td></tr>
+          <tr><td>Claude Code</td><td>코드 작성·수정·시험을 도운 AI 코딩 도우미</td><td>Anthropic</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+  </main>
+
+  <footer>
+    <p>HY 좀비 아포칼립스 제작기 · 과학 도구상자 메이커 · <a href="../../play/hy-zombie-apocalypse/">게임 해 보기</a> · <a href="https://github.com/biscuitbox/hy-zombie-apocalypse" target="_blank" rel="noopener">원본 코드</a></p>
+  </footer>
+</div>
+
+<script>
+// 밝게/어둡게 화면 바꾸기 — 선택값은 이 브라우저에만 저장
+(function () {
+  var root = document.documentElement, KEY = 'hy-zombie-devlog-theme';
+  try { var saved = localStorage.getItem(KEY); if (saved) root.setAttribute('data-theme', saved); } catch (e) {}
+  document.getElementById('themeBtn').addEventListener('click', function () {
+    var cur = root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var next = cur === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem(KEY, next); } catch (e) {}
+  });
+})();
+</script>
+<script src="../../toolbox-nav.js"></script>
+</body>
+</html>
