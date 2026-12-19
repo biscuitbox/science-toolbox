@@ -56,6 +56,8 @@ science-toolbox/
 | 틸트 포트리스 3D | `play/tilt-fortress-3d/` | 폰을 기울여 조준하는 1인칭 3D 포격 대전. 바람과 지형을 읽고 각도·힘을 맞춤 | PC·TV(중계) + 학생 폰(QR 참가, 최대 8명) | [tilt-fortress-3d](https://github.com/biscuitbox/tilt-fortress-3d) |
 | HY 좀비 아포칼립스 | `play/hy-zombie-apocalypse/` | 쌍검으로 베고 두 팔 X-가드로 막으며 좀비로 뒤덮인 캠퍼스를 탈출. 웹캠 몸동작·터치·마우스로 플레이, 2인 협동, 갈림길, 보스전, 반 대항 랭킹 | PC + 웹캠, 또는 태블릿·전자칠판(터치), 스피커 | [hy-zombie-apocalypse](https://github.com/biscuitbox/hy-zombie-apocalypse) |
 
+> HY 좀비 아포칼립스를 만든 과정(수정 기록과 그 까닭)은 메이커 분야의 **HY 좀비 아포칼립스 제작기**(`maker/hy-zombie-devlog/`)에 정리되어 있습니다.
+>
 > 게임을 고친 뒤에는 원본 저장소에서 빌드한 `index.html`을 해당 폴더에 덮어쓰고, 맨 아래 `<script src="../../toolbox-nav.js"></script>` 한 줄이 남아 있는지 확인하세요.
 
 ---

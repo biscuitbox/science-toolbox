@@ -928,6 +928,22 @@
       "safetyNotes": "리튬 배터리는 보호회로가 있는 3.7V 1셀만 쓰고, 꽂기 전에 보드의 +/− 표시와 빨간 선(+)·검은 선(−)이 맞는지 선생님이 확인합니다. 커넥터는 USB 선을 뽑은 상태에서 꽂고, 뺄 때 선을 잡아당기지 않습니다. 부풀거나 뜨거워진 배터리는 바로 빼고 쓰지 않습니다. 케이스가 보드 뒷면 BOOT 버튼을 누르지 않게 조립합니다."
     },
     {
+      "id": "hy-zombie-devlog",
+      "name": "HY 좀비 아포칼립스 제작기",
+      "description": "웹캠으로 베고 막는 브라우저 좀비 탈출 게임을 AI 코딩 도우미와 만든 과정 — 그림 넣기, 게임 구조 개편, 긴장감·타격감, 기능 추가, 써 보고 고친 기록과 그 까닭",
+      "category": "maker",
+      "subcategory": "",
+      "path": "maker/hy-zombie-devlog/",
+      "tags": ["게임 제작", "개발 기록", "HTML5 Canvas", "JavaScript", "MediaPipe", "포즈 인식", "웹캠", "바디모션", "AI 코딩", "Claude Code", "게임 디자인", "타격감", "레벨 디자인", "자동 테스트", "Playwright", "한글 입력", "IME", "GitHub", "좀비 게임"],
+      "level": "중1~고3",
+      "difficulty": 2,
+      "duration": "읽기 약 30분 · 고쳐 보기 1~2차시",
+      "activityType": "만들기",
+      "target": "교사 · 중1~고3 게임 만들기·코딩 동아리",
+      "sessions": "1~2차시 (읽고 고쳐 보기)",
+      "materials": ["PC (크롬·엣지)", "웹캠 (선택)", "파이썬 3 (빌드할 때)", "원본 코드 (github.com/biscuitbox/hy-zombie-apocalypse)"]
+    },
+    {
       "id": "happystamp",
       "name": "스탬프 도안 생성기",
       "description": "도장 도안을 만들어 A4에 모아 인쇄 (외부 사이트)",
