@@ -1,0 +1,1144 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>마이쭈 솔레노이드 발사기 만들기</title>
+<meta name="description" content="솔레노이드와 1:3 지렛대로 마이쭈를 날려 보내는 ESP32 자동 발사기를 3D 모델로 단계별 조립하고, 발사 실험·출력·배선·코드·수업 자료와 실패를 포함한 개발 과정까지 따라 하는 설명서">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* RC카·밸런싱 로봇 설명서와 같은 틀: 왼쪽 3D 무대, 오른쪽 단계 카드, 아래로 참고 자료 */
+:root {
+  --bg: #EDF0F2; --surface: #FFFFFF; --stage: #DFE5EA; --ink: #1A222A; --muted: #56626E;
+  --line: #CBD3DA; --accent: #D2622A; --accent-soft: #F6DCCB; --accent-ink: #FFFFFF; --edge: #24303B;
+  --ok: #2E8B57; --warn: #B4471B; --info: #2F6FB4; --info-soft: #DDE9F6;
+  --font-display: "Black Han Sans", "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --r: 10px;
+  /* 그림(SVG) 색 */
+  --w-red: #D9443A; --w-black: #2A2D31; --w-yellow: #D9A81E; --w-blue: #2F72D8; --w-green: #2F9A55;
+  --w-orange: #E6812E; --w-purple: #8E5BD0; --w-white: #9AA3AD;
+  --b-l298: #C7352B; --b-esp: #1F3B70; --b-sonar: #2F7BD8; --b-batt: #3E4A57; --b-mod: #1D6F42; --b-tp: #2E4FA8;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11161B; --surface: #192028; --stage: #0D1217; --ink: #E5EAEE; --muted: #97A3AE;
+    --line: #2A3540; --accent: #EE8A4E; --accent-soft: #3A2518; --accent-ink: #160C05; --edge: #04070A;
+    --ok: #5CC28A; --warn: #F08A5C; --info: #6FA8E8; --info-soft: #18283A; --w-black: #C9CED4; --w-white: #8A939C;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11161B; --surface: #192028; --stage: #0D1217; --ink: #E5EAEE; --muted: #97A3AE;
+  --line: #2A3540; --accent: #EE8A4E; --accent-soft: #3A2518; --accent-ink: #160C05; --edge: #04070A;
+  --ok: #5CC28A; --warn: #F08A5C; --info: #6FA8E8; --info-soft: #18283A; --w-black: #C9CED4; --w-white: #8A939C;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body { font-family: var(--font-body); font-size: 15px; line-height: 1.65; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+a { color: var(--accent); }
+code, .mono { font-family: var(--font-mono); font-size: 0.92em; }
+code { background: var(--accent-soft); color: var(--ink); padding: 0.05em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+button { font: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+img, svg { max-width: 100%; }
+
+/* 머리말 */
+header.top { padding-block: 28px 18px; }
+.toolbox-back-link ~ header.top { padding-top: 60px; }
+.top-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 32px; }
+.kicker { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(30px, 5vw, 48px); line-height: 1.1; letter-spacing: -0.01em; margin-top: 6px; }
+h1 em { font-style: normal; color: var(--accent); }
+.lead { max-width: 64ch; color: var(--muted); margin: 10px 0 0; }
+.specs { display: grid; grid-template-columns: repeat(3, auto); gap: 4px 18px; font-family: var(--font-mono); font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.specs b { display: block; color: var(--ink); font-weight: 500; font-size: 15px; }
+.toc { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; }
+.toc a { text-decoration: none; color: var(--ink); border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 3px 12px; font-size: 13px; }
+.toc a:hover { border-color: var(--accent); }
+.toc a b { font-family: var(--font-mono); color: var(--accent); font-weight: 500; margin-right: 4px; }
+
+/* 3D 무대 + 단계 패널 */
+.guide { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 20px; align-items: start; padding-bottom: 36px; }
+.stage-col { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
+.stage { position: relative; background: var(--stage); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; height: min(72vh, 640px); min-height: 360px; touch-action: none; }
+.stage canvas { display: block; width: 100%; height: 100%; }
+.stage-note { position: absolute; left: 12px; bottom: 10px; right: 12px; font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); pointer-events: none; }
+.stage-status { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 14px; text-align: center; padding: 24px; }
+.tip3d { position: absolute; pointer-events: none; background: var(--ink); color: var(--bg); font-size: 12.5px; padding: 3px 8px; border-radius: 5px; white-space: nowrap; transform: translate(-50%, -140%); }
+.stage-tools { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; }
+.chip-btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 4px 11px; font-size: 12.5px; cursor: pointer; }
+.chip-btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.explode { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+.explode input { flex: 1; accent-color: var(--accent); }
+
+.panel { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.model-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.model-tabs button { border: 1px solid var(--line); background: var(--surface); color: var(--muted); border-radius: 8px; padding: 8px 10px; cursor: pointer; font-weight: 700; text-align: left; line-height: 1.3; }
+.model-tabs button small { display: block; font-weight: 400; font-size: 12px; }
+.model-tabs button[aria-selected="true"] { border-color: var(--ink); color: var(--ink); box-shadow: inset 0 -3px 0 var(--accent); }
+.steps-nav { display: grid; gap: 4px; }
+.steps-nav button { border: 1px solid var(--line); background: var(--surface); color: var(--muted); border-radius: 7px; padding: 6px 0 4px; cursor: pointer; font-family: var(--font-mono); font-size: 13px; line-height: 1.2; min-width: 0; }
+.steps-nav button small { display: block; font-family: var(--font-body); font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }
+.steps-nav button.done { color: var(--ink); }
+.steps-nav button[aria-current="step"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 18px 20px 20px; }
+.step-no { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; color: var(--accent); text-transform: uppercase; }
+.card h2 { font-family: var(--font-display); font-weight: 400; font-size: 26px; line-height: 1.2; margin: 4px 0 8px; }
+.card h3 { font-size: 17px; margin: 0 0 6px; }
+.card p { margin: 0 0 10px; }
+.card ol, .card ul { margin: 6px 0 4px; padding-left: 1.3em; display: grid; gap: 6px; }
+.card ol li::marker { font-family: var(--font-mono); color: var(--accent); }
+.callout { margin-top: 12px; border-left: 3px solid var(--warn); padding: 6px 0 6px 12px; font-size: 14px; }
+.callout strong { color: var(--warn); }
+.callout.tip { border-left-color: var(--info); }
+.callout.tip strong { color: var(--info); }
+.parts-h { font-size: 12px; letter-spacing: 0.06em; color: var(--muted); margin: 14px 0 6px; }
+.parts { display: flex; flex-wrap: wrap; gap: 6px; }
+.parts button { border: 1px solid var(--line); background: transparent; color: var(--ink); border-radius: 6px; padding: 2px 9px; font-size: 13px; cursor: pointer; }
+.parts button .dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+.parts button:hover, .parts button:focus-visible { border-color: var(--accent); }
+.step-actions { display: flex; gap: 8px; }
+.step-actions button { flex: 1; border-radius: 8px; padding: 10px 12px; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 500; }
+.step-actions .next { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.step-actions button:disabled { opacity: 0.4; cursor: default; }
+
+/* 참고 섹션 */
+section.ref { border-top: 1px solid var(--line); padding-block: 34px; scroll-margin-top: 12px; }
+.ref-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 20px; margin-bottom: 16px; }
+.ref h2 { font-family: var(--font-display); font-weight: 400; font-size: 28px; }
+.ref h2 .n { font-family: var(--font-mono); font-size: 16px; color: var(--accent); margin-right: 8px; vertical-align: 4px; }
+.ref h3.sub-h { font-size: 17px; margin: 22px 0 10px; }
+.ref .sub { color: var(--muted); max-width: 66ch; margin: 4px 0 0; }
+.cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.cols3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; letter-spacing: 0.04em; color: var(--muted); font-weight: 500; background: var(--bg); }
+tr:last-child td { border-bottom: 0; }
+td.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+td .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+.figure { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; margin: 0; }
+.figure svg { display: block; width: 100%; height: auto; }
+.figure figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; }
+
+/* 코드 올리기 단계 */
+.howto { display: grid; gap: 14px; counter-reset: ht; }
+.ht { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; align-items: center; }
+.ht h3 { font-size: 18px; margin: 0 0 6px; display: flex; gap: 10px; align-items: baseline; }
+.ht h3::before { counter-increment: ht; content: counter(ht); font-family: var(--font-mono); font-size: 13px; color: var(--accent-ink); background: var(--accent); border-radius: 6px; padding: 1px 8px; }
+.ht p { margin: 0 0 8px; }
+.ht ol, .ht ul { margin: 4px 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.ht .art { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+.ht .art svg { display: block; width: 100%; height: auto; }
+.copy { display: flex; gap: 6px; align-items: center; margin: 6px 0; }
+.copy code { flex: 1; padding: 6px 8px; font-size: 12.5px; }
+.copy button { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 12.5px; white-space: nowrap; }
+.idtbl td { font-family: var(--font-mono); text-align: center; }
+
+.glossary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 28px; margin: 0; }
+.glossary div { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.glossary dt { font-weight: 700; }
+.glossary dt span { font-family: var(--font-mono); font-weight: 400; font-size: 12px; color: var(--muted); margin-left: 6px; }
+.glossary dd { margin: 3px 0 0; color: var(--muted); font-size: 14px; }
+.loop { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.loop div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; font-size: 14px; }
+.loop b { display: block; margin-bottom: 2px; }
+.safety { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.safety div { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--warn); border-radius: var(--r); padding: 12px 14px; font-size: 14px; }
+.safety b { display: block; margin-bottom: 2px; }
+.dl { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; }
+.dl a.btn { display: inline-block; background: var(--accent); color: var(--accent-ink); text-decoration: none; font-weight: 700; border-radius: 8px; padding: 10px 16px; }
+.dl a.btn.alt { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.dl ul { margin: 0; padding-left: 1.1em; font-size: 13.5px; color: var(--muted); columns: 2; column-gap: 28px; flex: 1 1 280px; min-width: 0; }
+.dl li { overflow-wrap: anywhere; font-family: var(--font-mono); font-size: 12.5px; }
+footer { border-top: 1px solid var(--line); padding-block: 22px 30px; color: var(--muted); font-size: 13px; }
+
+/* SVG 공통 */
+.sv-box { fill: var(--surface); stroke: var(--edge); stroke-width: 1.5; }
+.sv-soft { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+.sv-t { fill: var(--ink); font-family: var(--font-body); font-size: 13px; }
+.sv-tb { fill: var(--ink); font-family: var(--font-body); font-size: 14px; font-weight: 700; }
+.sv-tw { fill: #FFFFFF; font-family: var(--font-body); font-size: 14px; font-weight: 700; }
+.sv-tws { fill: #FFFFFF; font-family: var(--font-mono); font-size: 11px; }
+.sv-tm { fill: var(--muted); font-family: var(--font-body); font-size: 12px; }
+.sv-pin { fill: var(--ink); font-family: var(--font-mono); font-size: 11.5px; }
+.sv-hi { fill: none; stroke: var(--accent); stroke-width: 3; }
+.sv-hif { fill: var(--accent); }
+.sv-acc { fill: var(--accent); font-family: var(--font-body); font-size: 13px; font-weight: 700; }
+.w { fill: none; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.w.r { stroke: var(--w-red); } .w.k { stroke: var(--w-black); } .w.y { stroke: var(--w-yellow); } .w.b { stroke: var(--w-blue); }
+.w.g { stroke: var(--w-green); } .w.o { stroke: var(--w-orange); } .w.p { stroke: var(--w-purple); } .w.s { stroke: var(--w-white); }
+.dotj { fill: var(--ink); }
+.wh { fill: none; stroke: var(--surface); stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
+
+@media (max-width: 960px) {
+  .guide { grid-template-columns: minmax(0, 1fr); }
+  .stage-col { position: static; }
+  .stage { height: min(58vh, 520px); }
+  .glossary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .loop { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ht { grid-template-columns: minmax(0, 1fr); }
+  .cols3 { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 620px) {
+  .cols, .glossary, .safety { grid-template-columns: minmax(0, 1fr); }
+  .steps-nav button small { display: none; }
+  .specs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dl ul { columns: 1; }
+  .card { padding: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+/* ---- 발사기 페이지 추가 ---- */
+.sim { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 18px; margin-top: 14px; }
+.sim-in, .sim-out { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; }
+.sim-in { display: grid; gap: 10px; }
+.sim-in label { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; font-size: 14px; align-items: center; }
+.sim-in output { font-family: var(--font-mono); font-size: 13px; color: var(--ink); }
+.sim-in input { grid-column: 1 / -1; width: 100%; min-height: 32px; accent-color: var(--accent); }
+.sim-presets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.sim-presets .chip-btn { min-height: 36px; padding: 4px 14px; }
+.sim-out { display: grid; gap: 10px; align-content: start; }
+.sim-out .big span { font-family: var(--font-display); font-size: 44px; line-height: 1; color: var(--accent); }
+.sim-out .big small { display: block; font-size: 13px; color: var(--muted); margin-top: 4px; }
+.sim-out .kv { display: flex; justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: 6px; font-size: 14px; }
+.sim-out .kv b { font-family: var(--font-mono); font-weight: 500; }
+.bar { display: flex; height: 18px; border-radius: 5px; overflow: hidden; background: var(--bg); border: 1px solid var(--line); }
+.bar span { display: block; height: 100%; }
+.bar-key { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--muted); }
+.bar-key i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: 0; }
+.sim-fire { border: 0; background: var(--accent); color: var(--accent-ink); font-weight: 700; border-radius: 8px; padding: 10px 14px; min-height: 44px; cursor: pointer; }
+.sim-note { margin-top: 10px !important; font-size: 13px; }
+ol.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
+.timeline { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; }
+.timeline li { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 14px; font-size: 14px; }
+.timeline b { font-family: var(--font-mono); font-weight: 500; margin-right: 10px; }
+.tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 0 7px; border-radius: 4px; margin-right: 8px; vertical-align: 1px; }
+.tag.f { background: var(--warn); color: var(--accent-ink); }
+.tag.i { background: var(--info); color: var(--accent-ink); }
+.tag.d { background: var(--ok); color: var(--accent-ink); }
+.sheet { margin-top: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 18px 20px; }
+.sheet-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+.sheet-head h3 { font-size: 18px; }
+.sheet-head .chip-btn { min-height: 36px; padding: 4px 14px; }
+.sheet-who { color: var(--muted); font-size: 14px; }
+.sheet ol { padding-left: 1.3em; display: grid; gap: 12px; margin: 10px 0 0; }
+.sheet .blank { display: block; color: var(--muted); margin-top: 4px; }
+.ws-tbl { margin-top: 8px; max-width: 460px; }
+.ws-tbl td { height: 30px; }
+@media (max-width: 960px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+@media print {
+  body.print-ws > *:not(main), body.print-ws main > *:not(#teacher), body.print-ws #teacher > *:not(#worksheet), body.print-ws .toolbox-back-link { display: none !important; }
+  body.print-ws #teacher { border: 0; padding: 0; }
+  body.print-ws .sheet { border: 0; padding: 0; background: #fff; color: #000; }
+  body.print-ws .sheet-head .chip-btn { display: none; }
+  body.print-ws .ws-tbl th, body.print-ws .ws-tbl td { border: 1px solid #555; }
+}
+</style>
+</head>
+<body>
+
+<header class="top wrap">
+  <div class="top-row">
+    <div>
+      <div class="kicker">메이커 프로젝트 · 3D 조립 설명서</div>
+      <h1>마이쭈 <em>솔레노이드 발사기</em></h1>
+      <p class="lead">로봇팔이 깔때기에 떨어뜨린 마이쭈(포장째)를 적외선 센서가 알아채면, ESP32가 솔레노이드를 0.06초 켜요. 솔레노이드 돌기가 바닥에 눕힌 1:3 지렛대를 밀고, 지렛대 끝이 밀대를 약 36mm 밀어 사탕을 35° 위로 날려 보내요. 출력 부품은 PLA 4개이고, 버튼 없이 사탕이 들어오면 저절로 쏴요. 다섯 번 고쳐 만든 과정은 <a href="history/">개발 과정 페이지</a>에서 3D로 비교해 볼 수 있어요.</p>
+      <nav class="toc" aria-label="차례">
+        <a href="#build"><b>1</b>3D 조립</a>
+        <a href="#how"><b>2</b>원리·발사 실험</a>
+        <a href="#parts"><b>3</b>준비물</a>
+        <a href="#print"><b>4</b>3D 출력</a>
+        <a href="#wiring"><b>5</b>배선</a>
+        <a href="#upload"><b>6</b>코드 올리기</a>
+        <a href="#test"><b>7</b>동작 확인</a>
+        <a href="#trouble"><b>8</b>문제 해결</a>
+        <a href="#safety"><b>9</b>안전</a>
+        <a href="#teacher"><b>10</b>선생님용</a>
+        <a href="#history"><b>11</b>개발 과정</a>
+        <a href="#download"><b>12</b>파일 받기</a>
+      </nav>
+    </div>
+    <div class="specs" aria-label="주요 값">
+      <div><b>4</b>출력 부품</div>
+      <div><b>35°</b>발사 각도</div>
+      <div><b>36</b>밀대 행정 mm</div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- ================================================================ 3D 조립 -->
+  <div class="guide" id="build">
+    <div class="stage-col">
+      <div class="stage" id="stage">
+        <div class="stage-status" id="stage-status">3D 모델을 불러오는 중…</div>
+        <div class="stage-tools">
+          <button class="chip-btn" id="btn-replay" type="button">다시 보기</button>
+          <button class="chip-btn" id="btn-fire" type="button">발사 보기</button>
+          <button class="chip-btn" id="btn-rotate" type="button" aria-pressed="false">자동 회전</button>
+        </div>
+        <div class="stage-note" id="stage-note">끌어서 돌리기 · 휠/두 손가락으로 확대 · 부품에 올리거나 누르면 이름 · 솔레노이드·센서·사탕은 크기를 보여 주는 참고 모형</div>
+      </div>
+      <label class="explode" id="explode-row" for="explode">분해 정도
+        <input type="range" id="explode" min="0" max="100" value="0">
+      </label>
+    </div>
+
+    <div class="panel">
+      <nav class="steps-nav" id="steps-nav" aria-label="조립 단계"></nav>
+      <article class="card" id="step-card" aria-live="polite"></article>
+      <div class="step-actions">
+        <button type="button" id="btn-prev">← 이전 단계</button>
+        <button type="button" id="btn-next" class="next">다음 단계 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================ 원리 -->
+  <section class="ref" id="how">
+    <div class="ref-head">
+      <div>
+        <h2><span class="n">2</span>원리와 발사 실험</h2>
+        <p class="sub">솔레노이드는 전기가 흐르면 코일이 전자석이 되어 쇠막대(플런저)를 끌어당기는 부품이에요. 힘(20N)은 세지만 움직이는 거리(행정)는 10mm뿐이라, 지렛대로 사탕이 움직이는 거리와 속도를 늘렸어요.</p>
+      </div>
+    </div>
+    <div class="loop">
+      <div><b>1 · 감지</b>사탕이 센서 LED 앞에 오면 적외선이 되돌아와 모듈 OUT이 LOW가 돼요. 0.2초 동안 계속 감지돼야 진짜 사탕으로 봐요.</div>
+      <div><b>2 · 기다리기</b>파랑 LED가 깜박이는 0.7초 동안 로봇팔이 빠져나가요. 이때 사탕을 빼거나 버튼을 누르면 취소돼요.</div>
+      <div><b>3 · 발사</b>GPIO26이 MOSFET을 0.06초 켜요. 돌기가 10mm 나와 지렛대를 밀고, 지렛대 끝이 밀대를 약 36mm 밀어요.</div>
+      <div><b>4 · 쉬기</b>빨강으로 1초 쉬며 코일을 식혀요. 쏜 뒤에도 사탕 자리가 가려져 있으면 다시 쏘지 않고 ‘걸림’으로 멈춰요.</div>
+    </div>
+
+    <h3 class="sub-h">발사 실험: 값을 바꾸며 사탕 속도와 거리 예상하기</h3>
+    <p class="sub">솔레노이드가 한 일(평균 힘 × 10mm)이 플런저, 지렛대, 밀대, 사탕에 운동 에너지로 나뉜다고 보고 계산해요. 지렛대 비율이 커지면 사탕이 빨라지지만, 밀대와 지렛대도 그만큼 빨라져서 에너지를 나눠 가져요.</p>
+    <div class="sim" id="sim">
+      <div class="sim-in">
+        <label>솔레노이드 평균 힘 <output id="o-f">5 N</output><input type="range" id="s-f" min="2" max="15" step="0.5" value="5"></label>
+        <label>지렛대 비율 <output id="o-r">1:3</output><input type="range" id="s-r" min="1" max="5" step="1" value="3"></label>
+        <label>밀대 무게 <output id="o-mu">7 g</output><input type="range" id="s-mu" min="3" max="15" step="1" value="7"></label>
+        <label>사탕 무게 <output id="o-mc">4 g</output><input type="range" id="s-mc" min="2" max="10" step="0.5" value="4"></label>
+        <label>마찰·충돌로 잃는 비율 <output id="o-loss">30 %</output><input type="range" id="s-loss" min="0" max="60" step="5" value="30"></label>
+        <div class="sim-presets">
+          <button type="button" class="chip-btn" data-preset="old">지렛대 없던 v4</button>
+          <button type="button" class="chip-btn" data-preset="now">지금 v5</button>
+        </div>
+      </div>
+      <div class="sim-out">
+        <div class="big"><span id="r-dist">–</span><small>본체 앞 끝에서 사탕이 바닥에 닿는 곳까지 (바닥 거리)</small></div>
+        <div class="kv"><span>사탕 속도</span><b id="r-v">–</b></div>
+        <div class="kv"><span>사탕이 받는 몫 (마찰 빼고)</span><b id="r-share">–</b></div>
+        <div class="bar" id="r-bar" role="img" aria-label="에너지가 나뉘는 비율"></div>
+        <ul class="bar-key" id="r-key"></ul>
+        <button type="button" class="sim-fire" id="sim-fire">이 속도로 3D에서 쏴 보기</button>
+      </div>
+    </div>
+    <p class="sub sim-note">플런저 15g, 지렛대(1:3일 때 플런저 쪽으로 환산 약 17g)는 추정값이에요. 지렛대 비율은 실제로 쏘는 동안 3에서 5.2까지 커지지만 여기서는 고정으로 계산해요. 공기 저항은 빼고, 사탕이 레일 끝(바닥에서 약 12cm)에서 35°로 떠난다고 봐요. 실제로 재 본 값이 아니에요.</p>
+  </section>
+
+  <!-- ================================================================ 준비물 -->
+  <section class="ref" id="parts">
+    <div class="ref-head">
+      <div>
+        <h2><span class="n">3</span>준비물</h2>
+        <p class="sub">발사기 1대 기준이에요. 가격은 2026년 12월 국내 쇼핑몰 검색 기준 대략값이에요. 회색 줄은 없어도 동작해요.</p>
+      </div>
+    </div>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>부품</th><th>규격</th><th>개수</th><th>검색어</th><th>가격</th><th>대체 부품</th></tr></thead>
+        <tbody>
+          <tr><td>ESP32 개발보드</td><td>ESP32-WROOM-32 DevKitC (30·38핀)</td><td class="num">1</td><td>ESP32 DevKitC</td><td>6,000~9,000원</td><td>NodeMCU-32S, ESP32 D1 mini</td></tr>
+          <tr><td>솔레노이드</td><td>JF-0826B 12V 2A 20N, 행정 10mm (라벨의 12VDC 확인, 24V 제품도 있음)</td><td class="num">1</td><td>JF-0826B 12V, 푸시풀 솔레노이드 12V 20N</td><td>5,000~9,000원</td><td>JF-0630B 12V 6N (약함, 본체는 이전 버전 필요)</td></tr>
+          <tr><td>MOSFET 모듈</td><td>HW-517 (D4184×2, 신호 3.3~20V)</td><td class="num">1</td><td>HW-517, D4184 모스펫 모듈</td><td>1,500원</td><td>IRLZ44N + 100Ω + 10kΩ, 3.3V 릴레이 모듈</td></tr>
+          <tr><td>다이오드</td><td>1N4007 (솔레노이드 역전압 흡수)</td><td class="num">1</td><td>1N4007</td><td>100원</td><td>1N5819</td></tr>
+          <tr><td>쇼트키 다이오드</td><td>SS14 또는 1N5819 (USB 업로드 때 역류 방지)</td><td class="num">1</td><td>1N5819</td><td>100원</td><td>—</td></tr>
+          <tr><td>적외선 센서 모듈</td><td>FC-51형 반사형 3핀(VCC·GND·OUT), 기판 약 31×14mm</td><td class="num">1</td><td>적외선 장애물 감지 센서 모듈, FC-51</td><td>1,000원</td><td>HW-201</td></tr>
+          <tr><td>RGB LED 모듈</td><td>공통 −(캐소드)형 4핀. 기판에 저항이 없으면 R 180~220Ω, G·B 100Ω 추가</td><td class="num">1</td><td>RGB LED 모듈 KY-016</td><td>500~1,000원</td><td>공통 +형 (코드에서 RGB_COMMON_ANODE = true)</td></tr>
+          <tr><td>강압 모듈</td><td>12V → 5V, 1A 이상 (처음에 출력 5.0V로 맞춤)</td><td class="num">1</td><td>MP1584 강압 모듈</td><td>1,500원</td><td>LM2596 모듈</td></tr>
+          <tr><td>전해 콘덴서</td><td>1000µF 25V</td><td class="num">1</td><td>1000uF 25V</td><td>300원</td><td>2200µF 25V</td></tr>
+          <tr><td>배터리</td><td>3S 리포 11.1V (RC카용, 예: 7200mAh, TRX 커넥터)</td><td class="num">1</td><td>3S 리포 배터리 TRX</td><td>가지고 있는 것</td><td>DC 12V 3A 어댑터 + DC잭 단자 (퓨즈·경보기 불필요)</td></tr>
+          <tr><td>커넥터 케이블</td><td>배터리에 맞는 수 커넥터 + 14AWG 선 (배터리 선은 자르지 않음)</td><td class="num">1</td><td>트랙사스 수 커넥터 케이블</td><td>3,000원</td><td>XT60 등 배터리에 맞는 것</td></tr>
+          <tr><td>퓨즈</td><td>5A 블레이드 퓨즈 + 선 달린 홀더</td><td class="num">1</td><td>블레이드 퓨즈 홀더 5A</td><td>1,500원</td><td>5A 유리관 퓨즈 + 홀더</td></tr>
+          <tr><td>전원 스위치</td><td>DC 12V 5A 이상 토글 스위치</td><td class="num">1</td><td>자동차용 토글 스위치 12V 10A</td><td>1,500원</td><td>DC 12V 로커 스위치</td></tr>
+          <tr><td>리포 경보기</td><td>1~8S 전압 체커(부저), 밸런스 단자에 꽂음</td><td class="num">1</td><td>리포 체커 경보기</td><td>1,500원</td><td>—</td></tr>
+          <tr><td>리포 안전 가방</td><td>충전·보관용</td><td class="num">1</td><td>리포 안전가방</td><td>5,000원</td><td>금속 탄약통</td></tr>
+          <tr><td>지렛대 축</td><td>M3×25 볼트 + M3 나일론 너트 + M3 와셔 2</td><td class="num">1</td><td>M3 25mm 볼트, M3 나일론 너트</td><td>500원</td><td>일반 너트 2개를 서로 조여 쓰기</td></tr>
+          <tr><td>본체 고정</td><td>M3×14 볼트 3 (앞 1개는 접시머리) + M3 너트 3</td><td class="num">1</td><td>M3 볼트 너트 세트</td><td>500원</td><td>—</td></tr>
+          <tr><td>케이블타이</td><td>폭 2.5~3mm, 15cm (솔레노이드 2, 센서 2)</td><td class="num">4</td><td>케이블타이 100mm 150mm</td><td>1,000원</td><td>—</td></tr>
+          <tr><td>전선</td><td>22AWG 이상 (솔레노이드 2A 경로), 점퍼선</td><td class="num">—</td><td>22AWG 전선, 점퍼선</td><td>2,000원</td><td>—</td></tr>
+          <tr style="color:var(--muted)"><td>버튼 (선택)</td><td>택트 스위치 12mm, 일시정지·발사 취소</td><td class="num">1</td><td>택트 스위치 12mm</td><td>200원</td><td>아케이드 버튼</td></tr>
+          <tr style="color:var(--muted)"><td>양면 폼테이프 (선택)</td><td>1~2mm, 센서 높이 맞춤</td><td class="num">—</td><td>양면 폼테이프</td><td>1,000원</td><td>글루건</td></tr>
+          <tr><td>필라멘트</td><td>PLA. 부품 부피 합계 약 301cm³(꽉 채우면 약 370g)이고 채움 15~20%라 실제로는 그보다 적게 들어요. 본체는 검정·진회색 권장</td><td class="num">—</td><td>PLA 필라멘트 검정</td><td>1kg 약 2만 원</td><td>PETG</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3 class="sub-h">공구</h3>
+    <p class="sub">디지털 캘리퍼(출력 전 실측), 십자 드라이버, 2.5mm 육각렌치(렌치볼트일 때), 롱노즈, 니퍼, 와이어 스트리퍼, 멀티미터(강압 모듈 5.0V 맞추기·합선 확인), 작은 일자 드라이버(센서 감도 나사), 보안경. 납땜이 필요하면 납땜인두는 선생님과 함께 써요.</p>
+  </section>
+
+  <!-- ================================================================ 3D 출력 -->
+  <section class="ref" id="print">
+    <div class="ref-head">
+      <div>
+        <h2><span class="n">4</span>3D 출력</h2>
+        <p class="sub">뱀부랩 H2S 기준이에요. 가장 큰 본체도 174mm라 모든 부품이 한 판에 하나씩 여유 있게 들어가요. 모두 서포트 없이 PLA, 레이어 0.2mm, 노즐 0.4mm로 뽑아요.</p>
+      </div>
+    </div>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>부품 (파일)</th><th>크기 mm · 부피</th><th>놓는 방향</th><th>벽 · 채움</th><th>참고</th></tr></thead>
+        <tbody>
+          <tr><td><b>본체</b> body.stl</td><td>174×124×74 · 125cm³</td><td>바닥판을 베드에 그대로</td><td>3줄 · 20%</td><td><b>검정·진회색 PLA</b>. 밝은 색은 적외선이 벽을 통과해 센서가 늘 감지 상태가 되기 쉬워요. 깔때기 밑 39mm 구간은 브리지로 출력돼요.</td></tr>
+          <tr><td><b>밀대</b> pusher.stl</td><td>41×38×26 · 5.8cm³ (약 7g)</td><td>파일 방향 그대로(윗면이 베드에)</td><td>3줄 · 100%</td><td>뼈대형으로 가볍게 만들었어요. 뒤 기둥(Ø6)을 지렛대가 밀어요.</td></tr>
+          <tr><td><b>지렛대</b> lever.stl</td><td>11×75×8 · 3.1cm³ (약 4g)</td><td>파일 방향 그대로(넓은 면을 베드에, 높이 8mm)</td><td>4줄 · 100%</td><td>층이 힘 방향과 나란해야 튼튼해요. 축 구멍이 빡빡하면 3.5mm 드릴로 다듬어요.</td></tr>
+          <tr><td><b>35° 거치대</b> stand.stl</td><td>143×123×109 · 167cm³</td><td>바닥을 베드에 그대로</td><td>3줄 · 15%</td><td>경사판 밑면이 35°라 슬라이서 기본값이면 서포트가 생기지 않아요. 밑면은 조금 거칠어요.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3 class="sub-h">출력 전에 재 보세요</h3>
+    <p class="sub">솔레노이드와 센서 모듈은 판매처마다 치수가 조금씩 달라요. 아래 값을 캘리퍼로 재서 다르면 zip 안 <code>cad/build.py</code>의 숫자만 바꿔 STL을 다시 만들어요.</p>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>잴 곳</th><th>설계에 쓴 값</th><th>build.py 이름</th><th>다르면</th></tr></thead>
+        <tbody>
+          <tr><td>솔레노이드 프레임 (축 방향 × 옆 × 높이)</td><td>26 × 25 × 22 mm</td><td><code>SOL_L</code> <code>SOL_W</code> <code>SOL_H</code></td><td>값을 바꿔 다시 만들기</td></tr>
+          <tr><td>미는 쪽 돌기가 프레임 밖으로 나온 길이</td><td>4 mm</td><td><code>NUB_EXPOSE</code></td><td>가장 중요해요. 지렛대 축 위치가 이 값으로 정해져요. 1.5mm 넘게 짧거나 0.3mm 넘게 길면 행정을 손해 봐요</td></tr>
+          <tr><td>뒤쪽 스프링 바깥지름</td><td>16 mm 이하</td><td><code>SPRING_D</code></td><td>크면 뒤 받침벽 홈을 키우기</td></tr>
+          <tr><td>센서 모듈 LED 두 개 중심 간격</td><td>7.5 mm</td><td><code>MOD_LED_PITCH</code></td><td>조금 다르면 LED 다리를 구부려 맞추기</td></tr>
+          <tr><td>센서 기판 앞 끝에서 LED 끝까지</td><td>8.7 mm</td><td><code>MOD_LED_PROTRUDE</code></td><td>짧으면 값을 넣어 기판 홈 만들기</td></tr>
+          <tr><td>포장째 마이쭈 낱개</td><td>45 × 30 × 14 mm 이하</td><td><code>CANDY_CH_W</code> <code>SLOT_L</code></td><td>폭+6, 길이+8보다 크면 늘리기</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout tip"><strong>H2S 멀티컬러</strong> · 한 색으로 충분해요. 색을 나누고 싶으면 본체만 검정, 밀대·지렛대는 눈에 잘 띄는 밝은 색으로 뽑으면 움직이는 부품이 잘 보여요.</div>
+  </section>
+
+  <!-- ================================================================ 배선 -->
+  <section class="ref" id="wiring">
+    <div class="ref-head">
+      <div>
+        <h2><span class="n">5</span>배선</h2>
+        <p class="sub">큰 전류(2A)가 흐르는 솔레노이드 길과, 작은 전류가 흐르는 ESP32 길을 나눠서 생각해요. 두 길은 GND만 한 점에서 만나요. 전기 기호로 그린 회로도와 학생용 10단계 배선도는 <a href="wiring/">배선도 페이지</a>에 있어요.</p>
+      </div>
+    </div>
+    <figure class="figure">
+      <svg viewBox="0 0 900 360" role="img" aria-labelledby="blk-t">
+        <title id="blk-t">전원 연결 흐름: 3S 리포 배터리에서 5A 퓨즈와 스위치를 지나 솔레노이드와 MOSFET 모듈, 그리고 강압 모듈과 ESP32로 갈라짐. ESP32는 센서, RGB LED, 버튼과 연결</title>
+        <rect class="sv-box" x="20" y="40" width="120" height="58" rx="8"/><text class="sv-tb" x="80" y="66" text-anchor="middle">3S 리포</text><text class="sv-tm" x="80" y="86" text-anchor="middle">11.1V · 경보기</text>
+        <rect class="sv-box" x="175" y="48" width="80" height="42" rx="8"/><text class="sv-tb" x="215" y="74" text-anchor="middle">5A 퓨즈</text>
+        <rect class="sv-box" x="290" y="48" width="80" height="42" rx="8"/><text class="sv-tb" x="330" y="74" text-anchor="middle">스위치</text>
+        <path class="w r" d="M140 69 H175 M255 69 H290 M370 69 H420"/>
+        <circle class="dotj" cx="420" cy="69" r="5"/>
+        <path class="w r" d="M420 69 V40 H520"/><path class="w r" d="M420 69 V250 H470"/>
+        <rect class="sv-box" x="520" y="14" width="150" height="56" rx="8"/><text class="sv-tb" x="595" y="38" text-anchor="middle">솔레노이드</text><text class="sv-tm" x="595" y="58" text-anchor="middle">+ 1N4007 (띠가 + 쪽)</text>
+        <path class="w k" d="M670 42 H720 V112"/>
+        <rect class="sv-box" x="660" y="112" width="150" height="56" rx="8"/><text class="sv-tb" x="735" y="136" text-anchor="middle">MOSFET 모듈</text><text class="sv-tm" x="735" y="156" text-anchor="middle">HW-517 · OUT−</text>
+        <rect class="sv-box" x="470" y="222" width="130" height="56" rx="8"/><text class="sv-tb" x="535" y="246" text-anchor="middle">강압 모듈</text><text class="sv-tm" x="535" y="266" text-anchor="middle">12V → 5.0V</text>
+        <path class="w o" d="M600 250 H640"/><text class="sv-tm" x="620" y="240" text-anchor="middle">SS14</text>
+        <rect class="sv-box" x="640" y="210" width="120" height="120" rx="8"/><text class="sv-tb" x="700" y="236" text-anchor="middle">ESP32</text>
+        <text class="sv-pin" x="650" y="262">5V</text><text class="sv-pin" x="650" y="284">26 → TRIG</text><text class="sv-pin" x="650" y="304">32 ← 센서</text><text class="sv-pin" x="650" y="322">19·18·17</text>
+        <path class="w y" d="M760 280 H840 V140 H810"/>
+        <rect class="sv-soft" x="790" y="300" width="100" height="22" rx="6"/><text class="sv-t" x="840" y="316" text-anchor="middle">센서 3.3V</text>
+        <path class="w g" d="M760 306 H790"/>
+        <text class="sv-tm" x="20" y="150">빨강: +11.1V (굵은 선, 빵판 거치지 않기)</text>
+        <text class="sv-tm" x="20" y="172">검정: 솔레노이드 − → MOSFET이 켜고 끔</text>
+        <text class="sv-tm" x="20" y="194">주황: 5V · 노랑: 발사 신호 · 초록: 센서 신호</text>
+        <text class="sv-tm" x="20" y="216">GND는 배터리 −, MOSFET, 강압 모듈, ESP32 모두 공통</text>
+        <text class="sv-tm" x="20" y="238">1000µF 콘덴서: +12V와 GND 사이, 솔레노이드 가까이</text>
+      </svg>
+      <figcaption>전원이 지나가는 순서를 보여 주는 흐름도예요. 실제로 선을 꽂을 때는 아래 핀 표와 배선도 페이지를 보세요.</figcaption>
+    </figure>
+    <div class="cols" style="margin-top:16px">
+      <div class="tbl">
+        <table>
+          <thead><tr><th>ESP32 핀</th><th>연결</th><th>참고</th></tr></thead>
+          <tbody>
+            <tr><td><code>GPIO26</code></td><td>MOSFET 모듈 TRIG</td><td>전원을 켤 때 한 번 튀면 TRIG–GND 사이 10kΩ</td></tr>
+            <tr><td><code>GPIO32</code></td><td>적외선 센서 OUT</td><td>사탕 있으면 LOW</td></tr>
+            <tr><td><code>3V3</code></td><td>적외선 센서 VCC</td><td><b>5V에 연결하지 않기</b></td></tr>
+            <tr><td><code>GPIO19 · 18 · 17</code></td><td>RGB LED R · G · B</td><td>모듈 −는 GND</td></tr>
+            <tr><td><code>GPIO33</code></td><td>버튼 → GND (선택)</td><td>내부 풀업</td></tr>
+            <tr><td><code>5V</code></td><td>강압 모듈 5V → SS14 (띠가 ESP32 쪽)</td><td>USB 역류 방지</td></tr>
+            <tr><td><code>GND</code></td><td>공통 GND</td><td>센서·RGB·버튼·강압 모듈</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>MOSFET 모듈 단자</th><th>연결</th></tr></thead>
+          <tbody>
+            <tr><td>VIN+ · VIN−</td><td>스위치 뒤 +11.1V · GND (22AWG 이상)</td></tr>
+            <tr><td>OUT+ · OUT−</td><td>솔레노이드 두 선</td></tr>
+            <tr><td>1N4007</td><td>솔레노이드 양 끝, 띠가 OUT+ 쪽</td></tr>
+            <tr><td>TRIG · GND</td><td>ESP32 GPIO26 · GND</td></tr>
+          </tbody>
+        </table>
+        <p class="sub" style="margin-top:10px">부트 스트래핑 핀(0, 2, 5, 12, 15)과 입력 전용 핀(34~39)은 쓰지 않았어요. IRLZ44N 단품이나 릴레이 모듈로 만드는 방법은 배선도 페이지에서 버튼으로 바꿔 볼 수 있어요.</p>
+      </div>
+    </div>
+    <div class="callout"><strong>처음 전원 넣기 전</strong> · 강압 모듈은 처음에 출력이 12V 가까이 맞춰져 있는 경우가 많아요. ESP32를 꽂기 전에 배터리만 연결하고 멀티미터로 재면서 가변저항을 돌려 5.0V로 맞추세요. 배터리 선은 자르지 말고 커넥터 케이블 쪽에 퓨즈를 달아요.</div>
+  </section>
+
+  <!-- ================================================================ 코드 -->
+  <section class="ref" id="upload">
+    <div class="ref-head">
+      <div>
+        <h2><span class="n">6</span>코드 올리기</h2>
+        <p class="sub">Wi-Fi나 비밀번호가 필요 없는 코드라 고칠 곳 없이 그대로 올리면 돼요. zip 안 <code>firmware/maizzu_launcher/maizzu_launcher.ino</code>를 써요.</p>
+      </div>
+    </div>
+    <div class="howto">
+      <div class="ht"><div><h3>Arduino IDE 2와 ESP32 보드 설치</h3>
+        <ol><li>arduino.cc에서 Arduino IDE 2를 설치해요.</li><li>파일 → 기본 설정 → <b>추가 보드 관리자 URL</b>에 아래 주소를 넣어요.</li><li>왼쪽 보드 매니저에서 <b>esp32 by Espressif Systems</b>를 설치해요(2.x, 3.x 모두 돼요).</li></ol></div>
+        <div><div class="copy"><code id="esp-url">https://espressif.github.io/arduino-esp32/package_esp32_index.json</code><button type="button" data-copy="esp-url">복사</button></div></div></div>
+      <div class="ht"><div><h3>코드 열고 보드 고르기</h3>
+        <ol><li>zip을 풀고 <code>maizzu_launcher</code> 폴더째 열어요. 폴더 이름과 .ino 파일 이름이 같아야 열려요.</li><li>도구 → 보드 → <b>ESP32 Dev Module</b>, 포트는 ESP32의 COM 번호를 골라요.</li><li>업로드할 때는 발사기 전원 스위치를 꺼 두세요.</li></ol></div>
+        <div class="callout tip"><strong>포트가 안 보이면</strong> · 충전 전용 케이블이 아닌지, USB 드라이버(CP210x 또는 CH340)를 설치했는지 확인해요.</div></div>
+      <div class="ht"><div><h3>업로드하고 센서 확인</h3>
+        <ol><li>→(업로드)를 눌러요. <code>Connecting…</code>에서 멈추면 보드의 BOOT 버튼을 1~2초 눌러요.</li><li>시리얼 모니터를 <b>115200</b>으로 열어요.</li><li>사탕 자리가 비어 있으면 <code>sensor: empty</code>, 사탕을 넣으면 <code>sensor: CANDY</code>가 나와야 해요. 거꾸로면 코드의 <code>SENSOR_LOW_WHEN_CANDY</code>를 반대로 바꿔요.</li></ol></div>
+        <div class="callout"><strong>링크 오류가 나면</strong> · Windows 사용자 이름에 한글이 있으면 <code>cannot find -lesp_system</code> 같은 오류가 날 수 있어요. <code>%USERPROFILE%\.arduinoIDE\arduino-cli.yaml</code>에서 데이터 폴더를 <code>C:\arduino\data</code> 같은 영어 경로로 바꾸고 보드 패키지를 다시 설치해요.</div></div>
+    </div>
+    <h3 class="sub-h">바꿔 볼 수 있는 값</h3>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>이름</th><th>처음 값</th><th>뜻</th></tr></thead>
+        <tbody>
+          <tr><td><code>PULSE_MS</code></td><td>60</td><td>솔레노이드 켜는 시간(ms). 멀리 가면 40, 약하면 80까지. <b>100을 넘기지 않기</b></td></tr>
+          <tr><td><code>ARM_DELAY_MS</code></td><td>700</td><td>사탕 감지 뒤 로봇팔이 빠질 시간</td></tr>
+          <tr><td><code>SENSE_MS</code></td><td>200</td><td>이만큼 계속 감지돼야 사탕으로 인정</td></tr>
+          <tr><td><code>COOLDOWN_MS</code></td><td>1000</td><td>쏜 뒤 쉬는 시간(과열·연속 발사 방지). 줄이지 않기</td></tr>
+          <tr><td><code>SENSOR_LOW_WHEN_CANDY</code></td><td>true</td><td>센서 방향. empty/CANDY가 거꾸로 나오면 반대로</td></tr>
+          <tr><td><code>RGB_COMMON_ANODE</code></td><td>false</td><td>공통 +형 RGB 모듈이면 true</td></tr>
+          <tr><td><code>SOL_ACTIVE_LOW</code></td><td>false</td><td>LOW에서 켜지는 릴레이 모듈이면 true</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================================================================ 동작 확인 -->
+  <section class="ref" id="test">
+    <div class="ref-head">
+      <div>
+        <h2><span class="n">7</span>동작 확인</h2>
+        <p class="sub">솔레노이드 선을 빼고 먼저 시험한 뒤, 연결해서 한 번 더 시험해요. 처음 쏠 때는 보안경을 쓰고, 발사 방향에 사람이 없게 해요.</p>
+      </div>
+    </div>
+    <div class="cols">
+      <div>
+        <ol class="plain">
+          <li><b>RGB 확인</b> · 전원을 켜면 빨강 → 초록 → 파랑이 한 번씩 켜져요. 순서가 다르면 R·G·B 선이 바뀐 거예요.</li>
+          <li><b>센서 감도</b> · 사탕 자리가 비었을 때 모듈의 감지 LED가 꺼지고, 포장째 사탕을 넣으면 켜지도록 파란 가변저항을 돌려요. 비었는데 켜지면 반시계 방향으로 돌려요.</li>
+          <li><b>솔레노이드 없이</b> · 사탕을 넣으면 파랑 깜박임 → 시리얼에 <code>FIRE</code> → 빨강 → (사탕을 빼면) 초록이 되는지 봐요.</li>
+          <li><b>지렛대 복귀</b> · 손으로 지렛대를 밀었다 놓아 밀대 무게로 혼자 돌아오는지 봐요. 안 돌아오면 너트를 풀어요.</li>
+          <li><b>솔레노이드 연결</b> · 전원을 끄고 연결한 뒤, 사탕을 넣어 실제로 쏴 봐요. 거리를 재어 <code>PULSE_MS</code>를 40~80 사이에서 맞춰요.</li>
+        </ol>
+      </div>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>LED 색</th><th>뜻</th></tr></thead>
+          <tbody>
+            <tr><td><span class="sw" style="background:#2E9A55"></span>초록</td><td>사탕을 넣어도 돼요</td></tr>
+            <tr><td><span class="sw" style="background:#2F72D8"></span>파랑 깜박임</td><td>사탕 감지, 0.7초 뒤 발사</td></tr>
+            <tr><td><span class="sw" style="background:#E4E4E4"></span>흰색(잠깐)</td><td>발사</td></tr>
+            <tr><td><span class="sw" style="background:#D9443A"></span>빨강</td><td>쉬는 중(1초)</td></tr>
+            <tr><td><span class="sw" style="background:#D9443A"></span>빨강 깜박임</td><td>걸림: 쏜 뒤에도 가려져 있음. <b>전원을 끄고</b> 꺼내기</td></tr>
+            <tr><td><span class="sw" style="background:#8E5BD0"></span>보라 두 번 깜박임</td><td>켤 때부터 센서가 가려져 있음</td></tr>
+            <tr><td><span class="sw" style="background:#D9A81E"></span>노랑</td><td>일시정지(버튼)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================ 문제 해결 -->
+  <section class="ref" id="trouble">
+    <div class="ref-head">
+      <div>
+        <h2><span class="n">8</span>문제 해결</h2>
+        <p class="sub">개발하면서 실제로 겪은 문제도 함께 적었어요. 위에서부터 차례로 확인해요.</p>
+      </div>
+    </div>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>증상</th><th>확인할 것</th></tr></thead>
+        <tbody>
+          <tr><td>사탕이 없는데 감지된다 (켤 때 보라 깜박임)</td><td>감도 나사를 반시계 방향으로. 밝은 색 PLA로 뽑았다면 적외선이 벽을 통과하는 것일 수 있어요. 검정 PLA로 다시 뽑는 게 가장 확실해요. 맞은편 빛 창 밖에 반사되는 물건이 없는지도 봐요</td></tr>
+          <tr><td>사탕을 넣어도 초록 그대로</td><td>감도 나사를 시계 방향으로. LED 두 개가 구멍 안쪽까지 들어갔는지, 포장지가 투명하거나 아주 얇지 않은지</td></tr>
+          <tr><td>힘은 센데 멀리 안 간다</td><td>지렛대 너트가 조여 있지 않은지, 밀대가 걸림 없이 미끄러지는지, <code>PULSE_MS</code>를 60~80으로, 배터리 충전 상태</td></tr>
+          <tr><td>밀대·지렛대가 제자리로 안 돌아온다</td><td>너트를 풀어 지렛대가 위아래로 살짝 놀게, 축 구멍을 3.5mm 드릴로 다듬기</td></tr>
+          <tr><td>전원을 켜자마자 솔레노이드가 한 번 튄다</td><td>MOSFET 모듈 TRIG와 GND 사이에 10kΩ</td></tr>
+          <tr><td>발사할 때 ESP32가 재부팅된다</td><td>1000µF 콘덴서 방향, GND를 한 점에 모았는지, 2A 선이 빵판을 거치지 않는지, 콘덴서를 2200µF로</td></tr>
+          <tr><td>솔레노이드가 뜨겁다</td><td>바로 전원을 끄기. MOSFET이 계속 켜져 있는지, <code>PULSE_MS</code>가 100 이하인지, <code>COOLDOWN_MS</code>를 줄이지 않았는지</td></tr>
+          <tr><td>쏠 때 사탕이 깔때기에 걸린다</td><td>포장째 낱개 크기를 재서 <code>CANDY_CH_W</code>·<code>SLOT_L</code> 늘리기, 한 번에 하나씩 넣기</td></tr>
+          <tr><td>업로드 포트가 안 보인다</td><td>데이터 케이블, USB 드라이버(CP210x/CH340)</td></tr>
+          <tr><td><code>cannot find -lesp_system</code></td><td>한글 사용자 이름 경로 문제로 보여요. 6번 ‘코드 올리기’의 데이터 폴더 옮기기</td></tr>
+          <tr><td>Arduino IDE가 계속 로딩 중</td><td>3~5분 기다린 뒤에도 그대로면 IDE를 끄고 <code>%APPDATA%\arduino-ide</code> 폴더 이름을 바꿔 다시 켜기(설정만 초기화돼요)</td></tr>
+          <tr><td>RGB LED가 모두 꺼져 있다</td><td>전원, <code>RGB_COMMON_ANODE</code> 설정이 모듈 종류와 맞는지</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================================================================ 안전 -->
+  <section class="ref" id="safety">
+    <div class="ref-head">
+      <div>
+        <h2><span class="n">9</span>안전 수칙</h2>
+        <p class="sub">작은 장치지만 2A가 흐르는 코일, 리포 배터리, 세게 움직이는 지렛대가 있어요. 만들기 전에 함께 읽어요.</p>
+      </div>
+    </div>
+    <div class="safety">
+      <div><b>손 넣기 전에 전원 OFF</b>버튼 없이 자동으로 쏴요. 초록일 때 사탕 자리를 가리는 것은 무엇이든 약 0.9초 뒤 발사돼요. 걸린 사탕을 꺼낼 때도 스위치부터 꺼요.</div>
+      <div><b>얼굴 쪽으로 겨누지 않기</b>발사 방향에 사람이 없게 하고, 시연할 때는 보안경을 써요.</div>
+      <div><b>끼임 주의</b>지렛대 축 근처와 멈춤 기둥, 뒤로 나온 스프링 쪽 플런저 사이에 손가락을 넣지 않아요.</div>
+      <div><b>빈 채로 쏘지 않기</b>밀대를 빼고 쏘면 지렛대가 멈춤 기둥을 세게 쳐서 부러질 수 있어요.</div>
+      <div><b>코일 과열</b>JF-0826B는 24W예요. MOSFET이 고장 나 계속 켜지면 몇 분 만에 뜨거워져 PLA가 변형되고 화상을 입을 수 있어요. 어른이 곁에 있고, 스위치를 손 닿는 곳에 둬요.</div>
+      <div><b>리포는 퓨즈·경보기와 함께</b>합선되면 수십 A가 흘러요. 5A 퓨즈를 꼭 달고, 쓰는 동안 경보기를 꽂고, 다 쓰면 커넥터와 경보기를 함께 뽑아요.</div>
+      <div><b>리포 충전은 어른이</b>밸런스 충전기 LiPo 3S 모드로, 안전 가방 안에서, 어른이 지켜볼 때만 충전해요. 부푼 배터리는 쓰지 않아요.</div>
+      <div><b>사탕은 먹기 전에 확인</b>발사된 사탕은 포장째 바닥에 떨어져요. 포장이 찢어졌으면 먹지 않아요.</div>
+    </div>
+  </section>
+
+  <!-- ================================================================ 선생님용 -->
+  <section class="ref" id="teacher">
+    <div class="ref-head">
+      <div>
+        <h2><span class="n">10</span>선생님용</h2>
+        <p class="sub">과학의 ‘힘과 에너지’, 정보의 피지컬 컴퓨팅, 기술의 제품 설계를 한 활동으로 묶을 수 있어요. 메이커 동아리나 창의적 체험활동, 교과 융합 프로젝트에 맞춰 줄이거나 늘려 쓰세요.</p>
+      </div>
+    </div>
+    <div class="cols">
+      <div>
+        <h3 class="sub-h" style="margin-top:0">교육과정 연결 (2022 개정)</h3>
+        <div class="tbl">
+          <table>
+            <thead><tr><th>교과 · 단원</th><th>성취기준 (요약)</th><th>이 활동에서</th></tr></thead>
+            <tbody>
+              <tr><td>중학교 과학 · 힘의 작용</td><td>[9과05-03] 알짜힘과 운동 상태의 변화 · [9과05-04] 힘의 원리를 이용한 장치 고안</td><td>지렛대 설계, 경사 레일, 밀대 복귀</td></tr>
+              <tr><td>중학교 과학 · 운동과 에너지</td><td>[9과19-03] 일과 에너지 · [9과19-04] 에너지 전환과 보존으로 운동 예측</td><td>솔레노이드가 한 일이 플런저·밀대·사탕에 나뉨, 발사 실험</td></tr>
+              <tr><td>중학교 과학 · 전기와 자기</td><td>[9과14-02] 전류·전압·저항의 관계 · [9과14-04] 자기장 속 전류가 받는 힘(심화 비교)</td><td>전류·전압과 2A 선 굵기, 전자석인 솔레노이드를 전동기 원리와 비교</td></tr>
+              <tr><td>중학교 정보 · 컴퓨팅 시스템</td><td>[9정01-03] 문제 해결에 맞는 피지컬 컴퓨팅 구성요소를 골라 시스템 구상</td><td>센서·MOSFET·RGB LED, 상태 기계 코드</td></tr>
+              <tr><td>중학교 기술·가정 · 기술 시스템, 제조 기술</td><td>제품을 구상·설계·제작하고 평가하며 개선하는 문제 해결 과정</td><td>3D 설계·출력, 실패 뒤 다시 설계(개발 과정)</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="sub" style="margin-top:8px">활동지 5번 참고: 밀대 7g일 때 사탕 몫은 1:1 약 15%, 1:2 약 25%, 1:3·1:4 약 28%, 1:5 약 27%예요. 비율을 키우면 사탕이 빨라지지만 밀대와 지렛대도 빨라져 에너지를 더 가져가요. 성취기준 문장은 줄여 쓴 것이에요. 수업 계획서에는 교육과정 원문을 확인해서 쓰세요.</p>
+      </div>
+      <div>
+        <h3 class="sub-h" style="margin-top:0">차시 구성 (예시 6차시, 3~4인 1조)</h3>
+        <div class="tbl">
+          <table>
+            <thead><tr><th>차시</th><th>활동</th></tr></thead>
+            <tbody>
+              <tr><td class="num">1</td><td>문제 정하기: 로봇팔이 준 사탕을 1m 안으로 보내려면? 솔레노이드 관찰(힘·행정), 개발 과정 페이지의 v1과 v5 비교</td></tr>
+              <tr><td class="num">2</td><td>캘리퍼로 솔레노이드·사탕·센서 재기, build.py 값 고치기, 출력 시작(출력은 미리 해 두면 좋아요)</td></tr>
+              <tr><td class="num">3</td><td>배선: 강압 모듈 5.0V 맞추기, MOSFET 모듈·센서·RGB 연결, 멀티미터 점검</td></tr>
+              <tr><td class="num">4</td><td>코드 올리기, 센서 감도 맞추기, 솔레노이드 없이 상태 확인</td></tr>
+              <tr><td class="num">5</td><td>조립, 발사 시험: <code>PULSE_MS</code> 40·60·80에서 거리 3번씩 재기, 위 발사 실험 값과 비교</td></tr>
+              <tr><td class="num">6</td><td>개선안 발표: 거리·정확도·안전 중 하나를 골라 다음 버전 설계</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet" id="worksheet">
+      <div class="sheet-head">
+        <h3>학생 활동지 · 마이쭈 발사기 탐구</h3>
+        <button type="button" class="chip-btn" id="btn-print">활동지만 인쇄</button>
+      </div>
+      <p class="sheet-who">모둠: __________ &nbsp; 이름: __________________</p>
+      <ol>
+        <li><b>관찰</b> · 솔레노이드에 전기를 넣으면 플런저는 어느 쪽으로 움직이나요? 미는 쪽 돌기가 프레임 밖으로 나온 길이를 재어 보세요. <span class="blank">돌기 길이: ______ mm</span></li>
+        <li><b>예상</b> · 솔레노이드 힘을 6N에서 20N으로 3배 넘게 키웠는데도 사탕이 멀리 가지 않았어요. 플런저(약 15g), 밀대, 사탕(약 4g)의 질량으로 그 까닭을 설명해 보세요.</li>
+        <li><b>계산</b> · 지렛대에서 축~돌기 17mm, 축~밀대 51mm예요. 돌기가 10mm 움직이면 밀대는 몇 mm 움직일까요? 실제로는 약 36mm예요. 30mm보다 큰 까닭은 무엇일까요?</li>
+        <li><b>실험</b> · <code>PULSE_MS</code>를 바꾸며 거리를 세 번씩 재어 표를 채우고, 위 ‘발사 실험’의 예상값과 비교해 보세요.
+          <table class="ws-tbl"><thead><tr><th>PULSE_MS</th><th>1회</th><th>2회</th><th>3회</th><th>평균</th></tr></thead><tbody><tr><td>40</td><td></td><td></td><td></td><td></td></tr><tr><td>60</td><td></td><td></td><td></td><td></td></tr><tr><td>80</td><td></td><td></td><td></td><td></td></tr></tbody></table></li>
+        <li><b>탐구</b> · 발사 실험에서 지렛대 비율을 1:1부터 1:5까지 바꿔 보세요. 사탕이 받는 몫은 어떻게 변하나요? 비율을 키울수록 계속 좋아지지 않는 까닭은?</li>
+        <li><b>빛</b> · 노란 PLA와 검정 PLA 조각을 센서 LED 사이에 대 보세요. 어느 쪽이 적외선을 더 잘 막나요? 처음 버전의 센서가 실패한 까닭과 연결해 보세요.</li>
+        <li><b>안전</b> · 버튼을 눌러 쏘는 방식과 사탕이 들어오면 저절로 쏘는 방식은 각각 어떤 장점과 위험이 있나요?</li>
+        <li><b>개선</b> · 다음 버전을 만든다면 무엇을 바꾸고 싶나요? 바꿀 것, 까닭, 확인할 방법을 적어 보세요.</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ================================================================ 개발 과정 -->
+  <section class="ref" id="history">
+    <div class="ref-head">
+      <div>
+        <h2><span class="n">11</span>개발 과정</h2>
+        <p class="sub">5일 동안 다섯 번 크게 고쳐 지금의 설계가 됐어요. 부품을 잘못 짐작한 일이 한 번, 실물 시험에서 막힌 일이 두 번, 개발 환경 문제가 한 번 있었어요. 버전마다 3D 모델과 build.py를 지우지 않고 남겨 두었어요.</p>
+      </div>
+    </div>
+    <ol class="timeline">
+      <li><b>v1 · 12/15</b><span class="tag f">실패</span>밀대를 솔레노이드 막대에 나사로 고정하는 방식으로 시작했어요. 실제 부품은 미는 쪽 끝이 짧은 돌기라 밀대를 꽂을 수 없었어요.</li>
+      <li><b>v2 · 12/15~16</b><span class="tag i">개선</span>밀대를 고정하지 않고 채널에서 미끄러지게, 35° 경사로 무게만으로 돌아오게 바꿨어요. 얇던 깔때기 결합부를 6mm로 보강하고 거치대 속을 비웠어요.</li>
+      <li><b>v3 · 12/18</b><span class="tag f">실패</span>힘이 3배 넘는 JF-0826B로 바꾸고 사탕 길을 1.5배로 키웠어요. 센서 LED를 떼어 마주 보게 꽂았더니 가려도 계속 감지됐어요(밝은 노란 PLA를 적외선이 통과한 것으로 추정).</li>
+      <li><b>v4 · 12/19 오전</b><span class="tag f">실패</span>센서 모듈을 그대로 옆벽에 꽂는 반사형으로 바꿨어요. 실물 시험에서 힘은 충분했지만 행정 10mm가 짧아 멀리 날아가지 않았어요.</li>
+      <li><b>v5 · 12/19 오후</b><span class="tag d">최종</span>솔레노이드를 채널 옆으로 옮기고 1:3 지렛대를 바닥에 눕혀 달았어요. 밀대가 36mm 움직이고, 사탕 몫이 마찰을 빼고 약 14%에서 약 28%로 늘었어요(계산 추정).</li>
+    </ol>
+    <div class="dl" style="margin-top:14px">
+      <a class="btn" href="history/">개발 과정 페이지 열기 (버전별 3D 비교)</a>
+      <ul><li>날짜별 실패·개선·결정 기록</li><li>이전 버전 겹쳐 보기</li><li>실패에서 배운 것 6가지</li><li>v1~v5 STL · build.py</li></ul>
+    </div>
+  </section>
+
+  <!-- ================================================================ 파일 -->
+  <section class="ref" id="download">
+    <div class="ref-head">
+      <div>
+        <h2><span class="n">12</span>파일 받기</h2>
+        <p class="sub">출력용 STL 4개, 치수를 바꿔 다시 만드는 파이썬 코드, ESP32 코드, 글로 된 설명서를 zip 하나로 묶었어요.</p>
+      </div>
+    </div>
+    <div class="dl">
+      <a class="btn" href="maizzu_launcher.zip" download>zip 받기 (STL + 코드)</a>
+      <a class="btn alt" href="wiring/">배선도 페이지</a>
+      <ul>
+        <li>stl/ · body, pusher, lever, stand</li>
+        <li>cad/build.py · 치수 바꿔 다시 만들기</li>
+        <li>firmware/maizzu_launcher · ESP32 코드</li>
+        <li>firmware/README.md · 부품표·배선·안전</li>
+        <li>history/CHANGELOG.md · 버전별 변경 기록</li>
+        <li>README.md · 출력·빌드·업로드 방법</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">ESP32 DevKitC · JF-0826B 솔레노이드 (12V 2A) · HW-517 MOSFET 모듈 · FC-51 적외선 센서 · RGB LED · 3S 리포 + 5A 퓨즈 · PLA 4부품 · 뱀부랩 H2S 기준 출력 · 거리와 에너지 값은 계산 추정이에요</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/STLLoader.js"></script>
+<script>
+(function () {
+  "use strict";
+  // ---------- 기하 값 (build.py와 같은 값, mm) ----------
+  var P = { tilt: 35, t: 10, off: 6, base: 5, push0: 45, push1: 81, slot1: 139, baseL: 154, sol0: 3.3, axis: 11, sens: 101, cw: 19.5, pushH: 22.5,
+    solY: -34, nub: 33, pivX: 38.25, pivY: -51, levZ: 7, levA: 17, levR: 51, levT: 2.25, rib: 3 };
+  // 지렛대: 돌기 d(mm) -> 각도, 각도 -> 밀대 기둥 위치
+  function levTh(d) { var lo = -0.5, hi = 0.9; for (var i = 0; i < 50; i++) { var m = (lo + hi) / 2; if (P.levA * Math.sin(m) + P.levT * (1 - Math.cos(m)) < d) lo = m; else hi = m; } return (lo + hi) / 2; }
+  function ribX(a) { return (P.levT + P.rib) / Math.cos(a) + P.levR * Math.tan(a); }
+  function pushOf(d) { return ribX(levTh(d)) - ribX(0); }
+  var PUSH_MAX = pushOf(10);
+  var th = P.tilt * Math.PI / 180, C = Math.cos(th), S = Math.sin(th);
+  var ox = P.off * C, oz = P.t / C + P.off * S;
+  function L2R(x, z) { return [ox + x * C - z * S, oz + x * S + z * C]; }
+  var candyRest = P.push1 + 20.5;
+
+  // ---------- 단계 내용 ----------
+  var STEPS = [
+    { short: "완성", title: "완성 모습", lead: "35° 경사 거치대 위에 본체가 얹혀 있어요. 깔때기로 들어온 사탕은 경사를 따라 밀대 앞에 멈추고, 옆벽의 적외선 센서가 사탕을 알아채요. 채널 옆에 비켜 앉은 솔레노이드가 바닥의 지렛대를 밀면, 지렛대 끝이 밀대를 밀어 사탕을 날려 보내요.",
+      list: ["아래 슬라이더로 부품을 펼쳐 보면 어떻게 겹쳐 있는지 볼 수 있어요.", "‘발사 보기’를 누르면 지렛대가 밀대를 미는 모습과 사탕이 날아가는 모습을 느리게 보여 줘요.", "‘1단계부터 시작’을 누르면 부품이 하나씩 제자리로 들어가요."],
+      cam: [230, 300, 470], target: [70, 62, 10] },
+    { short: "솔레노이드", title: "솔레노이드 놓기", lead: "본체를 거치대에 올리기 전에 책상 위에서 작업해요. 솔레노이드는 채널 옆 받침에 눕혀 놓아요.",
+      list: ["라벨 붙은 넓은 면(25mm)이 옆을 보게, 스프링과 가로 구멍이 있는 쪽은 뒤로, 짧은 돌기는 앞(지렛대 쪽)으로 놓아요.", "뒤 받침벽 홈으로 스프링이 지나가고, 앞의 낮은 턱이 솔레노이드가 앞으로 밀리지 않게 막아요.", "바닥 구멍으로 케이블타이 2개를 감아 묶어요. 매듭과 남은 끈은 바닥 아래 홈에 들어가게 해야 본체가 거치대 위에서 들뜨지 않아요."],
+      warn: "라벨에 12VDC가 적혀 있는지 먼저 확인하세요. 같은 모양의 24V 제품도 있어요.",
+      cam: [110, 200, 270], target: [20, 40, 30] },
+    { short: "밀대", title: "축 볼트 끼우고 밀대 넣기", lead: "지렛대 축이 될 볼트를 먼저 끼운 다음, 지렛대가 없을 때 밀대를 넣어요. 지렛대가 있으면 앞뒤 여유가 줄어서 넣기 어려워요.",
+      list: ["M3×25 볼트를 본체 바닥 아래 동그란 홈에서 위로 끼워 축 받침을 통과시키고, 와셔 1장을 올려 둬요.", "밀대를 아래 키가 바닥 쪽, 뒤 기둥이 솔레노이드 쪽으로 가게 들어요.", "깔때기 뒤쪽 빈 곳으로 똑바로 내려놓아 키를 바닥 홈에 넣어요. 앞뒤로 밀어 걸림 없이 미끄러지는지 확인해요."],
+      cam: [160, 230, 280], target: [40, 60, 10] },
+    { short: "지렛대", title: "지렛대 달기", lead: "지렛대는 솔레노이드 돌기와 밀대 뒤 기둥 사이에 눕혀 놓아요. 셋은 서로 붙이지 않고 닿아 있기만 하면 돼요.",
+      list: ["밀대를 손가락으로 앞으로 밀어 둔 채, 지렛대를 뒤 받이(반원 돌기)가 솔레노이드 돌기 쪽, 긴 끝이 채널 가운데로 가게 볼트에 끼워요.", "그 위에 와셔 1장, M3 나일론 너트를 올려요.", "너트는 지렛대가 위아래로 아주 조금 놀 만큼만 돌려요. 지렛대를 되돌리는 힘은 밀대 무게뿐이라, 조이면 혼자 돌아오지 않아요.", "밀대를 놓으면 뒤 기둥이 지렛대 앞면에, 지렛대 뒤 받이가 솔레노이드 돌기에 닿아요."],
+      warn: "지렛대는 축 근처에서 힘이 세요. 시험할 때 지렛대와 멈춤 기둥 사이에 손가락을 넣지 마세요.",
+      cam: [150, 240, 250], target: [45, 55, 35] },
+    { short: "센서", title: "적외선 센서 모듈 끼우기", lead: "모듈의 LED를 떼지 않고 그대로 써요. 옆벽 바깥 받침판에 눕혀 놓고, LED 두 개를 벽의 나란한 구멍에 꽂아요(반사형).",
+      list: ["모듈을 부품 면이 위, LED가 벽 쪽으로 가게 받침판 양옆 턱 사이에 놓아요.", "LED 두 개를 구멍에 밀어 넣어 테두리가 닿게 해요. 그러면 LED 끝이 채널 안쪽 벽면보다 살짝 들어가 사탕이 걸리지 않아요.", "간격이 조금 다르면 LED 다리를 살짝 구부리고, 낮으면 기판 밑에 폼테이프를 붙여요.", "케이블타이로 기판을 받침판에 묶어요. 가변저항을 누르지 않는 자리로 묶어요."],
+      cam: [190, 210, -250], target: [80, 75, -20] },
+    { short: "거치대", title: "거치대에 고정", lead: "본체를 35° 거치대에 올려 뒤 턱에 붙이고 M3 볼트·너트 3세트로 고정해요. 경사 덕분에 사탕은 늘 밀대 앞에 붙고, 밀대는 무게로 내려와 지렛대를 되돌려요.",
+      list: ["거치대 경사판 밑면의 육각 홈 3곳에 M3 너트를 먼저 끼워요.", "뒤쪽 2개는 냄비머리 M3×14, 앞쪽(깔때기 아래 사탕 자리)은 접시머리 M3×14를 넣어요.", "앞쪽은 깔때기 위로 드라이버를 넣어 조이고, 너트가 돌면 아래에서 롱노즈로 잡아요.", "지렛대를 손으로 밀었다 놓아 혼자 제자리로 돌아오는지 꼭 확인해요."],
+      cam: [270, 250, 430], target: [70, 50, 0] },
+    { short: "시험", title: "배선하고 시험 발사", lead: "아래 ‘배선’과 ‘코드 올리기’를 마친 뒤 시험해요. 처음에는 솔레노이드 선을 빼고 센서와 LED만 확인하고, 그다음 연결해서 쏴요.",
+      list: ["보안경을 쓰고, 발사 방향에 사람이 없게 해요.", "전원을 켜고 초록이 되면 사탕(포장째)을 하나 넣어요.", "파랑이 깜박이고 0.7초 뒤 발사돼요. ‘발사 보기’로 움직임을 미리 볼 수 있어요.", "거리를 재어 코드의 PULSE_MS를 40~80 사이에서 맞춰요."],
+      warn: "밀대를 뺀 빈 상태로는 쏘지 마세요. 손을 넣기 전에는 항상 전원 스위치부터 꺼요.",
+      cam: [330, 260, 520], target: [160, 40, 0] }
+  ];
+  var PARTS = [
+    { id: "stand", label: "35° 거치대", color: "#8f8f8a", step: 5, from: [0, -170, 0] },
+    { id: "body", label: "본체 (깔때기·채널)", color: "#4a4e55", step: 1, from: [0, 0, 70] },
+    { id: "sol", label: "솔레노이드 JF-0826B (참고 모형)", color: "#5d6168", step: 1, from: [0, -45, 60] },
+    { id: "bolt", label: "지렛대 축 M3×25 볼트", color: "#b8bcc2", step: 2, from: [0, 0, -45] },
+    { id: "pusher", label: "밀대", color: "#ffd400", step: 2, from: [0, 0, 120] },
+    { id: "lever", label: "지렛대 (와셔·나일론 너트)", color: "#2bb3a3", step: 3, from: [0, 0, 95] },
+    { id: "sens", label: "적외선 센서 모듈 FC-51 (참고 모형)", color: "#1f62c9", step: 4, from: [0, 50, 70] },
+    { id: "candy", label: "마이쭈 (포장째, 참고 모형)", color: "#ff7fa8", step: 6, from: [0, 0, 180] }
+  ];
+
+  var stageEl = document.getElementById("stage");
+  var statusEl = document.getElementById("stage-status");
+  var navEl = document.getElementById("steps-nav");
+  var cardEl = document.getElementById("step-card");
+  var prevBtn = document.getElementById("btn-prev");
+  var nextBtn = document.getElementById("btn-next");
+  var explodeRow = document.getElementById("explode-row");
+  var explodeEl = document.getElementById("explode");
+  var rotateBtn = document.getElementById("btn-rotate");
+  var replayBtn = document.getElementById("btn-replay");
+  var fireBtn = document.getElementById("btn-fire");
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var viewer = null, current = 0;
+
+  function esc(t) { var d = document.createElement("div"); d.textContent = t; return d.innerHTML; }
+
+  // ---------- 단계 패널 ----------
+  function buildNav() {
+    navEl.innerHTML = "";
+    navEl.style.gridTemplateColumns = "repeat(" + STEPS.length + ", minmax(0, 1fr))";
+    STEPS.forEach(function (s, i) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.innerHTML = String(i) + "<small>" + esc(s.short) + "</small>";
+      b.setAttribute("aria-label", i === 0 ? "완성 모습" : i + "단계 " + s.title);
+      b.addEventListener("click", function () { go(i); });
+      navEl.appendChild(b);
+    });
+  }
+  function renderCard(i) {
+    var s = STEPS[i];
+    var html = '<div class="step-no">발사기 · ' + (i === 0 ? "Overview" : "Step " + i + " / " + (STEPS.length - 1)) + "</div>";
+    html += "<h2>" + esc(s.title) + "</h2><p>" + esc(s.lead) + "</p><ol>";
+    s.list.forEach(function (li) { html += "<li>" + esc(li) + "</li>"; });
+    html += "</ol>";
+    if (s.warn) html += '<div class="callout"><strong>주의</strong> · ' + esc(s.warn) + "</div>";
+    if (i > 0) {
+      var chips = "";
+      PARTS.forEach(function (p) { if (p.step === i) chips += '<button type="button" data-id="' + p.id + '"><span class="dot" style="background:' + p.color + '"></span>' + esc(p.label) + "</button>"; });
+      if (chips) html += '<div class="parts-h">이번 단계 부품 · 누르면 3D에서 반짝여요</div><div class="parts">' + chips + "</div>";
+    }
+    cardEl.innerHTML = html;
+    cardEl.querySelectorAll(".parts button").forEach(function (b) {
+      b.addEventListener("mouseenter", function () { if (viewer) viewer.flash(b.dataset.id); });
+      b.addEventListener("focus", function () { if (viewer) viewer.flash(b.dataset.id); });
+      b.addEventListener("click", function () { if (viewer) viewer.flash(b.dataset.id, true); });
+    });
+  }
+  function go(i, fromHash) {
+    i = Math.max(0, Math.min(STEPS.length - 1, i));
+    current = i;
+    navEl.querySelectorAll("button").forEach(function (b, k) {
+      if (k === i) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
+      b.classList.toggle("done", k < i);
+    });
+    prevBtn.disabled = i === 0;
+    nextBtn.disabled = i === STEPS.length - 1;
+    nextBtn.textContent = i === 0 ? "1단계부터 시작 →" : (i === STEPS.length - 1 ? "마지막 단계" : "다음 단계 →");
+    explodeRow.hidden = i !== 0;
+    if (i !== 0) { explodeEl.value = 0; if (viewer) viewer.setExplode(0); }
+    renderCard(i);
+    if (viewer) viewer.setStep(i);
+    var h = "#step-" + i;
+    if (!fromHash && location.hash !== h && (location.hash === "" || /^#step-\d+$/.test(location.hash))) { try { history.replaceState(null, "", h); } catch (e) {} }
+  }
+  prevBtn.addEventListener("click", function () { go(current - 1); });
+  nextBtn.addEventListener("click", function () { go(current + 1); });
+  replayBtn.addEventListener("click", function () { if (viewer) viewer.setStep(current, true); });
+  rotateBtn.addEventListener("click", function () {
+    var on = rotateBtn.getAttribute("aria-pressed") !== "true";
+    rotateBtn.setAttribute("aria-pressed", String(on));
+    if (viewer) viewer.setAutoRotate(on);
+  });
+  explodeEl.addEventListener("input", function () { if (viewer) viewer.setExplode(explodeEl.value / 100); });
+  function fireNow(v) {
+    if (!viewer) return;
+    if (current !== 6) go(6);
+    viewer.fire(v || simState.v || 2.2);
+  }
+  fireBtn.addEventListener("click", function () { fireNow(); });
+  function parseHash() { var m = /^#step-(\d+)$/.exec(location.hash || ""); return m ? parseInt(m[1], 10) : null; }
+  window.addEventListener("hashchange", function () { var h = parseHash(); if (h !== null) go(h, true); });
+
+  document.querySelectorAll("[data-copy]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var t = document.getElementById(b.dataset.copy).textContent;
+      var done = function () { b.textContent = "복사됨"; setTimeout(function () { b.textContent = "복사"; }, 1500); };
+      if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, function () {});
+    });
+  });
+  document.getElementById("btn-print").addEventListener("click", function () {
+    document.body.classList.add("print-ws");
+    window.print();
+    setTimeout(function () { document.body.classList.remove("print-ws"); }, 500);
+  });
+
+  // ---------- 발사 실험 (에너지 나눔) ----------
+  var M_PL = 15;          // 플런저 질량 g (추정)
+  var LEV_EQ3 = 16.8;     // 1:3 지렛대의 관성을 돌기 쪽 질량으로 환산 g (I=4845 g·mm², A=17mm)
+  var simState = { v: 0 };
+  var sIn = { f: document.getElementById("s-f"), r: document.getElementById("s-r"), mu: document.getElementById("s-mu"), mc: document.getElementById("s-mc"), loss: document.getElementById("s-loss") };
+  var KEYS = [["플런저", "#5d6168"], ["지렛대", "#2bb3a3"], ["밀대", "#d9a81e"], ["사탕", "#ff4f8b"], ["마찰·충돌", "#c9ced4"]];
+  function rangeOf(vms) {
+    var v = vms * 1000, g = 9810, lp = L2R(P.baseL + 15, P.base + 6), x0 = lp[0], z0 = lp[1];
+    var vx = v * C, vz = v * S, t = (vz + Math.sqrt(vz * vz + 2 * g * z0)) / g;
+    return (x0 + vx * t) - L2R(P.baseL, 0)[0];
+  }
+  function sim() {
+    var F = +sIn.f.value, r = +sIn.r.value, mu = +sIn.mu.value, mc = +sIn.mc.value, loss = +sIn.loss.value / 100;
+    var lev = r > 1 ? LEV_EQ3 * Math.pow(r / 3, 3) : 0;
+    var parts = [M_PL, lev, mu * r * r, mc * r * r];
+    var tot = parts.reduce(function (a, b) { return a + b; }, 0);
+    var E = F * 0.010;                           // J
+    var shares = parts.map(function (p) { return p / tot * (1 - loss); });
+    shares.push(loss);
+    var Ec = E * shares[3];
+    var v = Math.sqrt(2 * Ec / (mc / 1000));
+    simState.v = v;
+    document.getElementById("o-f").textContent = F + " N";
+    document.getElementById("o-r").textContent = r === 1 ? "없음 (1:1)" : "1:" + r;
+    document.getElementById("o-mu").textContent = mu + " g";
+    document.getElementById("o-mc").textContent = mc + " g";
+    document.getElementById("o-loss").textContent = Math.round(loss * 100) + " %";
+    var d = rangeOf(v);
+    document.getElementById("r-dist").textContent = d >= 1000 ? (d / 1000).toFixed(2) + " m" : Math.max(0, Math.round(d / 10)) + " cm";
+    document.getElementById("r-v").textContent = v.toFixed(2) + " m/s";
+    document.getElementById("r-share").textContent = (parts[3] / tot * 100).toFixed(1) + " %";
+    var bar = document.getElementById("r-bar"), key = document.getElementById("r-key");
+    bar.innerHTML = shares.map(function (s, i) { return '<span style="width:' + (s * 100).toFixed(2) + '%;background:' + KEYS[i][1] + '"></span>'; }).join("");
+    bar.setAttribute("aria-label", "에너지가 나뉘는 비율: " + shares.map(function (s, i) { return KEYS[i][0] + " " + Math.round(s * 100) + "%"; }).join(", "));
+    key.innerHTML = shares.map(function (s, i) { return '<li><i style="background:' + KEYS[i][1] + '"></i>' + KEYS[i][0] + " " + Math.round(s * 100) + "%</li>"; }).join("");
+  }
+  Object.keys(sIn).forEach(function (k) { sIn[k].addEventListener("input", sim); });
+  document.querySelectorAll("[data-preset]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (b.dataset.preset === "old") { sIn.r.value = 1; sIn.mu.value = 10; } else { sIn.r.value = 3; sIn.mu.value = 7; }
+      sIn.f.value = 5; sIn.mc.value = 4; sIn.loss.value = 30; sim();
+    });
+  });
+  document.getElementById("sim-fire").addEventListener("click", function () {
+    document.getElementById("build").scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+    fireNow(simState.v);
+  });
+  sim();
+
+  // ---------- 3D ----------
+  function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  function b64(s) { var bin = atob(s), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
+
+  function makeViewer(data) {
+    var T = window.THREE;
+    var renderer;
+    try { renderer = new T.WebGLRenderer({ antialias: true, alpha: true }); }
+    catch (e) { statusEl.textContent = "이 브라우저에서는 3D 그래픽(WebGL)을 쓸 수 없어요. 단계 설명은 그대로 볼 수 있어요."; return null; }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.domElement.setAttribute("role", "img");
+    renderer.domElement.setAttribute("aria-label", "마이쭈 발사기 3D 조립 모형. 끌어서 돌려 볼 수 있어요.");
+    stageEl.insertBefore(renderer.domElement, stageEl.firstChild);
+    statusEl.hidden = true;
+
+    var scene = new T.Scene();
+    var camera = new T.PerspectiveCamera(32, 1, 5, 8000);
+    camera.position.set(230, 300, 470);
+    var controls = new T.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true; controls.dampingFactor = 0.08;
+    controls.minDistance = 80; controls.maxDistance = 2200;
+    controls.target.set(70, 62, 10);
+    controls.autoRotateSpeed = 1.2;
+    scene.add(new T.HemisphereLight(0xffffff, 0x8a96a3, 0.8));
+    var sun = new T.DirectionalLight(0xffffff, 0.8); sun.position.set(200, 420, 260); scene.add(sun);
+    var fill = new T.DirectionalLight(0xffffff, 0.3); fill.position.set(-260, 120, -200); scene.add(fill);
+    var grid = new T.GridHelper(2400, 48, 0x000000, 0x000000);
+    grid.material.transparent = true; grid.material.opacity = 0.08; grid.position.set(500, 0, 0); scene.add(grid);
+
+    var root = new T.Group(); root.rotation.x = -Math.PI / 2; scene.add(root);
+    var accent = new T.Color(cssVar("--accent") || "#D2622A");
+    var meshes = [], byId = {};
+    function mat(c, metal) { return new T.MeshStandardMaterial({ color: c, roughness: metal ? 0.35 : 0.6, metalness: metal ? 0.6 : 0.05, emissive: 0x000000 }); }
+    // 부품마다 감싸는 그룹(wrap): 조립 애니메이션용 이동. 안쪽 객체는 발사 동작으로 움직임
+    var bodyG = new T.Group(); bodyG.position.set(ox, 0, oz); bodyG.rotation.y = -th; root.add(bodyG);
+    function wrap(id, parent) {
+      var spec = PARTS.filter(function (p) { return p.id === id; })[0];
+      var g = new T.Group(); parent.add(g);
+      var rec = { id: id, spec: spec, grp: g, mats: [], from: new T.Vector3(spec.from[0], spec.from[1], spec.from[2]), flashT: 0 };
+      byId[id] = rec; return rec;
+    }
+    function addMesh(rec, parent, geo, m) {
+      var mesh = new T.Mesh(geo, m); mesh.userData.label = rec.spec.label; parent.add(mesh); meshes.push(mesh);
+      if (rec.mats.indexOf(m) < 0) rec.mats.push(m); return mesh;
+    }
+    var loader = new T.STLLoader();
+    function stl(name) { var g = loader.parse(b64(data[name])); g.computeVertexNormals(); return g; }
+
+    var R = {};
+    R.stand = wrap("stand", root); addMesh(R.stand, R.stand.grp, stl("stand"), mat(0x8f8f8a));
+    R.body = wrap("body", bodyG); addMesh(R.body, R.body.grp, stl("body"), mat(0x4a4e55));
+    R.sol = wrap("sol", bodyG);
+    var solM = mat(0x5d6168), plM = mat(0xb8bcc2, true);
+    var solBox = addMesh(R.sol, R.sol.grp, new T.BoxGeometry(26, 25, 22), solM); solBox.position.set(P.sol0 + 13, P.solY, P.base + 11);
+    var plGeo = new T.CylinderGeometry(3.7, 3.7, 57, 24); plGeo.rotateZ(Math.PI / 2);
+    var pl = addMesh(R.sol, R.sol.grp, plGeo, plM); var plX = P.nub - 28.5; pl.position.set(plX, P.solY, P.base + P.axis);
+    R.bolt = wrap("bolt", bodyG);
+    var boltM = mat(0xb8bcc2, true);
+    var shaft = new T.CylinderGeometry(1.5, 1.5, 25, 16); shaft.rotateX(Math.PI / 2);
+    var bs = addMesh(R.bolt, R.bolt.grp, shaft, boltM); bs.position.set(P.pivX, P.pivY, 12.5 - 1);
+    var head = new T.CylinderGeometry(2.75, 2.75, 3, 20); head.rotateX(Math.PI / 2);
+    var bh = addMesh(R.bolt, R.bolt.grp, head, boltM); bh.position.set(P.pivX, P.pivY, 0.5);
+    R.pusher = wrap("pusher", bodyG);
+    var pusherMesh = addMesh(R.pusher, R.pusher.grp, stl("pusher"), mat(0xffd400));
+    pusherMesh.rotation.x = Math.PI; pusherMesh.position.set(P.push0, 0, P.base + P.pushH);
+    R.lever = wrap("lever", bodyG);
+    var lev = new T.Group(); lev.position.set(P.pivX, P.pivY, P.base + P.levZ); R.lever.grp.add(lev);
+    addMesh(R.lever, lev, stl("lever"), mat(0x2bb3a3));
+    var nutM = mat(0xb8bcc2, true);
+    var wa = new T.CylinderGeometry(3.5, 3.5, 0.6, 20); wa.rotateX(Math.PI / 2);
+    var w1 = addMesh(R.lever, R.lever.grp, wa, nutM); w1.position.set(P.pivX, P.pivY, P.base + P.levZ + 8.3);
+    var nut = new T.CylinderGeometry(3.2, 3.2, 2.4, 6); nut.rotateX(Math.PI / 2);
+    var n1 = addMesh(R.lever, R.lever.grp, nut, nutM); n1.position.set(P.pivX, P.pivY, P.base + P.levZ + 9.8);
+    R.sens = wrap("sens", bodyG);
+    var sens = new T.Group(); R.sens.grp.add(sens);
+    (function () {
+      var lg = new T.CylinderGeometry(2.5, 2.5, 8.7, 20), rg = new T.CylinderGeometry(2.9, 2.9, 1, 20);
+      [[-3.75, 0xdde8ff], [3.75, 0x333333]].forEach(function (a) {
+        var l = addMesh(R.sens, sens, lg, mat(a[1])); l.position.set(a[0], P.cw + 0.8 + 4.35, 0);
+        var r = addMesh(R.sens, sens, rg, mat(a[1])); r.position.set(a[0], P.cw + 0.8 + 8.7 + 0.5, 0);
+      });
+      var bd = addMesh(R.sens, sens, new T.BoxGeometry(14.2, 31.3, 1.6), mat(0x1f62c9)); bd.position.set(0, 29.3 + 15.65, -4.2);
+      var hd = addMesh(R.sens, sens, new T.BoxGeometry(8, 2.5, 8), mat(0x222222)); hd.position.set(0, 58, 0.6);
+    })();
+    sens.position.set(P.sens, 0, P.base + 9);
+    R.candy = wrap("candy", root);
+    var candy = addMesh(R.candy, R.candy.grp, new T.BoxGeometry(40, 26, 12), mat(0xff7fa8));
+    var marker = new T.Mesh(new T.RingGeometry(10, 16, 32), new T.MeshBasicMaterial({ color: 0xff2d6a, side: 2 }));
+    marker.visible = false; root.add(marker);
+
+    function place(d) {
+      pusherMesh.position.x = P.push0 + pushOf(d);
+      pl.position.x = plX + d;
+      lev.rotation.z = -levTh(d);
+    }
+    function candyLocal(x) { var p = L2R(x, P.base + 6); candy.position.set(p[0], 0, p[1]); candy.rotation.set(0, -th, 0); }
+    place(0); candyLocal(candyRest);
+
+    // ---------- 상태 ----------
+    var stepIdx = 0, animStart = 0, explode = 0, anim = null;
+    var camFrom = null, camTo = null, tgtFrom = null, tgtTo = null, camT0 = 0;
+    controls.addEventListener("start", function () { camTo = null; });
+    function ease(t) { return t < 0 ? 0 : t > 1 ? 1 : 1 - Math.pow(1 - t, 3); }
+    function camGo(cam, tgt) {
+      camFrom = camera.position.clone(); tgtFrom = controls.target.clone();
+      tgtTo = new T.Vector3(tgt[0], tgt[1], tgt[2]);
+      var fit = 1.05 * (camera.aspect < 1 ? Math.min(1.9, 1.15 / Math.sqrt(camera.aspect)) : 1);
+      camTo = new T.Vector3(cam[0], cam[1], cam[2]).sub(tgtTo).multiplyScalar(fit).add(tgtTo);
+      camT0 = performance.now();
+      if (reduce) { camera.position.copy(camTo); controls.target.copy(tgtTo); camTo = null; }
+    }
+    function setStep(i) {
+      stepIdx = i; animStart = performance.now(); anim = null; marker.visible = false; place(0); candyLocal(candyRest);
+      camGo(STEPS[i].cam, STEPS[i].target);
+    }
+    function fire(v) {
+      anim = { t0: performance.now(), v: v * 1000, land: 0 };
+      marker.visible = false;
+      var reach = Math.max(300, rangeOf(v) + L2R(P.baseL, 0)[0] + 60);
+      var mid = reach * 0.5;
+      camGo([mid, 40 + reach * 0.8, reach * 1.45], [mid, 30, 0]);
+    }
+
+    // ---------- 툴팁 ----------
+    var tip = document.createElement("div"); tip.className = "tip3d"; tip.hidden = true; stageEl.appendChild(tip);
+    var ray = new T.Raycaster(), mouse = new T.Vector2();
+    function visible(o) { while (o) { if (!o.visible) return false; o = o.parent; } return true; }
+    function pick(ev) {
+      var r = renderer.domElement.getBoundingClientRect();
+      mouse.x = ((ev.clientX - r.left) / r.width) * 2 - 1; mouse.y = -((ev.clientY - r.top) / r.height) * 2 + 1;
+      ray.setFromCamera(mouse, camera);
+      var hit = ray.intersectObjects(meshes.filter(visible), false)[0];
+      if (hit) { tip.textContent = hit.object.userData.label; tip.hidden = false; tip.style.left = (ev.clientX - r.left) + "px"; tip.style.top = (ev.clientY - r.top) + "px"; }
+      else tip.hidden = true;
+    }
+    renderer.domElement.addEventListener("pointermove", function (ev) { if (ev.pointerType === "mouse" && ev.buttons === 0) pick(ev); });
+    renderer.domElement.addEventListener("pointerup", function (ev) { if (ev.pointerType !== "mouse") pick(ev); });
+    renderer.domElement.addEventListener("pointerleave", function () { tip.hidden = true; });
+
+    function resize() {
+      var w = stageEl.clientWidth, h = stageEl.clientHeight;
+      if (!w || !h) return;
+      renderer.setSize(w, h, false); camera.aspect = w / h;
+      camera.fov = w < 520 ? 42 : 32; camera.updateProjectionMatrix();
+    }
+    window.addEventListener("resize", resize);
+    if (window.ResizeObserver) new ResizeObserver(resize).observe(stageEl);
+    resize();
+    function themeSync() { accent.set(cssVar("--accent") || "#D2622A"); }
+    if (window.matchMedia) { var mq = window.matchMedia("(prefers-color-scheme: dark)"); if (mq.addEventListener) mq.addEventListener("change", themeSync); }
+    new MutationObserver(themeSync).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+    var recs = Object.keys(R).map(function (k) { return R[k]; });
+    function runFire(now) {
+      var slow = reduce ? 1 : 0.2;
+      var t = (now - anim.t0) / 1000 * slow, tp = 0.05;
+      if (t < tp) { var s = 10 * Math.sin(t / tp * Math.PI / 2); place(s); candyLocal(candyRest + pushOf(s)); return; }
+      place(Math.max(0, 10 - (t - tp) * 250));
+      var xr = candyRest + PUSH_MAX + (t - tp) * anim.v;
+      if (xr < P.baseL + 15) { candyLocal(xr); return; }
+      var lp = L2R(P.baseL + 15, P.base + 6), vx = anim.v * C, vz = anim.v * S;
+      var tf = t - tp - (P.baseL + 15 - candyRest - PUSH_MAX) / anim.v;
+      var x = lp[0] + vx * tf, z = lp[1] + vz * tf - 0.5 * 9810 * tf * tf;
+      if (z <= 6) {
+        if (!anim.land) { anim.land = now; anim.lx = x; }
+        candy.position.set(anim.lx, 0, 6); marker.position.set(anim.lx, 0, 0.5); marker.visible = true;
+        if (now - anim.land > 1800) { anim = null; candyLocal(candyRest); marker.visible = false; }
+      } else { candy.position.set(x, 0, z); candy.rotation.y -= 0.08; }
+    }
+    function frame(now) {
+      requestAnimationFrame(frame);
+      var t = (now - animStart) / 1000;
+      var cur = recs.filter(function (p) { return p.spec.step === stepIdx; });
+      recs.forEach(function (p) {
+        var vis, k = 0, glow = 0;
+        if (stepIdx === 0) { vis = p.id !== "candy" || explode < 0.01; k = explode; }
+        else if (p.spec.step < stepIdx) vis = true;
+        else if (p.spec.step === stepIdx) {
+          vis = true;
+          var n = cur.indexOf(p), delay = Math.min(n * 0.15, 1);
+          k = reduce ? 0 : 1 - ease((t - delay) / 1.1);
+          glow = 0.2 + 0.1 * Math.sin(now / 260);
+        } else vis = false;
+        if (anim && p.id === "candy") vis = true;
+        p.grp.visible = vis;
+        p.grp.position.copy(p.from).multiplyScalar(k);
+        if (p.flashT > now) glow = 0.55 + 0.25 * Math.sin(now / 90);
+        p.mats.forEach(function (m) { m.emissive.copy(accent).multiplyScalar(glow); });
+      });
+      if (anim) runFire(now);
+      if (camTo) {
+        var ct = ease((now - camT0) / 1300);
+        camera.position.lerpVectors(camFrom, camTo, ct); controls.target.lerpVectors(tgtFrom, tgtTo, ct);
+        if (ct >= 1) camTo = null;
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(frame);
+    return {
+      setStep: setStep, fire: fire,
+      flash: function (id, strong) { if (byId[id]) byId[id].flashT = performance.now() + (strong ? 1600 : 900); },
+      setExplode: function (v) { explode = v; },
+      setAutoRotate: function (on) { controls.autoRotate = on && !reduce; }
+    };
+  }
+
+  // ---------- 시작 ----------
+  var h0 = parseHash();
+  buildNav();
+  go(h0 !== null ? h0 : 0, true);
+  fetch("model.json").then(function (r) { if (!r.ok) throw new Error("http"); return r.json(); })
+    .then(function (d) {
+      if (!window.THREE || !window.THREE.OrbitControls || !window.THREE.STLLoader) { statusEl.textContent = "3D 라이브러리를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. 단계 설명은 그대로 볼 수 있어요."; return; }
+      viewer = makeViewer(d);
+      if (viewer) go(current, true);
+    })
+    .catch(function () { statusEl.textContent = "3D 모델을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. 아래 단계 설명은 그대로 볼 수 있어요."; });
+})();
+</script>
+<script src="../../toolbox-nav.js"></script>
+</body>
+</html>
