@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>월넛 원목 도마 만들기</title>
+<meta name="description" content="월넛 원판을 사포로 다듬고 미네랄 오일로 마감하는 원목 도마 만들기 안내. 음성 안내 모션그래픽, 준비물 표, 11단계 순서, 관리법, A4 안내지, 개발 과정">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* 다른 메이커 설명서와 같은 틀. 색은 월넛 원목(진한 갈색)과 오일 광택(호박색)에서 가져옴 */
+:root {
+  --bg: #F3ECDD; --surface: #FFFDF8; --ink: #2E1E13; --muted: #6B5646; --line: #DCCDB4;
+  --accent: #5A3A26; --accent-soft: #EFE3CF; --hi: #E8A84C; --hi-ink: #2E1E13;
+  --ok: #1E8A4C; --warn: #B4471B; --warn-soft: #FBE6DC;
+  --font-display: "Black Han Sans", "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --r: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #17110C; --surface: #211812; --ink: #F1E6D6; --muted: #B9A690; --line: #3A2C20;
+    --accent: #E3B98A; --accent-soft: #33251A; --warn: #F08A5C; --warn-soft: #3A2116; --ok: #5CC28A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #17110C; --surface: #211812; --ink: #F1E6D6; --muted: #B9A690; --line: #3A2C20;
+  --accent: #E3B98A; --accent-soft: #33251A; --warn: #F08A5C; --warn-soft: #3A2116; --ok: #5CC28A;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body { font-family: var(--font-body); font-size: 16px; line-height: 1.7; }
+.wrap { max-width: 1000px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3, h4 { text-wrap: balance; line-height: 1.3; }
+a { color: var(--accent); }
+code, .mono { font-family: var(--font-mono); font-size: 0.9em; }
+code { background: var(--accent-soft); padding: 0.05em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+pre { background: #17202B; color: #E6EBF0; padding: 14px 16px; border-radius: 8px; overflow-x: auto; font-size: 14px; line-height: 1.55; }
+pre code { background: none; padding: 0; color: inherit; overflow-wrap: normal; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+img { max-width: 100%; height: auto; }
+button { font: inherit; }
+
+/* 머리말 */
+header.top { padding-block: 64px 20px; }
+.kicker { font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(32px, 6vw, 52px); line-height: 1.1; margin: 6px 0 0; }
+h1 em { font-style: normal; background: var(--hi); color: var(--hi-ink); padding: 0 0.15em; border-radius: 4px; }
+.lead { max-width: 62ch; color: var(--muted); margin: 12px 0 0; }
+.specs { display: flex; flex-wrap: wrap; gap: 10px 26px; margin-top: 18px; font-size: 14px; color: var(--muted); }
+.specs b { display: block; color: var(--ink); font-size: 16px; }
+.toc { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 20px; }
+.toc a { text-decoration: none; color: var(--ink); border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 12px; font-size: 14px; }
+.toc a:hover { border-color: var(--accent); }
+.toc a b { font-family: var(--font-mono); color: var(--accent); font-weight: 500; margin-right: 4px; }
+.theme-btn { position: absolute; top: 14px; right: 16px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 5px 14px; font-size: 14px; cursor: pointer; }
+
+/* 안전·알림 상자 */
+.safety-box { border: 1px solid var(--warn); border-left-width: 6px; background: var(--warn-soft); border-radius: var(--r); padding: 12px 16px; margin: 18px 0 0; }
+.safety-box strong { color: var(--warn); }
+.note { border-left: 4px solid var(--accent); background: var(--accent-soft); border-radius: 0 var(--r) var(--r) 0; padding: 10px 14px; }
+
+/* 섹션 공통 */
+section { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 22px clamp(16px, 4vw, 30px); margin-bottom: 18px; }
+section > h2 { font-size: 24px; margin: 0 0 12px; display: flex; align-items: center; gap: 10px; }
+section h3 { font-size: 19px; margin: 26px 0 8px; padding-top: 6px; border-top: 1px dashed var(--line); }
+section h4 { font-size: 16.5px; margin: 18px 0 4px; }
+.n { display: inline-grid; place-items: center; min-width: 32px; height: 32px; border-radius: 8px; background: var(--accent); color: var(--surface); font-family: var(--font-mono); font-size: 16px; font-weight: 500; }
+blockquote { margin: 12px 0; border-left: 4px solid var(--hi); background: var(--bg); padding: 8px 14px; border-radius: 0 8px 8px 0; }
+blockquote p { margin: 4px 0; }
+.tbl { overflow-x: auto; margin: 10px 0; -webkit-overflow-scrolling: touch; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; min-width: 460px; }
+th, td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: var(--accent-soft); font-weight: 700; white-space: nowrap; }
+figure { margin: 14px 0; }
+figure img { display: block; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+figcaption { font-size: 14px; color: var(--muted); margin-top: 4px; }
+
+/* 화면 미리보기 */
+.gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.gallery figure { margin: 0; }
+.gallery .wide { grid-column: 1 / -1; }
+
+/* 기기 카드 */
+.devices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 10px 0; }
+.devices div { border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; background: var(--bg); }
+.devices b { display: block; font-size: 17px; }
+.devices .tag { font-family: var(--font-mono); font-size: 13px; color: var(--muted); }
+
+.steps { counter-reset: s; list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 8px; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: var(--r); padding: 8px 12px; background: var(--bg); }
+.steps li::before { content: counter(s); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--hi); color: var(--hi-ink); font-weight: 700; }
+.steps .time { font-size: 14px; color: var(--muted); }
+
+.btn { display: inline-block; background: var(--accent); color: var(--surface); text-decoration: none; padding: 10px 18px; border-radius: 8px; font-weight: 700; }
+.btn:hover { filter: brightness(1.1); }
+footer { color: var(--muted); font-size: 14px; padding: 10px 0 40px; }
+
+@media (max-width: 720px) {
+  .devices, .gallery { grid-template-columns: minmax(0, 1fr); }
+  .steps li { grid-template-columns: 34px 1fr; }
+  .steps .time { grid-column: 2; }
+  body { font-size: 16px; }
+}
+@media print {
+  .toc, .theme-btn, .toolbox-back-link, .btn { display: none !important; }
+  body { background: #fff; color: #000; }
+  section { break-inside: auto; border-color: #999; }
+  figure, table, pre { break-inside: avoid; }
+  header.top { padding-top: 10px; }
+}
+
+/* 이 페이지 전용 */
+.player { position: relative; aspect-ratio: 16 / 12.6; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: #d8b47e; }
+.player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.cap { font-size: 14px; color: var(--muted); margin-top: 8px; }
+.g { display: inline-block; background: var(--hi); color: var(--hi-ink); border-radius: 999px; padding: 0 10px; font-size: 14px; font-weight: 500; margin-left: 6px; vertical-align: 2px; }
+@media (max-width: 720px) { .player { aspect-ratio: 9 / 16; } }
+#prep .tbl table { min-width: 720px; }
+td, th { word-break: keep-all; }
+</style>
+</head>
+<body>
+<div class="wrap" style="position:relative">
+  <button class="theme-btn" id="themeBtn" type="button" aria-label="밝게/어둡게 화면 바꾸기">🌓 화면 바꾸기</button>
+
+  <header class="top">
+    <div class="kicker">MAKER · 목공 · 오일 마감 · 교사 연수</div>
+    <h1>월넛 원목 <em>도마</em> 만들기</h1>
+    <p class="lead">월넛 원판을 사포로 다듬고, 물로 결을 세운 뒤 다시 다듬고, 식품용 미네랄 오일로 마감해 나만의 도마를 만듭니다. 메이커 전문적 학습 공동체 마지막 시간에 선생님들과 함께한 활동을, 음성 안내가 나오는 모션그래픽과 A4 안내지로 정리했습니다.</p>
+    <div class="specs">
+      <div>목재<b>월넛 네모 대형 200×450×27mm</b></div>
+      <div>공구<b>사포 4종 · 붓 · 수건</b></div>
+      <div>마감<b>식품용 미네랄 오일</b></div>
+      <div>작업 시간<b>약 2시간 + 건조 12시간</b></div>
+    </div>
+    <div class="safety-box" role="note">
+      <strong>⚠️ 안전 주의</strong> 사포질하면 고운 나무 가루가 날립니다. 환기가 잘 되는 곳에서 마스크를 쓰고, 끝나면 손을 씻으세요. 월넛 가루는 피부·호흡기를 자극할 수 있으니 나무 알레르기가 있는 분은 특히 조심합니다. 오일이 묻은 천·키친타월은 모아서 버립니다.
+    </div>
+    <nav class="toc" aria-label="목차">
+      <a href="#about"><b>0</b>소개·영상</a>
+      <a href="#prep"><b>1</b>준비물</a>
+      <a href="#steps"><b>2</b>만드는 순서</a>
+      <a href="#care"><b>3</b>관리법</a>
+      <a href="#trouble"><b>4</b>문제 해결</a>
+      <a href="#class"><b>5</b>연수·수업 운영</a>
+      <a href="#history"><b>6</b>개발 과정</a>
+      <a href="#download"><b>7</b>파일 받기</a>
+      <a href="#license"><b>8</b>참고 자료</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="about">
+      <h2><span class="n">0</span>무엇을 만드나</h2>
+      <div class="player">
+        <iframe src="motion.html" title="월넛 원목 도마 만들기 모션그래픽" loading="lazy" allow="fullscreen; autoplay"></iframe>
+      </div>
+      <p class="cap">▶ 시작하기를 누르면 음성 안내와 함께 재생됩니다(약 5분). 화면에 마우스를 올리면 재생바가 나와 원하는 단계로 넘어갈 수 있어요. 음성은 보는 컴퓨터에 설치된 한국어 음성을 쓰므로, Windows의 Microsoft Edge에서 "Microsoft SunHi Online (Natural)"을 고르면 가장 자연스럽습니다. <a href="motion.html" target="_blank" rel="noopener">새 창에서 크게 보기</a></p>
+
+      <h3>왜 월넛일까</h3>
+      <div class="devices">
+        <div><span class="tag">칼질</span><b>적당히 단단해요</b>단단하지만 너무 딱딱하지 않아 칼자국이 덜 남고 칼날에 무리가 덜 갑니다.</div>
+        <div><span class="tag">색</span><b>얼룩이 덜 보여요</b>진한 초콜릿빛이라 음식 얼룩이 잘 드러나지 않고, 시간이 지나면 은은한 금빛 갈색으로 변해 갑니다.</div>
+        <div><span class="tag">수명</span><b>뒤틀림이 적어요</b>치수 변화가 적은 편이라 오래 씁니다. 오일로 마감해 두면 물도 잘 스며들지 않습니다.</div>
+      </div>
+
+      <h3>한눈에 보는 과정</h3>
+      <ol class="steps">
+        <li><a href="#s1">사포로 모서리·표면 다듬기 (60~120 → 180~220방)</a><span class="time">약 30분</span></li>
+        <li><a href="#s3">물 묻혀 결 세우고 말리기</a><span class="time">20~30분 이상</span></li>
+        <li><a href="#s5">보풀 사포질 (220·320방, 선택 400~600방)</a><span class="time">약 15분</span></li>
+        <li><a href="#s7">오일 바르고 흡수시킨 뒤 닦기</a><span class="time">15~20분</span></li>
+        <li><a href="#s10">그늘에서 건조 (필요하면 오일 한 번 더)</a><span class="time">12시간</span></li>
+      </ol>
+      <p>오일을 바르고 말리는 데 시간이 걸리니 <b>하루에 다 끝내지 않아도 됩니다.</b> 연수에서는 사포질과 첫 오일까지 하고, 나머지는 시간 날 때 무한상상실에 와서 이어 만들도록 안내했습니다.</p>
+    </section>
+
+    <section class="doc" id="prep">
+      <h2><span class="n">1</span>준비물</h2>
+      <h3>개인 상자 (1인분)</h3>
+      <p>한 사람씩 상자에 담아 나눠 줍니다. 모션그래픽의 "준비물 확인" 장면을 함께 보며 하나씩 체크하면 빠진 물건을 바로 찾을 수 있어요.</p>
+<div class="tbl"><table>
+<thead><tr><th>품목</th><th>규격</th><th>수량</th><th>구입 검색어</th><th>대략 가격</th><th>대체 가능</th></tr></thead>
+<tbody>
+<tr><td>월넛 원판</td><td>네모 대형 200×450×27mm</td><td>1장</td><td>월넛 도마 원판, 월넛 집성목 도마</td><td>약 49,000원</td><td>중형(150×450) 35,000원 · 소형(135×450) 29,000원 · 체리·메이플 원판</td></tr>
+<tr><td>사포</td><td>60~120방 · 180~220방 · 320방 · 400~600방</td><td>각 1장 이상</td><td>목공 사포 세트, 방수 사포 320방</td><td>장당 500~1,000원</td><td>스펀지 사포, 사포를 감은 나무 블록</td></tr>
+<tr><td>미네랄 오일</td><td>식품용(도마용)</td><td>소분 1병</td><td>식품용 미네랄 오일, 도마 오일</td><td>250mL 약 10,000~15,000원</td><td>도마 전용 오일, 우드버터(비즈왁스 혼합)</td></tr>
+<tr><td>나무젓가락</td><td>일회용</td><td>2~4개</td><td>나무젓가락</td><td>소량</td><td>각재 조각, 병뚜껑</td></tr>
+<tr><td>붓</td><td>평붓 1~2인치</td><td>1개</td><td>페인트 평붓, 먼지털이 붓</td><td>약 1,000~2,000원</td><td>부드러운 솔, 마른 천</td></tr>
+<tr><td>마스크 · 위생장갑</td><td>KF 마스크, 일회용 장갑</td><td>1세트</td><td>KF94 마스크, 위생장갑</td><td>약 1,000원</td><td>니트릴 장갑</td></tr>
+<tr><td>앞치마 · 팔토시</td><td>-</td><td>1세트</td><td>작업용 앞치마, 팔토시</td><td>학교 비품</td><td>-</td></tr>
+</tbody></table></div>
+      <h3>공용 (함께 쓰는 것)</h3>
+      <ul>
+        <li><b>물 묻힐 수건</b> — 물에 적셔 꼭 짜서 씁니다.</li>
+        <li><b>키친타월</b> — 남은 오일을 닦아 낼 때 씁니다.</li>
+        <li><b>비닐 커버</b> — 테이블에 씌워 오일이 묻지 않게 합니다. 바닥에 종이를 따로 깔 필요가 없어요.</li>
+      </ul>
+      <p class="note">가격은 2026년 12월 기준 대략적인 값입니다. 월넛 원판 가격은 판매처 안내 가격표를 따랐습니다.</p>
+    </section>
+
+    <section class="doc" id="steps">
+      <h2><span class="n">2</span>만드는 순서</h2>
+      <div class="safety-box" role="note"><strong>작업 전에 꼭!</strong> 사포는 <b>거친 것 → 고운 것</b> 순서로, 언제나 <b>나뭇결 방향</b>으로 문지릅니다. 단계가 바뀔 때마다 붓으로 가루를 털되, <b>붓의 솔을 잡고 있는 쇠 부분</b>이 도마에 닿으면 긁힌 자국이 남으니 솔 끝으로만 살살 텁니다.</div>
+
+      <h3 id="s1">① 모서리 다듬기 <span class="g">60~120방</span></h3>
+      <p>날카로운 모서리와 각을 둥글게 다듬습니다. 손을 베지 않고 쓰기 편해집니다.</p>
+      <h3 id="s2">② 1차 샌딩 <span class="g">180~220방</span></h3>
+      <p>결 방향을 따라 표면 전체를 매끈하게 정리하고, 붓으로 나무 가루를 털어 냅니다.</p>
+      <h3 id="s3">③ 물 묻히기 <span class="g">촉촉할 정도만</span></h3>
+      <p>공용 수건을 물에 적셔 <b>꼭 짠 뒤</b>, 표면이 촉촉해질 정도로만 닦아 줍니다. 물을 흥건하게 부으면 나무가 휘거나 갈라질 수 있어요. 한쪽으로 휘지 않도록 <b>앞면과 뒷면 모두 비슷하게</b> 물을 묻힙니다.</p>
+      <h3 id="s4">④ 완전 건조 <span class="g">그늘 20~30분 이상</span></h3>
+      <p>통풍이 잘되는 그늘에서 20~30분 이상, 표면이 보송보송하게 다 마를 때까지 기다립니다. 만져 보면 나뭇결이 일어나 까슬까슬해진 것이 느껴집니다. 미리 결을 세워 두면 나중에 도마를 씻어도 표면이 덜 거칠어져요.</p>
+      <blockquote><p><b>젖은 채로 사포질 금지!</b> 젖어 있을 때 문지르면 보풀이 깔끔하게 잘리지 않고 결 사이로 다시 눌려 버립니다.</p></blockquote>
+      <h3 id="s5">⑤ 보풀 사포질 <span class="g">220 · 320방</span></h3>
+      <p>마른 상태에서 처음과 같은 220방이나 한 단계 고운 320방 사포로, 힘주지 말고 결 방향대로 살살 문질러 일어난 보풀만 깎아 냅니다. <b>(선택)</b> 시간 여유가 있으면 400~600방으로 한 번 더 문지르면 더 매끈해지고 나뭇결이 선명해집니다.</p>
+      <h3 id="s6">⑥ 받침대 놓기 <span class="g">비닐 덮은 테이블</span></h3>
+      <p>비닐 커버를 씌운 테이블 위에 나무젓가락 받침대를 놓고 도마를 올립니다. 아랫면에도 오일이 고루 묻고 마르기 좋습니다.</p>
+      <h3 id="s7">⑦ 오일 뿌리기 <span class="g">듬뿍</span></h3>
+      <p>나무 가루를 붓으로 깨끗이 털어 낸 뒤, 표면에 미네랄 오일을 듬뿍 뿌립니다.</p>
+      <h3 id="s8">⑧ 오일 스며들게 <span class="g">문지르고 15~20분</span></h3>
+      <p>오일이 나무의 숨구멍 속으로 스며들도록 야무지게 골고루 문지른 뒤, 그대로 15~20분쯤 두어 충분히 흡수되게 기다립니다. 마른 듯한 곳이 보이면 조금 더 바릅니다.</p>
+      <h3 id="s9">⑨ 남은 오일 닦기 <span class="g">키친타월</span></h3>
+      <p>미네랄 오일은 마르지 않는 비건성유라서 표면에 남으면 끈적입니다. 겉에 남은 오일과 나무 가루를 키친타월로 깨끗이 닦아 냅니다.</p>
+      <h3 id="s10">⑩ 12시간 건조 <span class="g">햇볕 없는 그늘</span></h3>
+      <p>햇볕이 들지 않는 선선하고 그늘진 곳에서 12시간 말립니다.</p>
+      <h3 id="s11">⑪ 한 번 더! <span class="g">선택</span></h3>
+      <p>더 완벽한 도마를 원하면 ⑦~⑩ 과정을 한 번 더 반복합니다.</p>
+    </section>
+
+    <section class="doc" id="care">
+      <h2><span class="n">3</span>완성한 도마 관리법</h2>
+      <ul>
+        <li>쓰고 나면 <b>바로 물로 씻어</b> 세워서 말립니다.</li>
+        <li><b>식기세척기</b>에 넣거나 물에 오래 담가 두지 않습니다.</li>
+        <li><b>뜨거운 햇볕</b> 아래에서 말리면 갈라질 수 있습니다.</li>
+        <li>표면이 하얗게 말라 보이면 <b>미네랄 오일을 다시</b> 발라 줍니다.</li>
+      </ul>
+    </section>
+
+    <section class="doc" id="trouble">
+      <h2><span class="n">4</span>자주 생기는 문제</h2>
+<div class="tbl"><table>
+<thead><tr><th>증상</th><th>원인</th><th>해결</th></tr></thead>
+<tbody>
+<tr><td>도마가 한쪽으로 휨</td><td>한쪽 면에만 물을 묻히거나 말림, 물을 너무 많이 씀</td><td>앞뒷면 모두 비슷하게 물을 묻히고, 받침대 위에서 양면이 공기에 닿게 말립니다.</td></tr>
+<tr><td>보풀 사포질 뒤에도 까슬까슬함</td><td>덜 마른 상태에서 사포질해 보풀이 눌림</td><td>완전히 마를 때까지 기다린 뒤 220~320방으로 다시 가볍게 문지릅니다.</td></tr>
+<tr><td>표면에 가는 긁힌 자국</td><td>붓의 쇠 부분이 닿았거나, 거친 사포 자국이 남음</td><td>그 부분만 180~220방부터 다시 단계별로 다듬습니다. 붓은 솔 끝으로만 씁니다.</td></tr>
+<tr><td>며칠이 지나도 끈적임</td><td>미네랄 오일은 마르지 않는데 겉 오일을 덜 닦음</td><td>키친타월로 다시 닦아 내고 그늘에서 더 말립니다.</td></tr>
+<tr><td>오일이 얼룩덜룩하게 스며듦</td><td>가루가 남았거나 오일을 고르게 펴지 않음</td><td>붓으로 가루를 털고 오일을 듬뿍 다시 펴 바른 뒤 닦아 냅니다.</td></tr>
+</tbody></table></div>
+    </section>
+
+    <section class="doc" id="class">
+      <h2><span class="n">5</span>연수·수업 운영</h2>
+      <h3>교사 연수 (메이커 전문적 학습 공동체) 진행 예시 · 약 110분</h3>
+<div class="tbl"><table>
+<thead><tr><th>시간</th><th>활동</th><th>자료</th></tr></thead>
+<tbody>
+<tr><td>10분</td><td>모션그래픽 시청: 월넛의 좋은 점, 준비물 상자 함께 확인</td><td>모션그래픽 1~3장면, 개인 상자</td></tr>
+<tr><td>30분</td><td>① 모서리 다듬기 ~ ③ 물 묻히기</td><td>모션그래픽 4장면, A4 안내지</td></tr>
+<tr><td>25분</td><td>④ 완전 건조 — 말리는 동안 쉬는 시간, 관리법 미리 보기</td><td>모션그래픽 5장면</td></tr>
+<tr><td>15분</td><td>⑤ 보풀 사포질 (선택 400~600방)</td><td>사포 220·320방</td></tr>
+<tr><td>25분</td><td>⑥ 받침대 ~ ⑨ 첫 오일 바르고 닦기 — 흡수를 기다리는 15~20분 동안 자리 정리</td><td>미네랄 오일, 키친타월</td></tr>
+<tr><td>5분</td><td>나머지 과정은 시간 날 때 무한상상실에서 이어 하기, 마무리 인사</td><td>모션그래픽 6~7장면</td></tr>
+</tbody></table></div>
+      <h3>학생 수업으로 가져갈 때</h3>
+      <p>중학교 기술·가정의 목재 가공(재료의 성질, 표면 처리와 마감) 활동과 연결할 수 있습니다. 성취기준 코드는 학교에서 쓰는 교육과정 문서로 확인해 넣어 주세요. 학생과 할 때는 사포질 시간을 넉넉히 잡고, 마스크 착용과 환기를 꼭 지도합니다.</p>
+      <h4>탐구 질문</h4>
+      <ul>
+        <li>물을 묻혔다 말리면 왜 나뭇결이 일어날까? 미리 결을 세워 두면 무엇이 좋을까?</li>
+        <li>사포 번호(방)가 커질수록 표면은 어떻게 달라질까? 손끝과 눈으로 비교해 보자.</li>
+        <li>미네랄 오일처럼 마르지 않는 기름과, 들기름처럼 마르는 기름은 마감에서 어떻게 다를까?</li>
+        <li>도마가 휘지 않게 하려면 왜 앞면과 뒷면을 똑같이 다뤄야 할까?</li>
+      </ul>
+    </section>
+
+    <section class="doc" id="history">
+      <h2><span class="n">6</span>개발 과정</h2>
+      <p>판매처가 안내한 가공 방법에서 출발해, 연수를 준비하며 실제 운영에 맞게 순서와 준비물을 고쳐 나갔습니다. 첫 판 모션그래픽은 <a href="versions/v1-first-draft/motion.html">versions/v1-first-draft</a>에 그대로 남겨 두었습니다.</p>
+<div class="tbl"><table>
+<thead><tr><th>판</th><th>무엇을 바꿨나</th><th>왜</th></tr></thead>
+<tbody>
+<tr><td>v1 첫 판</td><td>판매처 가공법 11단계를 그대로 옮김: 60~120 → 120~220방, 수건에 물을 흠뻑 적셔 물칠, 400~800방, 종이 위 나무젓가락 받침, 오일 전용 천</td><td>판매처 안내를 기준으로 시작</td></tr>
+<tr><td>v2 준비물</td><td>수건·오일 닦기 천을 공용으로, 오일 전용 천 → 키친타월, 바닥 종이 대신 테이블 비닐 커버, 앞치마·팔토시·붓을 개인 상자에 추가</td><td>실제 연수실 준비 상황에 맞춤</td></tr>
+<tr><td>v2 가루 털기</td><td>마른 천 → 붓, "붓의 쇠 부분이 닿지 않게" 주의 추가</td><td>쇠 부분이 닿으면 도마에 긁힌 자국이 남음</td></tr>
+<tr><td>v2 사포·물</td><td>1차 샌딩 180~220방, 물은 꼭 짠 수건으로 촉촉하게만 앞뒷면 모두, 20~30분 완전 건조, 보풀 사포질 220·320방</td><td>물을 흥건하게 쓰면 휘거나 갈라지고, 젖은 채 사포질하면 보풀이 다시 눌림</td></tr>
+<tr><td>v2 선택 단계</td><td>보풀 사포질 뒤 400~600방 마무리를 "선택"으로 추가</td><td>더 매끈하고 결이 선명해지지만, 도마 안내 대부분은 220방에서 마쳐 필수는 아님</td></tr>
+<tr><td>v2 오일</td><td>문지른 뒤 15~20분 흡수 대기 추가</td><td>바로 닦으면 스며들 시간이 부족함 (자료마다 1분~몇 시간으로 달라 수업 시간에 맞춤)</td></tr>
+</tbody></table></div>
+      <h3>실패했던 것과 해결</h3>
+<div class="tbl"><table>
+<thead><tr><th>문제</th><th>원인</th><th>시도</th><th>결과</th></tr></thead>
+<tbody>
+<tr><td>자연스러운 음성을 파일로 넣지 못함</td><td>제작 환경에서 외부 음성 합성 서비스 접속이 막힘</td><td>오프라인 음성 모델을 찾아봤지만 한국어 음질이 낮음</td><td>보는 컴퓨터의 한국어 음성(브라우저 음성 합성)으로 읽도록 바꿈. Edge의 Natural 음성이 가장 자연스러움</td></tr>
+<tr><td>휴대폰에서 자막이 안 보임</td><td>자막 상자가 그림 영역 안에 갇혀 가려짐</td><td>자막을 그림 영역 밖으로 옮김</td><td>휴대폰에서는 그림 아래에 자막이 나옴</td></tr>
+<tr><td>일시정지 후 재생하면 대사가 건너뜀</td><td>장면이 바뀌는 순간 멈추면 다음 대사 예약이 사라짐</td><td>재생할 때 현재 대사부터 다시 실행</td><td>해결</td></tr>
+<tr><td>오일병이 거꾸로 보임</td><td>마개가 위를 향한 채 기울어 오일이 병 옆에서 떨어짐</td><td>마개가 아래를 향하게 돌리고 방울 위치를 주둥이로 옮김</td><td>해결</td></tr>
+</tbody></table></div>
+    </section>
+
+    <section id="download">
+      <h2><span class="n">7</span>파일 받기</h2>
+      <p><a class="btn" href="handout-a4.pdf" download>A4 안내지 (PDF)</a> &nbsp; <a class="btn" href="motion.html" target="_blank" rel="noopener">모션그래픽 새 창</a></p>
+      <ul>
+        <li><code>handout-a4.pdf</code> — 개인별로 나눠 주는 한 장짜리 안내지 (준비물 체크, 주의 사항, 11단계, 관리법)</li>
+        <li><code>handout-a4.html</code> — 안내지 원본. 글을 고친 뒤 브라우저에서 A4로 인쇄하면 됩니다.</li>
+        <li><code>motion.html</code> — 모션그래픽 한 파일. 인터넷이 되는 PC에서 열면 바로 재생됩니다(글꼴만 Google Fonts에서 받음).</li>
+        <li><code>versions/v1-first-draft/motion.html</code> — 판매처 가공법을 그대로 옮긴 첫 판</li>
+      </ul>
+      <p class="note">영상 파일(MP4)이 필요하면 Edge에서 모션그래픽을 재생하면서 Windows 화면 녹화(Win+Alt+R)로 녹화하세요.</p>
+    </section>
+
+    <section id="license">
+      <h2><span class="n">8</span>참고 자료</h2>
+      <ul>
+        <li>월넛 원판 판매처 가공 방법 안내 (구입한 판매처 안내문)</li>
+        <li><a href="https://finewoodworking.com/2020/06/04/qa-sanding-to-500-grit" target="_blank" rel="noopener">Fine Woodworking — Q&amp;A: Sanding to 500 grit</a></li>
+        <li><a href="https://popularwoodworking.com/finishing/can-you-close-the-pores-in-wood-by-sanding-with-too-fine-a-grit" target="_blank" rel="noopener">Popular Woodworking — 고운 사포가 숨구멍을 막을까</a></li>
+        <li><a href="https://equalle.com/blogs/woodworking/sanding-wooden-cutting-boards-smooth-finish-without-raising-the-grain" target="_blank" rel="noopener">도마 사포질 가이드 (220방 마감)</a></li>
+        <li><a href="https://www.americastestkitchen.com/cooksillustrated/articles/1575-how-to-care-for-your-wood-or-bamboo-cutting-board" target="_blank" rel="noopener">America's Test Kitchen — 나무 도마 관리법</a></li>
+      </ul>
+      <p>모션그래픽의 그림은 모두 이 활동을 위해 새로 그린 수채화풍 SVG입니다. 글꼴은 Google Fonts의 Gaegu, Gowun Dodum(SIL Open Font License)을 씁니다.</p>
+    </section>
+  </main>
+
+  <footer>그동안 메이커 전문적 학습 공동체에 함께해 주셔서 감사합니다. 따뜻한 연말, 복된 새해 맞이하세요.</footer>
+</div>
+<script>
+(function () {
+  var root = document.documentElement, KEY = 'walnut-board-theme';
+  try { var saved = localStorage.getItem(KEY); if (saved) root.setAttribute('data-theme', saved); } catch (e) {}
+  document.getElementById('themeBtn').addEventListener('click', function () {
+    var cur = root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var next = cur === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem(KEY, next); } catch (e) {}
+  });
+})();
+</script>
+<script src="../../toolbox-nav.js"></script>
+</body>
+</html>
