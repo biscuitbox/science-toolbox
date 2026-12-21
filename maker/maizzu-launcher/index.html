@@ -315,7 +315,7 @@ ol.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
       <div><b>1 · 감지</b>사탕이 센서 LED 앞에 오면 적외선이 되돌아와 모듈 OUT이 LOW가 돼요. 잠깐(0.01초)만 감지돼도 사탕으로 봐요.</div>
       <div><b>2 · 기다리기</b>파랑 LED가 깜박이는 0.7초 동안 로봇팔이 빠져나가요. 한 번 감지되면 사탕이 센서 앞에서 벗어나도 쏴요. 취소는 버튼으로만 돼요.</div>
       <div><b>3 · 발사</b>GPIO26이 MOSFET을 0.06초 켜요. 돌기가 10mm 나와 지렛대를 밀고, 지렛대 끝이 밀대를 약 36mm 밀어요.</div>
-      <div><b>4 · 쉬기</b>빨강으로 1초 쉬며 코일을 식혀요. 쏜 뒤에도 사탕 자리가 가려져 있으면 다시 쏘지 않고 ‘걸림’으로 멈춰요.</div>
+      <div><b>4 · 쉬기</b>빨강으로 1초 쉬며 코일을 식혀요. 쉬는 시간이 끝날 때 사탕 자리가 0.2초 넘게 계속 비어 있어야 초록이 돼요. 그때 잠깐이라도 가려지면 다시 쏘지 않고 ‘걸림’으로 멈춰요.</div>
     </div>
 
     <h3 class="sub-h">발사 실험: 값을 바꾸며 사탕 속도와 거리 예상하기</h3>
@@ -517,6 +517,7 @@ ol.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
           <tr><td><code>SENSE_MS</code></td><td>10</td><td>이만큼 감지되면 사탕으로 인정(잡음 거르기). 헛발사가 잦으면 30~50</td></tr>
           <tr><td><code>LATCH_DETECT</code></td><td>true</td><td>잠깐만 감지돼도 쏨. false면 쏘기 직전까지 가려져 있어야 쏨(이때 SENSE_MS 200)</td></tr>
           <tr><td><code>COOLDOWN_MS</code></td><td>1000</td><td>쏜 뒤 쉬는 시간(과열·연속 발사 방지). 줄이지 않기</td></tr>
+          <tr><td><code>REARM_MS</code></td><td>200</td><td>쉬는 시간이 끝날 때 이만큼 계속 비어 있어야 초록(센서가 깜박여 연달아 쏘는 것 막기). 그래도 연달아 쏘면 300~500</td></tr>
           <tr><td><code>SENSOR_LOW_WHEN_CANDY</code></td><td>true</td><td>센서 방향. empty/CANDY가 거꾸로 나오면 반대로</td></tr>
           <tr><td><code>RGB_COMMON_ANODE</code></td><td>false</td><td>공통 +형 RGB 모듈이면 true</td></tr>
           <tr><td><code>SOL_ACTIVE_LOW</code></td><td>false</td><td>LOW에서 켜지는 릴레이 모듈이면 true</td></tr>
@@ -550,7 +551,7 @@ ol.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
             <tr><td><span class="sw" style="background:#2E9A55"></span>초록</td><td>사탕을 넣어도 돼요</td></tr>
             <tr><td><span class="sw" style="background:#2F72D8"></span>파랑 깜박임</td><td>사탕 감지, 0.7초 뒤 발사</td></tr>
             <tr><td><span class="sw" style="background:#E4E4E4"></span>흰색(잠깐)</td><td>발사</td></tr>
-            <tr><td><span class="sw" style="background:#D9443A"></span>빨강</td><td>쉬는 중(1초)</td></tr>
+            <tr><td><span class="sw" style="background:#D9443A"></span>빨강</td><td>쉬는 중(1초). 끝날 때 0.2초 넘게 비어 있으면 초록</td></tr>
             <tr><td><span class="sw" style="background:#D9443A"></span>빨강 깜박임</td><td>걸림: 쏜 뒤에도 가려져 있음. <b>전원을 끄고</b> 꺼내기</td></tr>
             <tr><td><span class="sw" style="background:#8E5BD0"></span>보라 두 번 깜박임</td><td>켤 때부터 센서가 가려져 있음</td></tr>
             <tr><td><span class="sw" style="background:#D9A81E"></span>노랑</td><td>일시정지(버튼)</td></tr>
