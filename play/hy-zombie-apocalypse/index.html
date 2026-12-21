@@ -28,6 +28,19 @@
     @keyframes wobble { 0%,100% { transform: rotate(-2deg) } 50% { transform: rotate(2deg) } }
     .wobble { animation: wobble 2.6s ease-in-out infinite; }
     @media (prefers-reduced-motion: reduce) { .wobble { animation: none; } }
+    /* 체험 행사 경품 안내 */
+    .prize { display: inline-flex; align-items: center; gap: .5em; margin-top: 14px; padding: .45em 1.1em; border-radius: 999px;
+      background: linear-gradient(180deg, #fde047, #f59e0b); color: #1a1205; border: 3px solid #000; box-shadow: 4px 4px 0 #000;
+      font-family: 'Black Han Sans', 'Do Hyeon', sans-serif; font-size: clamp(16px, 2.4vw, 24px); line-height: 1.25; text-wrap: balance; word-break: keep-all;
+      animation: prizePulse 1.8s ease-in-out infinite; }
+    .prize .cup { font-size: 1.3em; }
+    .prize b { color: #b91c1c; font-weight: 400; }
+    @keyframes prizePulse { 0%,100% { transform: scale(1) } 50% { transform: scale(1.05) } }
+    @media (prefers-reduced-motion: reduce) { .prize { animation: none; } }
+    .prize-win { margin-top: 10px; display: none; padding: .55em 1em; border-radius: 14px; background: #fde047; color: #1a1205; border: 3px solid #000;
+      font-family: 'Black Han Sans', 'Do Hyeon', sans-serif; font-size: clamp(16px, 2.2vw, 22px); line-height: 1.3; word-break: keep-all; text-wrap: balance; }
+    #lbRankBadge { flex-shrink: 0; white-space: nowrap; }
+    .prize-win.show { display: block; }
     ::-webkit-scrollbar { width: 8px; } ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
     /* 과학 도구상자에 넣었을 때: 플레이 중에는 '도구상자로' 버튼이 점수판을 가리지 않게 숨김 */
     body.hy-playing .toolbox-back-link { display: none !important; }
@@ -82,6 +95,7 @@
           <button id="btnResume" class="btn hidden px-5 py-3 rounded-2xl bg-gradient-to-b from-amber-300 to-amber-500 text-slate-950 font-black text-base comic-card">▶️ 이어하기</button>
         </div>
         <p id="camHint" class="mt-3 text-xs sm:text-sm text-slate-300 font-bold" style="text-shadow:0 1px 4px #000">카메라 없이도 마우스·터치 스와이프로 바로 플레이할 수 있어요.</p>
+        <div id="prizeBanner" class="prize" role="note"><span class="cup" aria-hidden="true">🥤</span><span><b>보스</b>까지 잡고 <b>탈출에 성공</b>하면 음료수를 드립니다!</span><span class="cup" aria-hidden="true">🎁</span></div>
       </div>
       <div class="lineup relative h-[30vh] min-h-[170px] max-h-[300px] flex items-end justify-center gap-1 sm:gap-3 px-2 overflow-hidden" id="lineup"></div>
     </section>
@@ -141,7 +155,7 @@
   <div id="lbModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur p-4 flex items-center justify-center overflow-y-auto">
     <div class="w-full max-w-3xl bg-slate-900 rounded-3xl p-6 comic-card border-amber-400 my-auto">
       <div class="flex items-center justify-between border-b-2 border-slate-800 pb-4 gap-3">
-        <div><h2 id="lbTitle" class="font-title text-3xl sm:text-4xl text-amber-400 comic-stroke">🏆 HY 생존자 명예의 전당</h2><p id="lbSub" class="text-slate-300 text-sm mt-1">점수 · 격파 수 · 최대 연참 · 패링</p></div>
+        <div><h2 id="lbTitle" class="font-title text-3xl sm:text-4xl text-amber-400 comic-stroke">🏆 HY 생존자 명예의 전당</h2><p id="lbSub" class="text-slate-300 text-sm mt-1">점수 · 격파 수 · 최대 연참 · 패링</p><div id="prizeWin" class="prize-win" role="status">🥤 탈출 성공! 이 화면을 선생님께 보여 주고 음료수를 받아 가세요!</div></div>
         <div id="lbRankBadge" class="hidden px-5 py-2 rounded-2xl bg-amber-400 text-slate-950 font-title text-4xl comic-card">S급</div>
       </div>
       <div id="lbResultBox" class="hidden mt-4 bg-slate-950 border-2 border-slate-800 rounded-2xl p-4">
@@ -3386,6 +3400,7 @@ const HY = (() => {
       for (let i = 0; i < n; i++) entries.push({ score: P[i].score, kills: P[i].kills, combo: P[i].maxCombo, sec: Math.round(game.elapsed), rank: rankOf(P[i].score, win, opt.coop), mode: opt.coop ? '2P' : '1P', rescued: P[i].rescued });
       pending = { entries, saved: false };
       const routeTxt = game.route.filter((v) => v != null).map((i) => STAGES[i].short).join(' → ');
+      $('prizeWin').classList.toggle('show', !!win);
       $('lbTitle').textContent = win ? (opt.coop ? '🚁 2인 협동 탈출 성공!' : '🚁 HY 캠퍼스 탈출 성공!') : `💀 ${curSt().short}에서 감염됨`;
       $('lbSub').textContent = `경로: ${routeTxt}`;
       $('resScore').textContent = team.toLocaleString(); $('resKills').textContent = `${game.killsTotal}체`;
@@ -3397,7 +3412,7 @@ const HY = (() => {
       $('lbNameInput2').classList.toggle('hidden', !opt.coop);
       $('lbNameInput').placeholder = opt.coop ? '1P 학년 반 이름' : '학년 반 이름 (예: 2학년 3반 김HY)';
       badge.textContent = `${opt.coop ? rankOf(team / 2, win, true) : entries[0].rank}급`; badge.classList.remove('hidden'); box.classList.remove('hidden'); $('lbForm').classList.remove('hidden');
-    } else { $('lbTitle').textContent = '🏆 HY 생존자 명예의 전당'; $('lbSub').textContent = '개인 랭킹 · 반 대항전 (상위 5명 합산)'; badge.classList.add('hidden'); box.classList.add('hidden'); }
+    } else { $('prizeWin').classList.remove('show'); $('lbTitle').textContent = '🏆 HY 생존자 명예의 전당'; $('lbSub').textContent = '개인 랭킹 · 반 대항전 (상위 5명 합산)'; badge.classList.add('hidden'); box.classList.add('hidden'); }
     renderLB(); $('lbModal').classList.remove('hidden');
   }
 
