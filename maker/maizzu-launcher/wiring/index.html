@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>마이쭈 발사기 배선도</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#15171a,#eef0f2);--mute:light-dark(#5b6068,#a3a9b1);--line:light-dark(#d9dce0,#30343a);--paper:light-dark(#fbfaf6,#1a1d21);--acc:#ffe600;--gnd:light-dark(#222222,#d8d8d8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header{padding:20px 0 12px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.1;margin:0}
+header p{margin:6px 0 0;color:var(--mute);max-width:64ch}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{min-height:44px;padding:0 18px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;font:inherit;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.sheet{background:var(--paper);border-block:1px solid var(--line)}
+.sheet .wrap{padding:8px 16px}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:760px;height:auto;font-family:"Noto Sans KR",system-ui,sans-serif}
+svg .w{fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+svg .sym{fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linejoin:round}
+svg .sym.fill{fill:var(--ink)}
+svg .boxs{fill:var(--bg);stroke:var(--ink);stroke-width:2}
+svg text{fill:var(--ink);font-size:14px}
+svg .t{font-size:13px}
+svg .ref{font-weight:700;font-size:14px}
+svg .pin{font-size:12px;fill:var(--mute)}
+svg .big{font-weight:700;font-size:16px}
+.v12{stroke:#d8282b}.v5{stroke:#ff8a1f}.v33{stroke:#e05fb3}.gnd{stroke:var(--gnd)}.s26{stroke:#1fa847}.s32{stroke:#2f7de1}.s33{stroke:#8e44d6}.s25{stroke:#8a8f96}.sn{stroke:#6b6f76}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute);padding:8px 0 4px}
+.key span{display:flex;align-items:center;gap:6px}.key i{width:22px;height:4px;display:inline-block}
+.sec{padding:28px 0 8px}
+.sec h2{font-size:clamp(22px,3vw,30px);margin:0 0 12px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+.foot{padding-bottom:48px}
+@media(max-width:600px){table{font-size:13px}}
+
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding-top:4px}
+.tabs button{min-height:44px;padding:0 16px;border:0;border-bottom:3px solid transparent;background:transparent;color:var(--mute);font:inherit;font-size:16px;cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink);font-weight:700}
+.beg{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding-block:12px}
+.nav2{max-width:560px}
+.cur{padding:8px 0;border-bottom:1px solid var(--line)}
+#curTxt{margin:6px 0 0;font-size:15px;line-height:1.5;min-height:1.5em}
+@media(min-width:900px){#stepList{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))}}
+#brd{min-width:820px}
+.steps{display:flex;flex-direction:column;gap:8px}
+.nav2{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;text-align:center}
+.nav2 button,.all{min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;cursor:pointer}
+#stepList{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+#stepList button{width:100%;text-align:left;border:1px solid transparent;background:transparent;color:var(--ink);font:inherit;font-size:14px;line-height:1.45;padding:8px 10px;cursor:pointer;display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px}
+#stepList button b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:13px}
+#stepList button[aria-pressed=true]{background:color-mix(in srgb,var(--acc) 40%,transparent);border-color:var(--ink)}
+#stepList small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+#brd .wh{fill:none;stroke:var(--paper);stroke-width:10;stroke-linecap:round;stroke-linejoin:round}
+#brd .wc{fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+#brd .faded{opacity:.12}
+#brd text{fill:var(--ink);font-size:13px}
+#brd .lb{font-weight:700;font-size:14px}
+#brd .sm{font-size:12px;fill:var(--mute)}
+#brd .badge circle{fill:var(--ink)}#brd .badge text{fill:var(--bg);font-size:12px;font-weight:700}
+@media print{.seg,.hint{display:none}svg{min-width:0}}
+.toolbox-back-link ~ header{padding-top:56px}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div>
+    <p style="margin:0 0 6px;font-size:14px"><a href="../" style="color:inherit">← 마이쭈 발사기 설명서</a></p>
+    <h1>마이쭈 발사기 배선도</h1>
+    <p>ESP32가 적외선 센서로 사탕을 감지하면 솔레노이드를 0.06초 켜서 발사합니다. 버튼 없이 자동으로 동작하고, RGB LED 색으로 지금 사탕을 넣어도 되는지 알려 줘요. 솔레노이드를 켜고 끄는 부품은 MOSFET, MOSFET 모듈(HW-517), 릴레이 모듈 중에서 고를 수 있어요.</p>
+  </div>
+  <div class="seg" role="group" aria-label="솔레노이드 구동 방식">
+    <button id="mMos" aria-pressed="true">MOSFET 방식</button>
+    <button id="mMod" aria-pressed="false">MOSFET 모듈 방식</button>
+    <button id="mRel" aria-pressed="false">릴레이 방식</button>
+  </div>
+</header>
+<nav class="wrap tabs" role="tablist" aria-label="배선도 종류">
+  <button role="tab" id="tabBeg" aria-selected="true">따라 하는 배선도 (초보자용)</button>
+  <button role="tab" id="tabSch" aria-selected="false">회로도</button>
+</nav>
+
+<section class="sheet" id="vBeg">
+  <div class="wrap beg">
+    <div class="cur"><div class="nav2"><button id="prev">이전 단계</button><b id="stepNo">전체</b><button id="next">다음 단계</button></div><p id="curTxt"></p></div>
+    <div><div class="key">
+      <span><i style="background:#d8282b"></i>12V</span><span><i style="background:#ff8a1f"></i>5V</span><span><i style="background:#e05fb3"></i>3.3V</span><span><i style="background:var(--gnd)"></i>GND</span>
+      <span><i style="background:#1fa847"></i>GPIO26 발사</span><span><i style="background:#2f7de1"></i>GPIO32 센서</span><span><i style="background:#8e44d6"></i>GPIO33 버튼(선택)</span><span><i style="background:#8a8f96"></i>GPIO19·18·17 RGB LED</span><span><i style="background:#a0522d"></i>스위치↔솔레노이드 선</span>
+    </div>
+    <div class="scroll"><svg id="brd" viewBox="0 0 1200 830" role="img" aria-label="초보자용 부품 배선도"></svg></div>
+    <p class="note hint">아래 단계 목록이나 위의 다음 단계 버튼을 누르면 그 단계의 선만 진하게 보여요. 숫자 동그라미가 단계 번호예요. 휴대폰에서는 그림을 옆으로 밀어서 보세요.</p></div>
+    <aside class="steps">
+      <ol id="stepList"></ol>
+      <button id="showAll" class="all">전체 연결 보기</button>
+    </aside>
+  </div>
+</section>
+
+<section class="sheet" id="vSch" hidden>
+  <div class="wrap">
+    <div class="key">
+      <span><i style="background:#d8282b"></i>12V</span><span><i style="background:#ff8a1f"></i>5V</span><span><i style="background:#e05fb3"></i>3.3V</span><span><i style="background:var(--gnd)"></i>GND</span>
+      <span><i style="background:#1fa847"></i>GPIO26 발사</span><span><i style="background:#2f7de1"></i>GPIO32 센서</span><span><i style="background:#8e44d6"></i>GPIO33 버튼(선택)</span><span><i style="background:#8a8f96"></i>GPIO19·18·17 RGB LED</span>
+    </div>
+    <div class="scroll"><svg id="sch" viewBox="0 0 1220 670" role="img" aria-label="발사기 회로도"></svg></div>
+    <p class="note hint">선이 엇갈리는 곳에 점이 없으면 연결되지 않은 것이고, 점이 있으면 연결된 것이에요. 가로줄 세 개짜리 접지 기호는 모두 GND로 서로 이어져 있어요. 휴대폰에서는 옆으로 밀어서 보세요.</p>
+  </div>
+</section>
+
+<section class="sec wrap cols">
+  <div>
+    <h2>ESP32 핀 연결</h2>
+    <table>
+      <tr><th>ESP32 핀</th><th>연결</th></tr>
+      <tr><td>5V</td><td>강압 모듈 OUT+ → D1 SS14(띠가 ESP32 쪽)</td></tr>
+      <tr><td>GND</td><td>GND (회로도의 접지 기호 모두와 공통)</td></tr>
+      <tr><td>3V3</td><td>적외선 센서 모듈 VCC. 릴레이 방식이면 릴레이 VCC도</td></tr>
+      <tr><td>GPIO26</td><td>MOSFET 방식: R1 100Ω → 게이트 / MOSFET 모듈 방식: 모듈 TRIG(PWM)에 바로 / 릴레이 방식: 릴레이 IN에 바로</td></tr>
+      <tr><td>GPIO32</td><td>적외선 센서 모듈 OUT (사탕이 LED 앞에 오면 LOW). 모듈 GND는 GND</td></tr>
+      <tr><td>GPIO33</td><td>버튼 → GND (선택: 일시정지·발사 취소. 없어도 자동 동작)</td></tr>
+      <tr><td>GPIO19·18·17</td><td>RGB LED 모듈 R·G·B (모듈 −는 GND). 초록 = 사탕 넣어도 됨, 파랑 깜박임 = 곧 발사, 빨강 = 쉬는 중, 빨강 깜박임 = 걸림(전원 끄고 꺼내기)</td></tr>
+    </table>
+  </div>
+  <div>
+    <h2>부품 기호와 값</h2>
+    <table>
+      <tr><td>배터리</td><td>3S 리포(11.1V, 완충 12.6V, 9.9V 아래로 쓰지 않기). 쓰는 동안 밸런스 단자에 리포 전압 경보기를 꽂기(쓰고 나면 함께 뽑기). 12V 3A 어댑터를 대신 써도 됨</td></tr>
+      <tr><td>J1</td><td>TRX(트랙사스) 커넥터 <b>수</b>(배터리 쪽이 암). 배터리 선은 자르지 않고, 발사기 쪽 케이블에 퓨즈·스위치를 달기</td></tr>
+      <tr><td>F1</td><td>5A 퓨즈, J1 커넥터 바로 뒤 케이블의 + 선 (합선 때 리포의 큰 전류를 끊음)</td></tr>
+      <tr><td>SW1</td><td>전원 스위치 DC 12V 5A 이상(자동차용 10A 토글 등). 쓰지 않을 때는 끄고, 보관할 때는 커넥터와 경보기를 뽑기</td></tr>
+      <tr><td>C1</td><td>1000µF 25V 전해 콘덴서 (+ 다리가 12V)</td></tr>
+      <tr><td>D1</td><td>SS14 또는 1N5819 쇼트키 다이오드</td></tr>
+      <tr><td>D2</td><td>1N4007, 띠(캐소드)가 솔레노이드 + 쪽</td></tr>
+      <tr><td>Q1</td><td>IRLZ44N, 글자면 보고 왼쪽부터 G·D·S</td></tr>
+      <tr><td>MOSFET 모듈</td><td>HW-517 (D4184 2개, 3.3~20V 신호, 15A). Q1·R1·R2 대신 사용. 역전압 다이오드가 없어 D2는 그대로 달기</td></tr>
+      <tr><td>R1·R2</td><td>100Ω(게이트), 10kΩ(풀다운: 부팅 때 오발사 방지)</td></tr>
+      <tr><td>RGB LED 모듈</td><td>공통 −형(KY-016 등). 모듈에 저항이 없으면 R에 180~220Ω, G·B에 100Ω(3.3V에서 초록·파랑이 너무 어둡지 않게). 공통 +형이면 공통 핀을 3.3V에, 펌웨어 RGB_COMMON_ANODE = true</td></tr>
+      <tr><td>센서 모듈</td><td>FC-51형 적외선 모듈(VCC·GND·OUT)을 LED를 떼지 않고 그대로 본체 옆벽 받침판에 놓고, LED 2개를 벽의 나란한 구멍에 끼움(반사형). 사탕이 오면 OUT = LOW. 감도는 모듈의 가변저항으로 맞추기</td></tr>
+      <tr><td>강압 모듈</td><td>MP1584 또는 LM2596, ESP32 연결 전에 5.0V로 맞추기</td></tr>
+    </table>
+  </div>
+</section>
+<section class="wrap foot"><p class="note">설명서·펌웨어: 메이커 프로젝트 파일의 maizzu-launcher/firmware 폴더(README.md, maizzu_launcher.ino)</p></section>
+
+<script>
+{
+const svg=document.getElementById('sch');
+const COL={v12:'#d8282b',v5:'#ff8a1f',v33:'#e05fb3',gnd:'var(--gnd)',s26:'#1fa847',s32:'#2f7de1',s33:'#8e44d6',s25:'#8a8f96',sn:'#6b6f76'};
+const wire=(c,...p)=>`<polyline class="w ${c}" points="${p.map(q=>q.join(',')).join(' ')}"/>`;
+const dot=(c,x,y)=>`<circle cx="${x}" cy="${y}" r="5" style="fill:${COL[c]}"/>`;
+const txt=(x,y,s,c='t',a='start')=>`<text x="${x}" y="${y}" class="${c}" text-anchor="${a}">${s}</text>`;
+const gnd=(x,y)=>`<path class="sym" d="M${x-12},${y}H${x+12}M${x-7},${y+5}H${x+7}M${x-3},${y+10}H${x+3}"/>`;
+// 저항 (세로: 위 끝 y, 36 길이 / 가로: 왼 끝 x)
+const resV=(x,y,ref,val,side=1)=>`<rect class="sym" x="${x-7}" y="${y}" width="14" height="36" style="fill:var(--bg)"/>`+txt(x+side*14,y+16,ref,'ref',side>0?'start':'end')+txt(x+side*14,y+32,val,'t',side>0?'start':'end');
+const resH=(x,y,ref,val)=>`<rect class="sym" x="${x}" y="${y-7}" width="36" height="14" style="fill:var(--bg)"/>`+txt(x+18,y-14,ref+' '+val,'t','middle');
+// 다이오드 (삼각형이 전류 방향)
+const dRight=(x,y)=>`<path class="sym fill" d="M${x},${y-10}L${x+18},${y}L${x},${y+10}Z"/><path class="sym" d="M${x+18},${y-11}V${y+11}"/>`;
+const dUp=(x,y)=>`<path class="sym fill" d="M${x-10},${y+18}L${x},${y}L${x+10},${y+18}Z"/><path class="sym" d="M${x-11},${y}H${x+11}"/>`;
+const dDown=(x,y)=>`<path class="sym fill" d="M${x-10},${y}L${x},${y+18}L${x+10},${y}Z"/><path class="sym" d="M${x-11},${y+18}H${x+11}"/>`;
+const arrow=(x1,y1,x2,y2)=>{const a=Math.atan2(y2-y1,x2-x1),h=6;return `<path class="sym" d="M${x1},${y1}L${x2},${y2}M${x2-h*Math.cos(a-0.5)},${y2-h*Math.sin(a-0.5)}L${x2},${y2}L${x2-h*Math.cos(a+0.5)},${y2-h*Math.sin(a+0.5)}"/>`;};
+const coil=(x,y1,n=4)=>{let d=`M${x},${y1}`;for(let i=0;i<n;i++)d+=`a10,11 0 0 1 0,22`;return `<path class="sym" d="${d}"/>`;};
+const capV=(x,y)=>`<path class="sym" d="M${x-16},${y}H${x+16}M${x-16},${y+12}q16,-8 32,0"/>`+txt(x-28,y-2,'+');
+const sw=(x,y)=>`<circle class="sym" cx="${x}" cy="${y}" r="3"/><circle class="sym" cx="${x+40}" cy="${y}" r="3"/><path class="sym" d="M${x+2},${y-10}H${x+38}M${x+20},${y-10}V${y-20}M${x+12},${y-20}H${x+28}"/>`;
+const pinL=(x,y,s)=>txt(x+8,y+4,s,'pin');
+const pinR=(x,y,s)=>txt(x-8,y+4,s,'pin','end');
+const RAIL=70;
+let com='',mos='',rel='';
+
+// 12V 레일
+com+=wire('v12',[60,RAIL],[840,RAIL])+txt(60,RAIL-12,'+12V','big');
+// 3S 리포 배터리 BT1 → TRX 커넥터 J1 → 퓨즈 F1 → 스위치 SW1 → 12V 레일 (퓨즈는 커넥터 바로 뒤 케이블에)
+com+=wire('v12',[90,RAIL],[90,114])+wire('v12',[90,150],[90,184])+wire('v12',[90,220],[90,246])+wire('v12',[90,270],[90,318])+wire('gnd',[90,342],[90,600])+gnd(90,600)+dot('v12',90,RAIL);
+com+=`<circle class="sym fill" cx="90" cy="116" r="3"/><circle class="sym fill" cx="90" cy="148" r="3"/><path class="sym" d="M90,148L106,120"/>`+txt(110,130,'SW1','ref')+txt(110,146,'전원 5A↑','pin');
+com+=`<rect class="boxs" x="82" y="184" width="16" height="36"/><path class="sym" d="M90,184V220"/>`+txt(104,200,'F1','ref')+txt(104,216,'5A','pin');
+com+=`<path class="sym" d="M80,246L90,256L100,246M80,260L90,270L100,260"/>`+txt(106,256,'J1','ref')+txt(106,272,'TRX','pin');
+com+=`<path class="sym" d="M70,318H110M80,326H100M70,334H110M80,342H100"/>`+txt(62,316,'+','t','end')+txt(62,350,'−','t','end')+txt(116,334,'BT1','ref');
+com+=txt(104,404,'3S 리포','t')+txt(104,422,'11.1V','pin')+txt(104,438,'9.9~12.6V','pin');
+// C1
+com+=wire('v12',[180,RAIL],[180,320])+wire('gnd',[180,328],[180,600])+capV(180,320)+gnd(180,600)+txt(192,300,'C1','ref','start')+txt(192,354,'1000µF','t','start')+dot('v12',180,RAIL);
+// 강압 모듈
+com+=`<rect class="boxs" x="250" y="240" width="130" height="120"/>`+txt(315,318,'강압 모듈','ref','middle')+txt(315,338,'12V → 5.0V','t','middle');
+com+=wire('v12',[270,RAIL],[270,240])+dot('v12',270,RAIL)+txt(276,256,'IN+','pin');
+com+=wire('gnd',[270,360],[270,600])+gnd(270,600)+txt(276,352,'IN−','pin');
+com+=wire('gnd',[360,360],[360,600])+gnd(360,600)+txt(354,352,'OUT−','pin','end');
+com+=wire('v5',[380,280],[415,280])+dRight(415,280)+wire('v5',[433,280],[500,280])+txt(372,284,'OUT+','pin','end')+txt(424,306,'D1 SS14','ref','middle');
+// ESP32
+com+=`<rect class="boxs" x="500" y="230" width="160" height="410" rx="6"/>`+txt(580,420,'ESP32','big','middle')+txt(580,440,'DevKitC','t','middle');
+com+=pinL(500,280,'5V')+pinL(500,580,'GND');
+[['GPIO26',260],['3V3',400],['GPIO32',480],['GPIO33',545],['GPIO19',580],['GPIO18',600],['GPIO17',620]].forEach(([n,y])=>com+=pinR(660,y,n));
+com+=wire('gnd',[500,580],[470,580],[470,600])+gnd(470,600);
+// 3.3V 선과 적외선 센서 모듈
+com+=wire('v33',[660,400],[940,400],[940,460],[960,460])+txt(800,390,'3.3V','pin','middle');
+com+=wire('s32',[660,480],[960,480]);
+com+=wire('gnd',[960,530],[940,530],[940,600])+gnd(940,600);
+com+=`<rect class="boxs" x="960" y="430" width="170" height="130"/>`+pinL(960,460,'VCC')+pinL(960,480,'OUT')+pinL(960,530,'GND');
+com+=txt(1045,505,'적외선 센서 모듈','ref','middle')+txt(1045,523,'FC-51형','pin','middle');
+com+=arrow(1092,446,1122,446);
+com+=txt(1045,584,'모듈 그대로 본체 옆벽 받침판에','pin','middle')+txt(1045,600,'LED 2개를 벽 구멍에 나란히 (반사형)','pin','middle')+txt(1045,620,'사탕이 LED 앞에 오면 OUT = LOW','pin','middle')+txt(1045,636,'모듈은 3.3V에 연결 (5V 금지)','pin','middle');
+// 버튼
+com+=wire('s33',[660,545],[730,545])+sw(730,545)+wire('gnd',[770,545],[830,545],[830,560])+gnd(830,560)+txt(750,515,'버튼 (선택)','t','middle');
+// 상태 LED
+com+=wire('s25',[660,580],[700,580])+wire('s25',[660,600],[700,600])+wire('s25',[660,620],[700,620])+wire('gnd',[700,640],[685,640],[685,652])+gnd(685,652);
+com+=`<rect class="boxs" x="700" y="572" width="100" height="80"/>`+pinL(700,580,'R')+pinL(700,600,'G')+pinL(700,620,'B')+pinL(700,640,'−');
+com+=txt(760,604,'RGB LED','ref','middle')+txt(760,622,'모듈','pin','middle');
+com+=txt(810,612,'저항 없는 모듈이면','pin')+txt(810,628,'R 220Ω, G·B 100Ω','pin');
+
+// MOSFET 방식
+mos+=wire('s26',[660,260],[690,260])+resH(690,260,'R1','100Ω')+wire('s26',[726,260],[800,260])+dot('s26',762,260);
+mos+=wire('s26',[762,260],[762,290])+resV(762,290,'R2','10kΩ',-1)+wire('gnd',[762,326],[762,345])+gnd(762,345);
+mos+=`<path class="sym" d="M800,240V280M812,236V246M812,254V266M812,274V284M812,241H840V205M812,279H840V320M812,260H840V279"/><path class="sym fill" d="M814,260l10,-6v12z"/>`;
+mos+=txt(852,252,'Q1','ref')+txt(852,270,'IRLZ44N')+txt(794,236,'G','pin','end')+txt(846,218,'D','pin')+txt(846,316,'S','pin');
+mos+=wire('gnd',[840,320],[840,340])+gnd(840,340);
+mos+=wire('v12',[840,RAIL],[840,100])+coil(840,100)+wire('sn',[840,188],[840,205])+dot('v12',840,RAIL);
+mos+=txt(826,140,'솔레노이드','ref','end')+txt(826,158,'JF-0826B 12V','t','end')+txt(848,98,'+','pin');
+mos+=wire('v12',[840,90],[920,90],[920,130])+dUp(920,130)+wire('sn',[920,148],[920,196],[840,196]);
+mos+=dot('v12',840,90)+dot('sn',840,196)+txt(936,140,'D2','ref')+txt(936,158,'1N4007')+txt(936,176,'띠가 + 쪽','pin');
+
+// MOSFET 모듈 방식 (HW-517, D4184 2개 병렬)
+let mod='';
+mod+=`<rect class="boxs" x="720" y="225" width="130" height="125"/>`+txt(785,214,'MOSFET 모듈','ref','middle');
+mod+=txt(785,290,'HW-517','t','middle')+txt(785,306,'D4184 ×2','pin','middle');
+mod+=wire('s26',[660,260],[720,260])+pinL(720,260,'TRIG');
+mod+=wire('gnd',[720,325],[700,325],[700,345])+gnd(700,345)+pinL(720,325,'GND');
+mod+=pinR(850,240,'OUT+')+pinR(850,270,'OUT−')+pinR(850,305,'VIN+')+pinR(850,330,'VIN−');
+mod+=wire('v12',[840,RAIL],[990,RAIL],[990,305],[850,305])+dot('v12',990,RAIL);
+mod+=wire('gnd',[850,330],[870,330],[870,350])+gnd(870,350);
+mod+=wire('v12',[850,240],[900,240],[900,188])+coil(900,100)+wire('sn',[900,100],[900,90],[960,90],[960,270],[850,270]);
+mod+=txt(886,140,'솔레노이드','ref','end')+txt(886,158,'JF-0826B','t','end')+txt(908,200,'+','pin');
+mod+=wire('sn',[935,90],[935,130])+dDown(935,130)+wire('v12',[935,148],[935,215],[900,215])+dot('sn',935,90)+dot('v12',900,215);
+mod+=txt(1004,120,'D2 1N4007','ref')+txt(1004,138,'띠가 + 쪽','pin')+txt(1004,156,'모듈에 없으니 꼭 달기','pin');
+mod+=txt(860,372,'OUT−가 켜고 끄는 쪽 (OUT+는 12V)','pin');
+
+// 릴레이 방식
+rel+=`<rect class="boxs" x="720" y="225" width="110" height="115"/>`+txt(775,214,'릴레이 모듈 (3.3V)','ref','middle');
+rel+=wire('s26',[660,260],[720,260])+pinL(720,260,'IN');
+rel+=wire('v33',[700,292],[720,292])+pinL(720,292,'VCC')+txt(696,296,'3.3V','pin','end');
+rel+=wire('gnd',[720,324],[700,324],[700,345])+gnd(700,345)+pinL(720,324,'GND');
+rel+=wire('v12',[830,245],[870,245],[870,RAIL],[840,RAIL])+pinR(830,245,'COM');
+rel+=wire('v12',[830,300],[960,300],[960,208])+pinR(830,300,'NO');
+rel+=coil(960,120)+wire('gnd',[960,120],[960,100],[1080,100],[1080,112])+gnd(1080,112)+dot('gnd',1040,100);
+rel+=txt(948,150,'솔레노이드','ref','end')+txt(948,168,'JF-0826B','t','end')+txt(968,222,'+','pin');
+rel+=wire('gnd',[1040,100],[1040,182])+dDown(1040,182)+wire('v12',[1040,200],[1040,250],[960,250])+dot('v12',960,250);
+rel+=txt(1054,200,'D2','ref')+txt(1054,218,'1N4007')+txt(1054,236,'띠가 + 쪽','pin');
+
+svg.innerHTML=com+`<g id="gMos">${mos}</g><g id="gMod" style="display:none">${mod}</g><g id="gRel" style="display:none">${rel}</g>`;
+const MODES=[['mos','gMos','mMos'],['mod','gMod','mMod'],['rel','gRel','mRel']];
+const set=m=>{MODES.forEach(([k,g,b])=>{document.getElementById(g).style.display=m===k?'':'none';document.getElementById(b).setAttribute('aria-pressed',m===k);});
+  document.dispatchEvent(new CustomEvent('mode',{detail:m}));};
+MODES.forEach(([k,,b])=>document.getElementById(b).onclick=()=>set(k));
+}
+</script>
+<script src="beginner.js"></script>
+<script src="../../../toolbox-nav.js"></script>
+</body>
+</html>

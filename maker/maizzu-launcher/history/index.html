@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>마이쭈 발사기 개발 과정</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111,#ecece8);--mute:light-dark(#5a5a57,#a5a5a0);--plane:light-dark(#d8d8d4,#2a2a28);--line:light-dark(#c4c4bf,#3a3a37);--acc:#ffe600;--fail:light-dark(#d6262b,#ff6b6b);--fix:light-dark(#1f62c9,#7fb0ff);--pick:light-dark(#7a5a00,#ffd84d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hanken Grotesk","Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:500;line-height:1.15;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+button,input{font:inherit}
+html{scroll-padding-top:20px}
+header{padding:22px 0 14px}
+header h1{font-size:clamp(30px,4.4vw,46px)}
+header p{margin:8px 0 0;color:var(--mute);max-width:70ch}
+.links{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:15px}
+.links a{color:var(--ink)}
+.stage{background:var(--plane)}
+.stage .wrap{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:0;padding:0}
+#view{position:relative;height:min(64vh,600px);min-height:360px}
+#view canvas{display:block;width:100%;height:100%;touch-action:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px}
+.side{padding:20px;display:flex;flex-direction:column;gap:14px;background:var(--bg);border-left:1px solid var(--line)}
+.vers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.vers button{min-height:52px;border:0;border-bottom:4px solid var(--line);background:none;color:var(--ink);cursor:pointer;padding:4px 2px;line-height:1.2}
+.vers button b{display:block;font-size:18px}
+.vers button small{font-size:13px;color:var(--mute)}
+.vers button[aria-pressed=true]{border-bottom-color:var(--acc);background:light-dark(#fffbd1,#3a3510)}
+.vers button:focus-visible,.tg:focus-visible,input:focus-visible{outline:3px solid var(--fix);outline-offset:2px}
+#vt{font-size:22px}
+#vd{margin:0;font-size:15px}
+#vd p{margin:0 0 6px}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:1px 7px;border-radius:3px;margin-right:6px;vertical-align:1px}
+.tag.f{background:var(--fail);color:light-dark(#fff,#111)}.tag.i{background:var(--fix);color:light-dark(#fff,#111)}
+@supports not (color:light-dark(#fff,#000)){:root{--bg:#fff;--ink:#111;--mute:#5a5a57;--plane:#d8d8d4;--line:#c4c4bf;--fail:#d6262b;--fix:#1f62c9;--pick:#7a5a00}.tag.f,.tag.i{color:#fff}}.tag.d{background:var(--acc);color:#111}
+.tgs{display:flex;flex-wrap:wrap;gap:6px}
+.tg{min-height:44px;padding:0 14px;border:1px solid var(--line);background:none;color:var(--ink);border-radius:4px;cursor:pointer;font-size:15px}
+.tg[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rng label{display:flex;justify-content:space-between;font-size:15px}
+.rng input{width:100%;height:44px;accent-color:#d9b800}
+.legend{position:absolute;left:12px;bottom:10px;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--ink);pointer-events:none}
+.legend i{display:inline-block;width:11px;height:11px;margin-right:5px;vertical-align:-1px}
+.note{font-size:14px;color:var(--mute);margin:0}
+@media(max-width:900px){.stage .wrap{grid-template-columns:minmax(0,1fr)}.side{border-left:0;border-top:1px solid var(--line)}#view{height:56vh;min-height:320px}}
+.sec{padding:44px 0 8px}
+.sec h2{font-size:clamp(24px,3vw,32px);margin-bottom:6px}
+.sec>.wrap>p.lead{color:var(--mute);margin:0 0 20px;max-width:70ch}
+.bars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 40px}
+.bar h3{font-size:17px;margin-bottom:8px}
+.row{display:grid;grid-template-columns:2.6em minmax(0,1fr) 5.2em;align-items:center;gap:8px;font-size:14px;margin:3px 0}
+.row .t{height:16px;background:var(--plane)}
+.row .t span{display:block;height:100%;background:var(--ink)}
+.row.last .t span{background:#d9b800}
+.row em{font-style:normal;text-align:right}
+@media(max-width:760px){.bars{grid-template-columns:minmax(0,1fr)}}
+.day{display:grid;grid-template-columns:9em minmax(0,1fr);gap:20px;border-top:3px solid var(--ink);padding:16px 0 6px}
+.day h3{font-size:20px}
+.day h3 small{display:block;font-size:14px;color:var(--mute);font-weight:400;margin-top:4px}
+.ev{margin:0 0 14px}
+.ev h4{margin:0 0 3px;font-size:17px;font-weight:700}
+.ev p{margin:0;max-width:72ch}
+.ev .why{color:var(--mute);font-size:15px}
+.ver{display:inline-block;margin-top:6px;font-size:14px;border:0;border-bottom:2px solid var(--acc);background:none;color:var(--ink);cursor:pointer;padding:6px 0;min-height:36px}
+@media(max-width:700px){.day{grid-template-columns:minmax(0,1fr);gap:8px}}
+.photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:end}
+.photos figure{margin:0}
+.photos img{max-width:100%;max-height:300px;display:block;margin:0 auto}
+.photos figcaption{font-size:14px;color:var(--mute);margin-top:6px}
+@media(max-width:600px){.photos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.lessons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.lessons div{border-top:3px solid var(--acc);padding-top:10px}
+.lessons h3{font-size:18px;margin-bottom:6px}
+.lessons p{margin:0;font-size:15px}
+@media(max-width:860px){.lessons{grid-template-columns:minmax(0,1fr)}}
+ol.q{padding-left:22px;max-width:76ch}
+ol.q li{margin:0 0 8px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:700}
+code{overflow-wrap:anywhere;font-size:14px}
+footer{padding:36px 0 56px;color:var(--mute);font-size:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.toolbox-back-link ~ header{padding-top:56px}
+</style>
+</head>
+<body>
+
+<header class="wrap">
+  <p style="margin:0 0 6px;font-size:14px"><a href="../" style="color:inherit">← 마이쭈 발사기 설명서</a></p>
+  <h1>마이쭈 발사기 개발 과정</h1>
+  <p>로봇팔이 떨어뜨린 마이쭈를 솔레노이드로 1m 안쪽까지 날려 보내는 장치를 만들면서, 5일 동안 설계를 다섯 번 크게 고쳐 지금의 최종 설계에 이르렀어요. 최종 설계의 사거리는 아직 계산으로 낸 추정이에요. 직접 밀어내는 방식으로 시작했지만, 실물 시험에서 두 번 실패한 끝에 처음 거절했던 지렛대 방식으로 돌아왔어요. 아래에서 버전을 바꿔 보며 모델이 어떻게 달라졌는지 확인할 수 있어요.</p>
+  <nav class="links" aria-label="쪽 안 이동">
+    <a href="#change">한눈에 보는 변화</a><a href="#log">날짜별 기록</a><a href="#parts">실물 부품</a><a href="#learn">실패에서 배운 것</a><a href="#ask">탐구 질문</a><a href="#files">파일</a>
+  </nav>
+</header>
+
+<section class="stage" aria-label="버전별 3D 모델">
+  <div class="wrap">
+    <div id="view">
+      <div id="load">3D 모델을 불러오는 중…</div>
+      <div class="legend">
+        <span><i style="background:#f08a24"></i>본체</span><span><i style="background:#ffe600"></i>밀대</span><span id="lgLever"><i style="background:#2bb3a3"></i>지렛대</span><span><i style="background:#8f8f8a"></i>거치대</span><span><i style="background:#5d6168"></i>솔레노이드</span><span><i style="background:#ff7fa8"></i>마이쭈</span><span id="lgGhost" hidden><i style="background:#4a7bd1"></i>이전 버전</span>
+      </div>
+    </div>
+    <div class="side">
+      <div class="vers" role="group" aria-label="버전 고르기" id="vers"></div>
+      <div>
+        <h2 id="vt">v5</h2>
+        <div id="vd"></div>
+      </div>
+      <div class="rng">
+        <label for="d"><span>솔레노이드 돌기 행정</span><b id="dv">0 mm → 밀대 0 mm</b></label>
+        <input id="d" type="range" min="0" max="10" step="0.5" value="0">
+      </div>
+      <div class="tgs">
+        <button class="tg" id="tGhost" aria-pressed="false">이전 버전 겹쳐 보기</button>
+        <button class="tg" id="tStand" aria-pressed="true">거치대 보이기</button>
+        <button class="tg" id="tHome" aria-pressed="false">시점 처음으로</button>
+      </div>
+      <p class="note">드래그해서 돌리고, 휠이나 두 손가락으로 확대해요. 솔레노이드·마이쭈는 크기를 보여 주는 참고용 상자예요.</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="change">
+  <div class="wrap">
+    <h2>밀대가 움직이는 거리가 3.6배로 늘었어요</h2>
+    <p class="lead">솔레노이드 힘은 6N에서 20N으로 3배 넘게 키웠지만 행정은 끝까지 10mm였어요. 마지막에 지렛대를 넣고 나서야 밀대가 36mm를 움직이게 됐어요.</p>
+    <div class="bars" id="bars"></div>
+  </div>
+</section>
+
+<section class="sec" id="log">
+  <div class="wrap">
+    <h2>날짜별 기록</h2>
+    <p class="lead"><span class="tag f">실패</span>계획대로 안 된 것 <span class="tag i">개선</span>문제를 고친 것 <span class="tag d">결정</span>방향을 정한 것. 저장된 3D 모델은 다섯 단계뿐이에요. 그 사이 중간 모델은 남아 있지 않아 글로만 적었어요.</p>
+    <div id="days"></div>
+  </div>
+</section>
+
+<section class="sec" id="parts">
+  <div class="wrap">
+    <h2>실물 사진이 설계를 바꿨어요</h2>
+    <p class="lead">판매처 치수만 보고 그린 모델은 실물 사진을 보고 두 번 크게 바뀌었어요.</p>
+    <div class="photos">
+      <figure><img src="jf0630b.jpg" alt="JF-0630B 솔레노이드. 위쪽에 스프링과 가로 구멍이 있는 플런저, 아래쪽에 짧은 둥근 돌기" width="211" height="544"><figcaption>JF-0630B (12V 0.3A 6N). 아래쪽 돌기가 짧아서 밀대를 꽂을 수 없었어요.</figcaption></figure>
+      <figure><img src="jf0826b.jpg" alt="JF-0826B 솔레노이드. 더 큰 U자 프레임과 굵은 플런저" width="374" height="599"><figcaption>JF-0826B (12V 2A 20N). 힘은 3배가 넘지만 행정은 똑같이 10mm예요.</figcaption></figure>
+      <figure><img src="hw517.jpg" alt="HW-517 MOSFET 모듈. 파란 기판에 나사 단자 2개와 MOSFET 2개" width="600" height="450"><figcaption>HW-517 MOSFET 모듈. 브레드보드 대신 나사 단자로 솔레노이드를 켜요.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="learn">
+  <div class="wrap">
+    <h2>실패에서 배운 것</h2>
+    <p class="lead">컴퓨터 검사에서 모두 통과했는데도 실물에서 막힌 일이 두 번 있었어요.</p>
+    <div class="lessons">
+      <div><h3>실물부터 재고 찍어요</h3><p>처음 모델은 흔한 솔레노이드 치수로 그렸어요. 실제 부품의 모델명과 사진을 받고 나서 고정 방식을 통째로 바꿨어요. 판매처마다 치수 표기도 달랐어요(30×16×19와 30×20×15).</p></div>
+      <div><h3>계산 검사는 실물 시험을 대신하지 못해요</h3><p>부품끼리 겹치지 않는지, 벽이 얇지 않은지는 컴퓨터로 매번 확인했어요. 하지만 노란 PLA 벽 사이에서 적외선 센서가 제대로 감지하는지, 실제로 얼마나 날아가는지는 직접 해 봐야 알았어요.</p></div>
+      <div><h3>힘이 아니라 속도가 문제였어요</h3><p>6N에서 20N으로 힘을 키워도 멀리 가지 않았어요. 무거운 쇠 플런저가 사탕과 같이 움직이면 에너지 대부분이 플런저로 가요. 지렛대로 사탕 쪽 속도를 높이니 사탕 몫이 마찰을 빼고 약 14%에서 약 28%로 늘었어요(계산 추정).</p></div>
+      <div><h3>조립 순서도 설계예요</h3><p>모양은 맞는데 밀대를 넣을 길이 없던 적이 두 번 있었어요. 부품을 어떤 순서로, 어느 방향으로 넣는지까지 확인해야 실제로 만들 수 있어요.</p></div>
+      <div><h3>거절한 아이디어도 다시 봐요</h3><p>처음에는 PLA 레버가 부러질 것 같아 지렛대를 뺐어요. 마지막에는 레버를 바닥에 눕히고, 응력을 계산하고(약 7MPa), 멈춤 기둥을 달아 걱정을 구조로 풀었어요.</p></div>
+      <div><h3>도구 문제도 기록해요</h3><p>코드는 맞았는데 ESP32 컴파일이 마지막 단계에서 실패했어요. 오류 경로에 한글 Windows 사용자 이름이 있어, 알려진 한글 경로 문제로 보고 데이터 폴더를 영어 경로로 옮겼어요. 개발 환경 문제와 해결 방법도 다음 사람에게 중요한 기록이에요.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="ask">
+  <div class="wrap">
+    <h2>탐구 질문</h2>
+    <ol class="q">
+      <li>솔레노이드 힘을 6N에서 20N으로 늘렸는데 왜 사거리가 그만큼 늘지 않았을까요? 플런저(약 15g), 밀대, 사탕(약 4g)의 질량으로 설명해 보세요.</li>
+      <li>지렛대의 축에서 힘점까지 17mm, 작용점까지 51mm예요. 돌기가 10mm 움직일 때 밀대는 왜 30mm가 아니라 약 36mm 움직일까요? (힌트: 지렛대가 비스듬해질수록 무엇이 달라질까요?)</li>
+      <li>노란 PLA와 검정 PLA 시험 조각에 적외선 센서를 대 보세요. 어떤 색이 적외선을 더 잘 통과시키나요? 왜 그럴까요?</li>
+      <li>버튼을 눌러 장전하는 방식과 자동 대기 방식은 각각 어떤 안전 장점과 위험이 있을까요?</li>
+      <li>이 기록에서 실패 하나를 골라, 그 실패를 더 일찍 알아챌 수 있었던 시험 방법을 제안해 보세요.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="sec" id="files">
+  <div class="wrap">
+    <h2>버전별 파일</h2>
+    <p class="lead">파일 이름을 누르면 내려받아요. 모든 버전의 STL과 모델을 만든 파이썬 코드(build.py)를 버전별로 남겨 두었어요. 출력할 때는 v5를 쓰세요.</p>
+    <div class="scroll">
+      <table>
+        <tr><th>버전</th><th>날짜</th><th>파일</th><th>출력해도 되나요</th></tr>
+        <tr><td>v1</td><td>12월 15일</td><td><a href="v1/body.stl" download="v1_body.stl">body.stl</a>, <a href="v1/pusher.stl" download="v1_pusher.stl">pusher.stl</a>, <a href="v1/stand.stl" download="v1_stand.stl">stand.stl</a>, <a href="v1/build.py" download="v1_build.py">build.py</a></td><td>아니요 (치수 가정, 돌기에 맞지 않음)</td></tr>
+        <tr><td>v2</td><td>12월 15~16일</td><td><a href="v2/body.stl" download="v2_body.stl">body.stl</a>, <a href="v2/pusher.stl" download="v2_pusher.stl">pusher.stl</a>, <a href="v2/stand.stl" download="v2_stand.stl">stand.stl</a>, <a href="v2/build.py" download="v2_build.py">build.py</a></td><td>JF-0630B를 쓸 때만</td></tr>
+        <tr><td>v3</td><td>12월 18일</td><td><a href="v3/body.stl" download="v3_body.stl">body.stl</a>, <a href="v3/pusher.stl" download="v3_pusher.stl">pusher.stl</a>, <a href="v3/stand.stl" download="v3_stand.stl">stand.stl</a>, <a href="v3/build.py" download="v3_build.py">build.py</a></td><td>아니요 (투과형 센서 실패)</td></tr>
+        <tr><td>v4</td><td>12월 19일 오전</td><td><a href="v4/body.stl" download="v4_body.stl">body.stl</a>, <a href="v4/pusher.stl" download="v4_pusher.stl">pusher.stl</a>, <a href="v4/stand.stl" download="v4_stand.stl">stand.stl</a>, <a href="v4/build.py" download="v4_build.py">build.py</a></td><td>지렛대 없이 쓸 때만 (사거리 짧음)</td></tr>
+        <tr><td>v5</td><td>12월 19일 오후</td><td><a href="v5/body.stl" download="v5_body.stl">body.stl</a>, <a href="v5/pusher.stl" download="v5_pusher.stl">pusher.stl</a>, <a href="v5/stand.stl" download="v5_stand.stl">stand.stl</a>, <a href="v5/lever.stl" download="v5_lever.stl">lever.stl</a>, <a href="v5/build.py" download="v5_build.py">build.py</a></td><td>네, 최종 버전</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<footer class="wrap">사거리와 에너지 비율은 계산 추정이고, 실측으로 확인하기 전이에요. 날짜는 한국 시간 기준이에요.</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+<script>
+{
+// ---------- 버전 정보 ----------
+const V={
+ v1:{name:'v1 첫 모델',date:'12월 15일',short:'꽂는 밀대',
+  sol:[30,13,15],solY:0,axis:7.5,plR:3,plLen:58,base:4,t:4,push0:45.6,push1:59.6,flip:false,pushH:15,candy:[30,22,12],mode:'mount',
+  html:'<p><span class="tag d">결정</span>지렛대는 PLA로 부러질 것 같아, 솔레노이드 막대에 밀대를 꽂아 직접 미는 방식으로 시작했어요.</p><p>흔한 JF-0530B(30×13×15mm, 5N급)를 가정했어요. 밀대를 플런저에 M3 나사로 고정하고, 통짜 35° 경사 거치대에 올렸어요. 사탕 길 폭은 26mm예요.</p><p><span class="tag f">실패</span>실제 부품은 다른 모델이었고, 미는 쪽 끝이 짧은 돌기라 밀대를 꽂을 수 없었어요.</p>'},
+ v2:{name:'v2 JF-0630B',date:'12월 15~16일',short:'자유 밀대',
+  sol:[30,16,19],solY:0,axis:9.5,plR:3.5,plLen:58,base:5,t:10,push0:40,push1:56,flip:true,pushH:18.5,candy:[30,22,12],mode:'free',
+  html:'<p><span class="tag i">개선</span>밀대를 고정하지 않고 채널에서 미끄러지게 바꿨어요. 아래 키가 바닥 홈에 걸려 13mm까지만 나가고, 35° 경사로 무게만으로 돌아와요.</p><p>깔때기 밑 결합부(1.0mm → 6mm 테두리), 밀대 넣는 길, 볼트·너트 고정, 속 빈 미끄럼틀 거치대(215 → 82cm³)를 이 단계에서 고쳤어요. 센서는 LED를 떼어 양쪽 벽 구멍에 마주 보게 꽂는 투과형이에요.</p>'},
+ v3:{name:'v3 JF-0826B',date:'12월 18일',short:'1.5배 크게',
+  sol:[26,25,22],solY:0,axis:11,plR:3.7,plLen:57,base:5,t:10,push0:36,push1:52,flip:true,pushH:22.5,candy:[40,26,12],mode:'free',
+  html:'<p><span class="tag d">결정</span>힘이 3배 넘는 JF-0826B(12V 2A 20N)로 바꾸고, 포장째 마이쭈가 걸리지 않게 사탕 길을 1.5배(폭 26 → 39mm, 길이 36 → 54mm)로 키웠어요. 전원은 RC카용 3S 리포 배터리예요.</p><p><span class="tag f">실패</span>LED를 연장한 투과형 센서는 가려도 감지 표시가 계속 켜져 있었어요. 밝은 노란 PLA를 적외선이 통과한 것으로 보여요.</p>'},
+ v4:{name:'v4 센서 모듈 그대로',date:'12월 19일 오전',short:'반사형',
+  sol:[26,25,22],solY:0,axis:11,plR:3.7,plLen:57,base:5,t:10,push0:36,push1:52,flip:true,pushH:22.5,candy:[40,26,12],mode:'free',
+  html:'<p><span class="tag i">개선</span>LED를 떼지 않고 모듈을 옆벽 받침판에 눕혀, 벽에 나란히 뚫은 구멍 2개에 LED를 꽂아요(반사형). 맞은편 벽에는 빛이 빠져나가는 창을 냈고, 본체는 검정 PLA를 권해요.</p><p><span class="tag f">실패</span>실물 시험에서 힘은 충분했지만, 행정 10mm가 짧아 멀리 날아가지 않았어요.</p>'},
+ v5:{name:'v5 1:3 지렛대',date:'12월 19일 오후',short:'지렛대',
+  sol:[26,25,22],solY:-34,axis:11,plR:3.7,plLen:57,base:5,t:10,push0:45,push1:81,flip:true,pushH:22.5,candy:[40,26,12],mode:'lever',
+  html:'<p><span class="tag d">결정</span>솔레노이드를 채널 옆으로 옮기고, 바닥에 눕힌 지렛대를 M3 볼트 축에 달았어요. 돌기가 축에서 17mm 자리를 밀면 51mm 자리가 밀대를 밀어서, 돌기 10mm에 밀대가 약 36mm 움직여요.</p><p>밀대는 뼈대형으로 7g까지 가볍게 했어요. 예상 사거리는 이전의 약 1.4~2배인 0.5~1m예요(계산 추정, 실측 전).</p>'}
+};
+const ORDER=['v1','v2','v3','v4','v5'];
+// 지렛대 운동 (v5)
+const LA=17,LR=51,LT=2.25,RIB=3;
+const levTh=d=>{let lo=-0.5,hi=0.9;for(let i=0;i<50;i++){const m=(lo+hi)/2;(LA*Math.sin(m)+LT*(1-Math.cos(m))<d)?lo=m:hi=m;}return (lo+hi)/2;};
+const ribX=a=>(LT+RIB)/Math.cos(a)+LR*Math.tan(a);
+const pushOf=(v,d)=>V[v].mode==='lever'?ribX(levTh(d))-ribX(0):d;
+
+// ---------- 변화 막대 ----------
+const BARS=[
+ {t:'밀대가 움직이는 거리 (mm)',k:v=>Math.round(pushOf(v,10)),u:'mm'},
+ {t:'솔레노이드 미는 힘 (N, v1은 가정값)',k:v=>({v1:5,v2:6,v3:20,v4:20,v5:20})[v],u:'N'},
+ {t:'사탕 길 폭 (mm)',k:v=>({v1:26,v2:26,v3:39,v4:39,v5:39})[v],u:'mm'},
+ {t:'출력 필라멘트 부피 (cm³, 모든 부품)',k:v=>({v1:213.6,v2:150.4,v3:212.8,v4:213.9,v5:300.9})[v],u:'cm³'}
+];
+document.getElementById('bars').innerHTML=BARS.map(b=>{const vals=ORDER.map(b.k),mx=Math.max(...vals);
+ return '<div class="bar"><h3>'+b.t+'</h3>'+ORDER.map((v,i)=>'<div class="row'+(i===4?' last':'')+'"><span>'+v+'</span><div class="t"><span style="width:'+(vals[i]/mx*100).toFixed(1)+'%"></span></div><em>'+vals[i]+' '+b.u+'</em></div>').join('')+'</div>';}).join('');
+
+// ---------- 날짜별 기록 ----------
+const DAYS=[
+ {d:'12월 15일',s:'아이디어 → v1 → v2',ev:[
+  ['d','아이디어: 로봇팔이 내려놓은 마이쭈 날리기','목표 거리는 1m 이내예요. 직접 타격, 캐터펄트(고무줄 + 솔레노이드 걸쇠), 플리퍼(지렛대) 세 방식을 비교했고, 1m 이내라면 1:3 지렛대가 좋다는 제안이 나왔어요.'],
+  ['d','지렛대 대신 직접 밀기를 골랐어요','학교에서는 PLA만 쓸 수 있는데, 레버를 치는 방식은 쉽게 부서질 것 같았어요. 그래서 솔레노이드 막대에 밀대를 꽂아 미는 방식으로 정했어요.','v1'],
+  ['f','실제 솔레노이드가 달랐어요','첫 모델은 흔한 JF-0530B 치수로 그렸는데, 무한상상실에 있던 것은 JF-0630B(30×16×19mm, 12V 0.3A 6N)였어요. 받침을 넓히고 높였어요.'],
+  ['f','밀대를 꽂을 수 없었어요','실물 사진을 보니 미는 쪽 끝은 짧은 둥근 돌기였어요. 스프링과 가로 구멍이 있는 쪽은 당기는 쪽이었어요. 밀대를 고정하지 않고 채널에서 미끄러지게 바꿨어요. 밀대 아래 키가 바닥 홈에 걸려 13mm까지만 나가고, 경사 때문에 무게로 돌아와요.'],
+  ['f','깔때기 밑 결합부가 너무 얇았어요','선생님이 화면에서 보고 지적했어요. 잘라서 재 보니 1.0mm까지 얇은 곳이 있었고, 원인은 깔때기 안쪽을 파내는 형상의 기울기 오류였어요. 밑단에 6mm 보강 테두리를 둘렀어요.'],
+  ['i','밀대가 빠지지 않는지 검증했어요','들어 올리고 기울이는 충돌 계산을 해 보니, 키 높이 2mm로는 0.5mm만 홈에 물려 있었어요. 키를 3mm, 6×10mm로 키웠어요.'],
+  ['f','밀대를 넣을 자리가 없었어요','조립 순서를 정리하다 보니 밀대를 위에서 넣을 틈이 없었어요. 깔때기를 4mm 앞으로 옮기고 "밀대 먼저, 솔레노이드 나중" 순서를 정했어요.'],
+  ['i','거치대와 발사대를 고정했어요','처음에는 턱에 올려두기만 했어요. M3 나사를 넣었는데, 앞 나사 자리는 깔때기가 덮어 드라이버가 닿지 않았고 구멍이 거치대 앞으로 뚫려 나왔어요. 깔때기 바로 아래로 옮겼어요.'],
+  ['i','거치대 속을 비웠어요','필라멘트가 너무 많이 든다는 의견에 속 빈 미끄럼틀 구조로 바꿨어요(215 → 82cm³). 볼트·너트로 단단히 고정해요. 검증에서 경사판 밑 리브가 공중에서 시작해 출력이 안 되는 문제가 나와서 바닥까지 내렸어요.'],
+  ['i','ESP32 전자부와 배선도','ESP32, IRLZ44N MOSFET, 적외선 LED·포토트랜지스터, 장전 버튼으로 구성했어요. 릴레이 모듈도 쓸 수 있게 했어요. 3D 배선도를 만들었지만 "일반 배선도로 하자"는 의견에 회로도로 바꾸고, 초보자용 10단계 배선도를 따로 더했어요.']]},
+ {d:'12월 16일',s:'센서 방식 두 번 바꿈',ev:[
+  ['d','센서를 모듈로 바꿨어요','FC-51형 반사형 모듈 기준으로 벽 바깥 받침과 맞은편 창을 설계했어요.'],
+  ['d','LED를 연장해 마주 보게 꽂기로 했어요','모듈의 송신·수신 LED를 떼어 전선을 늘리고, 양쪽 벽 구멍(Ø5.2)에 마주 보게 꽂는 투과형으로 바꿨어요. LED 끝이 채널로 나오지 않게 구멍 바깥에 짧은 관(Ø9)을 붙였어요.','v2'],
+  ['i','MOSFET 모듈(HW-517)을 더했어요','나사 단자로 연결하는 모듈 방식을 회로도의 세 번째 선택지로 넣었어요. 모듈에 없는 1N4007 다이오드는 꼭 따로 달아요.']]},
+ {d:'12월 18일',s:'v3, 실물 조립 시작',ev:[
+  ['f','ESP32 코드가 컴파일되지 않았어요','코드는 맞았지만 마지막 링크 단계에서 ESP32 라이브러리를 찾지 못했어요. 오류에 나온 경로에 한글 Windows 사용자 이름이 들어 있어, 알려진 한글 경로 문제로 보고 설정 파일(arduino-cli.yaml)로 데이터 폴더를 C:\\arduino로 옮겼어요. IDE가 계속 로딩되면 설정 폴더 이름을 바꿔 초기화하고, 설정 창이 비면 보드 주소를 설정 파일에 직접 넣었어요.'],
+  ['d','더 센 솔레노이드, 1.5배 큰 사탕 길','JF-0826B(12V 2A 20N)로 바꾸고, 포장째 마이쭈가 걸리지 않게 사탕 길을 1.5배로 키웠어요. 대용량 마이쭈는 720g에 약 180개라 낱개가 약 4g이에요. 포장 낱개 치수는 찾지 못해 45×30×14mm 이하로 가정했어요.','v3'],
+  ['i','사거리 예상을 낮춰 고쳤어요','처음에는 0.5~1.5m라고 했는데, 검증에서 과장이라는 지적이 나와 0.3~1m로 고쳤어요.'],
+  ['d','전원: RC카용 3S 리포 배터리','7200mAh 리포에 5A 퓨즈, DC 5A 스위치, 리포 경보기를 달았어요. ESP32로 전압을 재는 기능은 넣지 않기로 했어요.'],
+  ['f','투과형 센서가 감지하지 못했어요','LED를 연장해 마주 보게 꽂았더니, 사이를 가려도 모듈 LED가 계속 켜져 있었어요. 원인 후보는 밝은 노란 PLA를 통과하는 적외선, 송신·수신 LED가 바뀐 것, 약한 신호였어요.'],
+  ['i','버튼 장전을 없앴어요','버튼을 눌러 장전하는 것이 번거로워, 사탕을 넣어도 될 때 RGB LED가 초록으로 켜지는 자동 대기 방식으로 바꿨어요. 파랑 깜박임은 곧 발사, 빨강은 쉼, 빨강 깜박임은 걸림, 노랑은 일시정지예요.']]},
+ {d:'12월 19일',s:'v4 → v5',ev:[
+  ['i','센서 모듈을 그대로 쓰기로 했어요','LED를 연장하지 않고, 옆벽에 LED 구멍 2개를 나란히 뚫어 모듈을 그대로 꽂아요(반사형). 검증에서 0.2mm 얇은 조각, 너무 앞에 있던 센서 위치(85 → 72mm), 구멍 지름(5.4 → 5.6mm)이 지적돼 고쳤어요.','v4'],
+  ['f','멀리 날아가지 않았어요','실물 시험에서 힘은 충분했지만 행정 10mm가 짧았어요. 계산해 보니 무거운 쇠 플런저(약 15g)와 밀대(약 10g)가 사탕(약 4g)과 같이 움직여, 솔레노이드가 한 일 가운데 사탕 몫이 약 14%뿐이었어요.'],
+  ['d','처음 제안됐던 지렛대로 돌아왔어요','1:3 지렛대를 바닥에 눕혀 M3 볼트 축에 달았어요. 부러질 걱정은 응력 계산(약 7MPa), 반원기둥 받이, 39° 멈춤 기둥으로 풀었어요. 밀대는 7g 뼈대형으로 가볍게 했어요.','v5'],
+  ['i','검증에서 나온 네 가지를 고쳤어요','볼트 머리 홈이 얕아 본체가 들뜰 뻔했어요(깊이 3.7mm로). 밀대를 위에서 넣을 수 없어 깔때기 테두리를 줄이고 조립 순서를 바꿨어요. 밀대 기둥 밑 오버행을 없앴고, 사거리 예상(0.6~2m)을 0.5~1m로 낮췄어요.']]}
+];
+const TAG={f:'<span class="tag f">실패</span>',i:'<span class="tag i">개선</span>',d:'<span class="tag d">결정</span>'};
+document.getElementById('days').innerHTML=DAYS.map(D=>'<div class="day"><h3>'+D.d+'<small>'+D.s+'</small></h3><div>'+D.ev.map(e=>'<div class="ev"><h4>'+TAG[e[0]]+e[1]+'</h4><p>'+e[2]+'</p>'+(e[3]?'<button class="ver" data-v="'+e[3]+'">'+V[e[3]].name+' 3D로 보기</button>':'')+'</div>').join('')+'</div></div>').join('');
+
+
+// ---------- 3D ----------
+const view=document.getElementById('view');
+const verBox=document.getElementById('vers');
+verBox.innerHTML=ORDER.map(v=>'<button data-v="'+v+'" aria-pressed="false"><b>'+v+'</b><small>'+V[v].short+'</small></button>').join('');
+const vt=document.getElementById('vt'),vd=document.getElementById('vd'),dIn=document.getElementById('d'),dv=document.getElementById('dv');
+let cur='v5',ghost=false,showStand=true,models=null;
+
+if(!window.THREE||!THREE.OrbitControls||!THREE.STLLoader){
+  document.getElementById('load').textContent='3D 라이브러리를 불러오지 못했어요. 버전 설명은 볼 수 있어요.';
+  const showText=v=>{cur=v;verBox.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));vt.textContent=V[v].name+' · '+V[v].date;vd.innerHTML=V[v].html;document.getElementById('lgLever').hidden=V[v].mode!=='lever';};
+  verBox.addEventListener('click',e=>{const b=e.target.closest('button');if(b)showText(b.dataset.v);});
+  document.getElementById('days').addEventListener('click',e=>{const b=e.target.closest('.ver');if(b){showText(b.dataset.v);document.querySelector('.stage').scrollIntoView();}});
+  showText(V[location.hash.slice(1)]?location.hash.slice(1):'v5');
+} else {
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.domElement.setAttribute('role','img');renderer.domElement.setAttribute('aria-label','버전별 발사기 3D 모델. 드래그해서 돌려 볼 수 있어요.');view.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(35,1,1,8000);
+const ctr=new THREE.OrbitControls(cam,renderer.domElement);ctr.enableDamping=true;
+const home=()=>{cam.position.set(230,290,470);ctr.target.set(60,58,0);ctr.update();};home();
+scene.add(new THREE.HemisphereLight(0xffffff,0x707070,0.75));
+const dl=new THREE.DirectionalLight(0xffffff,0.75);dl.position.set(200,400,250);scene.add(dl);
+const root=new THREE.Group();root.rotation.x=-Math.PI/2;scene.add(root);
+const grid=new THREE.GridHelper(900,18,0x999994,0xbdbdb8);grid.position.set(80,0,0);scene.add(grid);
+const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.6,metalness:.05});
+const gmat=new THREE.MeshBasicMaterial({color:0x4a7bd1,transparent:true,opacity:.16,depthWrite:false});
+const gline=new THREE.LineBasicMaterial({color:0x4a7bd1,transparent:true,opacity:.55});
+const th=35*Math.PI/180,C=Math.cos(th),S=Math.sin(th);
+const loader=new THREE.STLLoader();
+const geo={};
+const b64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer;};
+function getGeo(v,n){const k=v+n;if(!geo[k]&&models[v][n]){const g=loader.parse(b64(models[v][n]));g.computeVertexNormals();geo[k]=g;}return geo[k];}
+
+let asm=null,ghostG=null,parts={};
+function bodyFrame(cfg){const g=new THREE.Group();g.position.set(6*C,0,cfg.t/C+6*S);g.rotation.y=-th;return g;}
+function build(v){
+  const cfg=V[v];const A=new THREE.Group();const B=bodyFrame(cfg);A.add(B);
+  const st=new THREE.Mesh(getGeo(v,'stand'),mat(0x8f8f8a));A.add(st);
+  B.add(new THREE.Mesh(getGeo(v,'body'),mat(0xf08a24)));
+  const pu=new THREE.Mesh(getGeo(v,'pusher'),mat(0xffe600));
+  if(cfg.flip){pu.rotation.x=Math.PI;pu.position.set(cfg.push0,0,cfg.base+cfg.pushH);}else pu.position.set(cfg.push0,0,cfg.base);
+  B.add(pu);
+  const so=new THREE.Mesh(new THREE.BoxGeometry(...cfg.sol),mat(0x5d6168));so.position.set(3.3+cfg.sol[0]/2,cfg.solY,cfg.base+cfg.sol[2]/2);B.add(so);
+  const pg=new THREE.CylinderGeometry(cfg.plR,cfg.plR,cfg.plLen,20);pg.rotateZ(Math.PI/2);
+  const pl=new THREE.Mesh(pg,new THREE.MeshStandardMaterial({color:0xb8bcc2,metalness:.7,roughness:.3}));
+  const nubX=3+cfg.sol[0]+4;const plX=(cfg.mode==='mount'?cfg.push0+11:nubX)-cfg.plLen/2;
+  pl.position.set(plX,cfg.solY,cfg.base+cfg.axis);B.add(pl);
+  let lev=null;
+  if(models[v].lever){lev=new THREE.Group();lev.position.set(38.25,-51,cfg.base+7);lev.add(new THREE.Mesh(getGeo(v,'lever'),mat(0x2bb3a3)));B.add(lev);}
+  const ca=new THREE.Mesh(new THREE.BoxGeometry(...cfg.candy),mat(0xff7fa8));B.add(ca);
+  return {A,B,st,pu,pl,plX,lev,ca,cfg};
+}
+function buildGhost(v){
+  const cfg=V[v];const A=new THREE.Group();const B=bodyFrame(cfg);A.add(B);
+  for(const n of ['body','stand']){const g=getGeo(v,n);const m=new THREE.Mesh(g,gmat);const e=new THREE.LineSegments(new THREE.EdgesGeometry(g,25),gline);
+    if(n==='body'){B.add(m);B.add(e);}else{A.add(m);A.add(e);}}
+  return A;
+}
+function pose(d){
+  if(!asm)return;const c=asm.cfg,p=pushOf(cur,d);
+  const px=c.push0+p;asm.pu.position.x=px;
+  asm.pl.position.x=asm.plX+d;
+  if(asm.lev)asm.lev.rotation.z=-levTh(d);
+  asm.ca.position.set(c.push1+p+c.candy[0]/2+0.5,0,c.base+c.candy[2]/2+0.2);
+  dv.textContent=(+d).toFixed(1).replace('.0','')+' mm → 밀대 '+p.toFixed(0)+' mm';
+}
+function show(v,fromHash){
+  cur=v;
+  verBox.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
+  vt.textContent=V[v].name+' · '+V[v].date;vd.innerHTML=V[v].html;document.getElementById('lgLever').hidden=V[v].mode!=='lever';
+  if(models){
+    if(asm)root.remove(asm.A);if(ghostG){root.remove(ghostG);ghostG=null;}
+    asm=build(v);asm.st.visible=showStand;root.add(asm.A);
+    const i=ORDER.indexOf(v);
+    if(ghost&&i>0){ghostG=buildGhost(ORDER[i-1]);root.add(ghostG);}
+    document.getElementById('lgGhost').hidden=!(ghost&&i>0);
+    pose(+dIn.value);
+  }
+  if(!fromHash&&location.hash!=='#'+v){try{history.replaceState(null,'','#'+v);}catch(e){}}
+}
+verBox.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v);});
+document.getElementById('days').addEventListener('click',e=>{const b=e.target.closest('.ver');if(b){show(b.dataset.v);document.querySelector('.stage').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}});
+dIn.addEventListener('input',()=>pose(+dIn.value));
+document.getElementById('tGhost').addEventListener('click',e=>{ghost=!ghost;e.currentTarget.setAttribute('aria-pressed',ghost);show(cur,true);});
+document.getElementById('tStand').addEventListener('click',e=>{showStand=!showStand;e.currentTarget.setAttribute('aria-pressed',showStand);if(asm)asm.st.visible=showStand;});
+document.getElementById('tHome').addEventListener('click',home);
+const fromHash=()=>{const h=location.hash.slice(1);if(V[h])show(h,true);};
+window.addEventListener('hashchange',fromHash);
+show(V[location.hash.slice(1)]?location.hash.slice(1):'v5',true);
+
+const ro=new ResizeObserver(()=>{const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();});
+ro.observe(view);
+(function tick(){ctr.update();renderer.render(scene,cam);requestAnimationFrame(tick);})();
+
+// 모델 불러오기 (진행 표시)
+const loadEl=document.getElementById('load');
+fetch('models.json').then(async r=>{
+  if(!r.ok)throw 0;
+  const rd=r.body&&r.body.getReader?r.body.getReader():null;
+  if(!rd)return r.json();
+  let got=0;const ch=[];
+  for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;loadEl.textContent='3D 모델을 불러오는 중… '+(got/1048576).toFixed(1)+' MB';}
+  const all=new Uint8Array(got);let o=0;for(const c of ch){all.set(c,o);o+=c.length;}
+  return JSON.parse(new TextDecoder().decode(all));
+}).then(d=>{models=d;loadEl.remove();show(cur,true);})
+.catch(()=>{loadEl.textContent='모델 파일을 불러오지 못했어요.';});
+}
+}
+</script>
+<script src="../../../toolbox-nav.js"></script>
+</body>
+</html>

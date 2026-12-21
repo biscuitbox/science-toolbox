@@ -1,0 +1,310 @@
+"""마이쭈 솔레노이드 발사기 - PLA 3D 모델 생성 (단위 mm)
+기준 솔레노이드: JF-0826B 12V 2A 20N (열린 프레임 26x25x22, 전체 길이 약 57, 플런저 약 Ø7.4, 스트로크 10)
+치수는 판매처 표기값(26x25x22, 23x26, 57)이라 실물을 재서 SOL_L/SOL_W/SOL_H/NUB_EXPOSE를 맞출 것.
+실물 사진: 위쪽=스프링+가로 구멍이 있는 당김 쪽, 아래쪽=짧은 돌기(미는 쪽).
+2026-12-18: 마이쭈 대용량(낱개 약 4g) 포장째 걸리지 않게 사탕 길을 1.5배로 키움(폭 26->39, 길이 36->54).
+전원을 넣으면 돌기가 10mm 튀어나와 자유롭게 미끄러지는 밀대를 친다. 밀대는 경사 때문에 무게로 돌기 쪽으로 돌아온다.
+"""
+import json, sys
+import numpy as np
+import trimesh
+from manifold3d import Manifold
+
+# ---------------- 파라미터 ----------------
+SOL_L, SOL_W, SOL_H = 26.0, 25.0, 22.0   # 솔레노이드 프레임 (축 방향 길이, 폭, 높이) - 넓은 면 25가 옆으로
+PLUNGER_D = 7.4
+SPRING_D = 16.0       # 뒤쪽 스프링 바깥지름 (사진 추정) - 뒤 받침벽 홈 폭에 사용
+TAIL_L = 27.0         # 프레임 뒷면에서 당김 쪽 플런저 끝까지 (전체 57 - 프레임 26 - 돌기 4)
+AXIS_Z = SOL_H / 2                        # 바닥면 기준 플런저 중심 높이
+CLR = 0.6                                 # 끼움 여유 (축 방향)
+SOL_SIDE_CLR = 1.0                        # 솔레노이드 옆 여유 (판매처 폭 표기 25~26이 섞여 있어 넉넉히)
+
+CANDY_CH_W = 39.0      # 사탕 채널 안쪽 폭 (이전 26mm의 1.5배, 포장 낱개 폭 + 여유)
+SLOT_L = 54.0          # 깔때기 아래 사탕 자리 길이 (이전 36mm의 1.5배)
+WALL = 3.0             # 채널 벽 두께
+CH_H = 24.0            # 채널 벽 높이 (바닥 위) - 깔때기 밑 통로 높이
+BASE_T = 5.0           # 바닥판 두께 (키 홈 아래 1.5mm 남김)
+BASE_W = CANDY_CH_W + 2 * WALL + 8.0   # 53
+
+FUN_H = 45.0           # 깔때기 높이
+FUN_T = 3.0            # 깔때기 벽 두께
+COLLAR_H = 8.0         # 깔때기 밑단 보강 테두리 높이
+COLLAR_M = 6.0         # 테두리가 깔때기 뒤로 나오는 길이
+COLLAR_T = 6.0         # 밑단 테두리 벽 두께 (수평, 깔때기 벽 3mm의 두 배)
+FUN_SIDE_ANG = 60.0    # 깔때기 좌우 벽 각도 (수평 기준)
+FUN_FRONT_ANG = 55.0   # 깔때기 앞 벽 각도 (기울이면 더 가팔라짐)
+
+TILT = 35.0            # 발사 각도 (거치대 경사)
+
+PUSH_W = CANDY_CH_W - 0.8
+PUSH_L = 16.0
+PUSH_H = CH_H - 1.5    # 깔때기 밑 브리지와 1.5mm 틈
+NUB_EXPOSE = 4.0       # 정지 상태에서 미는 쪽 돌기가 본체 앞면 밖으로 나온 길이 (사진 추정, 실측 권장)
+TONGUE_L = 3.0         # 밀대 뒤 혀(돌기를 받는 부분) 길이 - 앞 받침벽 홈 안으로 들어감
+TONGUE_W = 8.0
+KEY_W, KEY_H, KEY_L = 6.0, 3.0, 10.0   # 밀대 아래 키 (바닥 홈에서 움직여 튀어나가지 않게)
+KEY_X = 3.0            # 밀대 뒷면에서 키 시작까지
+SLOT_EXTRA = 3.0
+STROKE = 10.0
+
+# x 배치 (앞쪽이 +x)
+X_SOL0 = 3.0
+X_SOL1 = X_SOL0 + SOL_L + CLR             # 33.6
+X_FW1 = X_SOL1 + 3.0                      # 앞 받침벽 끝 36.6
+X_NUB = X_SOL0 + SOL_L + NUB_EXPOSE      # 돌기 끝 (정지)
+X_PUSH0 = X_NUB + TONGUE_L               # 정지 상태 밀대 본체 뒷면 (혀 끝이 돌기에 닿음)
+assert X_PUSH0 > X_FW1 + 1
+X_PUSH1 = X_PUSH0 + PUSH_L                # 밀대 앞면 = 사탕 뒤끝
+FUN_SHIFT = 4.0        # 깔때기를 밀대 앞면보다 4mm 앞에서 시작 - 밀대를 위에서 수직으로 넣을 수 있게
+X_SLOT1 = X_PUSH1 + FUN_SHIFT + SLOT_L
+SENSOR_X = (X_PUSH1 + X_SLOT1) / 2 + 4      # 적외선 LED 구멍 x 위치
+BASE_L = X_SLOT1 + 15.0                   # 앞쪽 발사 레일 15mm
+# 적외선 LED 구멍 (센서 모듈에서 떼어 전선을 연장한 송신·수신 LED를 양쪽 벽에 끼움)
+LED_HOLE_D = 5.2       # 5mm LED. 3mm LED면 3.2로 바꿔 다시 만들기
+LED_Z = 6.0            # 채널 바닥 위 높이
+LED_LEN = 8.7          # LED 테두리부터 끝까지 길이 (5mm LED)
+BOSS_D = 9.0           # 바깥 관 지름 (거치대 옆 턱 위로 0.5mm 띄움)
+SCREWS = [(18.0, -21.5), (18.0, 21.5), (X_SLOT1 - 6.0, 0.0)]   # 본체 기준 나사 위치 (뒤 2개는 바닥 날개, 앞 1개는 깔때기 바로 아래 바닥 - 깔때기 위에서 드라이버가 닿음)
+
+
+def box(x0, x1, y0, y1, z0, z1):
+    x0, x1 = min(x0, x1), max(x0, x1)
+    y0, y1 = min(y0, y1), max(y0, y1)
+    return Manifold.cube([x1 - x0, y1 - y0, z1 - z0]).translate([x0, y0, z0])
+
+
+def hull(points):
+    return Manifold.hull_points([list(map(float, p)) for p in points])
+
+
+def rect_pts(x0, x1, y0, y1, z):
+    return [(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)]
+
+
+def cyl_x(d, length, x0, y, z, seg=48):
+    c = Manifold.cylinder(length, d / 2, d / 2, seg)
+    return c.rotate([0, 90, 0]).translate([x0, y, z])
+
+
+def cyl_z(d, h, x, y, z0, seg=48):
+    return Manifold.cylinder(h, d / 2, d / 2, seg).translate([x, y, z0])
+
+
+# ---------------- 본체 ----------------
+def make_body():
+    floor = BASE_T
+    hw = BASE_W / 2
+    body = box(0, BASE_L, -hw, hw, 0, floor)
+
+    # 솔레노이드 받침: 좌우 벽
+    sw = SOL_W / 2 + SOL_SIDE_CLR / 2
+    for s in (-1, 1):
+        y0, y1 = (sw, sw + 2.5) if s > 0 else (-sw - 2.5, -sw)
+        body += box(X_SOL0, X_SOL1, y0, y1, floor, floor + 10)
+    # 뒤 받침벽 / 앞 받침벽 (플런저·스프링 통과용 U홈)
+    for (xa, xb, notch_w) in ((0, X_SOL0, SPRING_D + 2.0), (X_SOL1, X_FW1, 12.0)):
+        wall = box(xa, xb, -sw - 2.5, sw + 2.5, floor, floor + 14)
+        wall -= box(xa - 1, xb + 1, -notch_w / 2, notch_w / 2, floor, floor + 30)
+        body += wall
+
+    # 사탕/밀대 채널 좌우 벽
+    cw = CANDY_CH_W / 2
+    for s in (-1, 1):
+        y0, y1 = (cw, cw + WALL) if s > 0 else (-cw - WALL, -cw)
+        body += box(X_SOL1, BASE_L, y0, y1, floor, floor + CH_H)
+
+    # 깔때기
+    zb = floor + CH_H
+    zt = zb + FUN_H
+    side_run = FUN_H / np.tan(np.radians(FUN_SIDE_ANG))
+    front_run = FUN_H / np.tan(np.radians(FUN_FRONT_ANG))
+    ix0, ix1 = X_PUSH1 + FUN_SHIFT, X_SLOT1
+    iy = cw
+    inner = hull(rect_pts(ix0, ix1, -iy, iy, zb - 0.01) +
+                 rect_pts(ix0, ix1 + front_run, -iy - side_run, iy + side_run, zt + 0.01))
+    # 같은 기울기로 위아래 5mm 연장한 절단체 (벽 두께가 밑단에서 얇아지지 않게)
+    ks, kf = side_run / FUN_H, front_run / FUN_H
+    inner_ext = hull(rect_pts(ix0, ix1 - 5 * kf, -iy + 5 * ks, iy - 5 * ks, zb - 5) +
+                     rect_pts(ix0, ix1 + front_run + 5 * kf, -iy - side_run - 5 * ks, iy + side_run + 5 * ks, zt + 5))
+    t = FUN_T
+    outer = hull(rect_pts(ix0 - t, ix1 + t, -iy - t, iy + t, zb) +
+                 rect_pts(ix0 - t, ix1 + front_run + t, -iy - side_run - t, iy + side_run + t, zt))
+    funnel = outer - inner_ext
+    # 밑단 보강 테두리: 채널 벽 위에 두꺼운 고리를 두르고 깔때기와 한 덩어리로
+    yo = cw + COLLAR_T
+    zc = zb + COLLAR_H
+    collar = hull(rect_pts(ix0 - COLLAR_M, ix1 + COLLAR_T, -yo, yo, zb - 0.01) +
+                  rect_pts(ix0 - COLLAR_M, ix1 + COLLAR_T + COLLAR_H * kf,
+                           -yo - COLLAR_H * ks, yo + COLLAR_H * ks, zc)) - inner_ext
+    # 테두리 아래 채널 벽을 바깥으로 1mm 두껍게 (바닥부터 테두리까지 이어지게)
+    for s in (-1, 1):
+        y0, y1 = (cw, yo) if s > 0 else (-yo, -cw)
+        body += box(ix0 - COLLAR_M, ix1 + COLLAR_M, y0, y1, floor, zb)
+    body += funnel + collar
+    _ = inner
+
+    # 아래로 채널 안쪽은 비움 (깔때기 벽이 채널 안으로 내려오지 않게)
+    body -= box(X_SOL1 + 0.01, BASE_L + 1, -cw, cw, floor, zb)
+
+    # 밀대 키가 움직이는 바닥 홈 (뒤로는 돌기가 짧을 때 여유, 앞으로는 스트로크+여유에서 멈춤)
+    kx0 = X_PUSH0 + KEY_X - 4.5   # 밀대를 앞 받침벽에 붙여 내려도 키가 홈에 들어가게 1.5mm 더 뒤로
+    kx1 = X_PUSH0 + KEY_X + KEY_L + STROKE + SLOT_EXTRA
+    body -= box(kx0, kx1, -KEY_W / 2 - 0.4, KEY_W / 2 + 0.4, floor - KEY_H - 0.5, floor + 1)
+
+    # 케이블타이 구멍 (솔레노이드 고정, 2줄)
+    for xc in (X_SOL0 + 7, X_SOL1 - 7):
+        for s in (-1, 1):
+            yc = s * (sw + 2.5 + 2.0)
+            body -= box(xc - 2.5, xc + 2.5, yc - 1.5, yc + 1.5, -1, floor + 1)
+        # 바닥 아래 케이블타이 홈 (본체가 거치대에서 들뜨지 않게)
+        body -= box(xc - 2.5, xc + 2.5, -(sw + 2.5 + 3.7), sw + 2.5 + 3.7, -1, 1.5)
+
+    # 거치대 고정 볼트 구멍 (M3 x 14 볼트 3개, 거치대 밑면 너트 홈의 너트로 조임)
+    for (sx, sy) in SCREWS:
+        body -= cyl_z(3.4, floor + 2, sx, sy, -1)
+    # 앞쪽 나사는 사탕 길 바닥이라 접시머리용으로 파서 머리가 바닥과 같은 높이
+    fx, fy = SCREWS[-1]
+    body -= Manifold.cylinder(1.8, 1.7, 3.5, 32).translate([fx, fy, floor - 1.79])
+
+    # 적외선 LED 구멍 (마주 보는 투과형 감지, 양쪽 벽).
+    # 센서 모듈(FC-51형)의 송신·수신 LED를 떼어 전선을 연장해 양쪽에서 끼움. 사탕이 빛을 가리면 감지.
+    xs = SENSOR_X
+    # 벽(6mm)만으로는 LED(테두리~끝 8.7mm)가 채널 안으로 튀어나오므로 바깥에 짧은 관을 붙여
+    # LED 테두리가 관 끝에 걸렸을 때 LED 끝이 안쪽 벽면보다 살짝 들어가게 함
+    yo = cw + COLLAR_T
+    boss_l = LED_LEN + 0.8 - COLLAR_T
+    for s in (-1, 1):
+        b = Manifold.cylinder(boss_l + 0.5, BOSS_D / 2, BOSS_D / 2, 40).rotate([-90 * s, 0, 0]).translate([xs, s * (yo - 0.5), floor + LED_Z])
+        body += b
+    hole = Manifold.cylinder(BASE_W + 20, LED_HOLE_D / 2, LED_HOLE_D / 2, 32).rotate([90, 0, 0]).translate([xs, (BASE_W + 20) / 2, floor + LED_Z])
+    body -= hole
+
+    # 바닥 아래 모서리 모따기 대신 앞쪽 레일 끝을 살짝 깎음 (사탕 걸림 방지)
+    return body, dict(sensor_x=xs)
+
+
+# ---------------- 밀대 ----------------
+def make_pusher():
+    """조립 좌표: 원점 = 밀대 본체 뒷면, 바닥면 z=0 (채널 바닥 위)"""
+    hw = PUSH_W / 2
+    p = box(0, PUSH_L, -hw, hw, 0, PUSH_H)
+    # 뒤 혀: 앞 받침벽 홈 안으로 들어가 돌기를 받음
+    p += box(-TONGUE_L, 0.01, -TONGUE_W / 2, TONGUE_W / 2, 0, PUSH_H)
+    # 아래 키: 바닥 홈 안에서만 움직여 밀대가 튀어나가지 않음
+    p += box(KEY_X, KEY_X + KEY_L, -KEY_W / 2, KEY_W / 2, -KEY_H, 0.01)
+    # 경량화 포켓 (아래에서 파서 윗면은 막힘 - 사탕 걸림 방지, 가운데 리브 6mm)
+    for s in (-1, 1):
+        y0, y1 = (3.0, hw - 2.0) if s > 0 else (-hw + 2.0, -3.0)
+        p -= box(2.0, PUSH_L - 3.0, y0, y1, -1, PUSH_H - 3.0)
+    return p
+
+
+# ---------------- 경사 거치대 ----------------
+DECK_T = 6.0           # 거치대 경사판 두께
+SIDE_T = 5.0           # 옆 프레임 두께
+POST_W = 10.0          # 앞 기둥 길이 방향 폭 (x)
+POST_T = 9.0           # 앞 기둥 두께 (y, 옆 프레임 안쪽으로)
+NUT_AF = 5.7           # M3 너트 맞변 5.5 + 여유
+NUT_D = 2.8            # 너트 홈 깊이 (M3 너트 2.4)
+
+
+def make_stand(body_len):
+    """속이 빈 미끄럼틀형 거치대: 경사판 + 옆 프레임(삼각 트러스) + 앞 기둥 + 바닥 가로대.
+    경사판 아래는 비어 있어 너트를 아래에서 넣는다."""
+    th = np.radians(TILT)
+    clr = 0.5
+    lip = 3.0
+    w = BASE_W + 2 * (clr + lip)
+    deck_len = body_len + 6.0          # 경사면 길이
+    t = 10.0                           # 뒤끝 경사면 높이 기준 (뒤로 나온 솔레노이드 꼬리가 책상에 닿지 않게)
+    z0 = t / np.cos(th)                # 경사면 뒤끝 높이
+    run = deck_len * np.cos(th)
+    zs = lambda x: z0 + x * np.tan(th)                 # 경사면(윗면) 높이
+    zu = lambda x: zs(x) - DECK_T / np.cos(th)         # 경사판 아랫면 높이
+
+    def on_slope(m):
+        return m.rotate([0, -TILT, 0]).translate([0, 0, z0])
+
+    def side_prism(pts_xz, y0, y1):
+        pts = []
+        for (x, z) in pts_xz:
+            pts += [(x, y0, z), (x, y1, z)]
+        return hull(pts)
+
+    # 1) 경사판
+    stand = on_slope(box(0, deck_len, -w / 2, w / 2, -DECK_T, 0))
+    # 2) 옆 프레임: 삼각형 판에서 창을 뚫어 테두리(바닥 6, 앞 기둥, 경사판 밑 7)만 남김
+    xf = run                                           # 앞 끝
+    for s in (-1, 1):
+        y0, y1 = (w / 2 - SIDE_T, w / 2) if s > 0 else (-w / 2, -w / 2 + SIDE_T)
+        tri = side_prism([(0, 0), (xf, 0), (xf, zs(xf)), (0, zs(0))], y0, y1)
+        # 창 2개 (가운데 세로 기둥 남김)
+        xm = xf * 0.5
+        for (xa, xb) in ((14.0, xm - 4.0), (xm + 4.0, xf - POST_W)):
+            win = side_prism([(xa, 6.0), (xb, 6.0), (xb, zu(xb) - 7.0), (xa, zu(xa) - 7.0)], y0 - 1, y1 + 1)
+            tri -= win
+        stand += tri
+        # 앞 기둥 (두껍게)
+        yp0, yp1 = (w / 2 - POST_T, w / 2) if s > 0 else (-w / 2, -w / 2 + POST_T)
+        stand += side_prism([(xf - POST_W, 0), (xf, 0), (xf, zu(xf) + 0.5), (xf - POST_W, zu(xf - POST_W) + 0.5)], yp0, yp1)
+        # 가운데 세로 기둥
+        stand += side_prism([(xm - 4, 0), (xm + 4, 0), (xm + 4, zu(xm + 4) + 0.5), (xm - 4, zu(xm - 4) + 0.5)], yp0, yp1)
+    # 3) 바닥 가로대 (앞·가운데) - 좌우 프레임을 묶어 비틀림 방지
+    for (xa, xb) in ((xf - POST_W, xf), (xf * 0.5 - 4, xf * 0.5 + 4)):
+        stand += box(xa, xb, -w / 2, w / 2, 0, 6)
+    # 앞 기둥 사이 X자 대신 위 가로보 (경사판 바로 아래)
+    stand += side_prism([(xf - POST_W, zu(xf - POST_W) - 8), (xf, zu(xf) - 8), (xf, zu(xf) + 0.5), (xf - POST_W, zu(xf - POST_W) + 0.5)], -w / 2, w / 2)
+    # 4) 경사판 아래 세로 보강 리브 2줄 (너트 자리 피해서 y=±8)
+    for s in (-1, 1):
+        rib = on_slope(box(-2, deck_len - 4, s * 8 - 2, s * 8 + 2, -DECK_T - 9, -DECK_T + 0.5))   # 뒤끝은 바닥에 닿아 시작
+        stand += rib
+    # 5) 옆 턱 + 뒤 턱 (본체가 미끄러지지 않게)
+    lips = box(0, deck_len, -w / 2, -w / 2 + lip, 0, 6) + box(0, deck_len, w / 2 - lip, w / 2, 0, 6)
+    lips += box(0, 6.0, -w / 2, w / 2, 0, 12)   # 뒤 턱 (반동 받침)
+    lips -= box(-1, 7, -(SPRING_D / 2 + 3), SPRING_D / 2 + 3, 3, 20)   # 솔레노이드 꼬리(스프링) 여유 홈
+    stand += on_slope(lips)
+    # 6) 볼트 구멍 + 아래쪽 너트 홈 (본체 x -> 경사면 u = x + 6)
+    for (sx, sy) in SCREWS:
+        u = sx + 6.0
+        stand -= on_slope(cyl_z(3.4, DECK_T + 20, u, sy, -DECK_T - 10))
+        nut = Manifold.cylinder(NUT_D + 10, NUT_AF / np.sqrt(3), NUT_AF / np.sqrt(3), 6).rotate([0, 0, 30])
+        stand -= on_slope(nut.translate([u, sy, -DECK_T - 10]))
+    # 7) 책상 고정 날개 (뒤쪽 좌우)
+    for s in (-1, 1):
+        tab = box(0, 18, -w / 2 - 14 if s < 0 else w / 2, -w / 2 if s < 0 else w / 2 + 14, 0, 4)
+        tab -= cyl_z(4.5, 10, 9, s * (w / 2 + 7), -1)
+        stand += tab
+    # 바닥 아래로 나온 부분 잘라냄
+    stand = stand ^ box(-50, 400, -200, 200, 0, 400)
+    return stand, dict(deck_offset=6.0, t=t, w=w)
+
+
+def to_trimesh(m):
+    mesh = m.to_mesh()
+    v = np.asarray(mesh.vert_properties)[:, :3]
+    f = np.asarray(mesh.tri_verts)
+    return trimesh.Trimesh(vertices=v, faces=f, process=True)
+
+
+if __name__ == "__main__":
+    out = sys.argv[1]
+    body, binfo = make_body()
+    pusher = make_pusher()
+    stand, sinfo = make_stand(BASE_L)
+    parts = {"body": body, "pusher": pusher, "stand": stand}
+    meta = {}
+    for name, m in parts.items():
+        tm = to_trimesh(m)
+        if name == "pusher":   # 윗면을 베드에 (키가 위로) - 서포트 없이 출력
+            tm.apply_transform(trimesh.transformations.rotation_matrix(np.pi, [1, 0, 0]))
+        # 출력 방향: 바닥이 z=0
+        tm.apply_translation([0, 0, -tm.bounds[0][2]])
+        tm.export(f"{out}/{name}.stl")
+        meta[name] = dict(watertight=bool(tm.is_watertight), volume_cm3=round(tm.volume / 1000, 2),
+                          extents=[round(e, 1) for e in tm.extents], tris=len(tm.faces))
+    meta["params"] = dict(BASE_L=BASE_L, BASE_T=BASE_T, X_PUSH0=X_PUSH0, X_PUSH1=X_PUSH1, X_SLOT1=X_SLOT1,
+                          X_SOL0=X_SOL0, X_NUB=X_NUB, X_SOL1=X_SOL1, TILT=TILT, AXIS_Z=AXIS_Z, SOL_L=SOL_L, SOL_W=SOL_W,
+                          SOL_H=SOL_H, CANDY_CH_W=CANDY_CH_W, SLOT_L=SLOT_L, CH_H=CH_H, STROKE=STROKE,
+                          deck_offset=sinfo["deck_offset"], stand_t=sinfo["t"], sensor_x=binfo["sensor_x"], PUSH_H=PUSH_H, BASE_W=BASE_W, FUN_H=FUN_H)
+    json.dump(meta, open(f"{out}/meta.json", "w"), indent=1, ensure_ascii=False)
+    print(json.dumps(meta, indent=1, ensure_ascii=False))
