@@ -312,8 +312,8 @@ ol.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
       </div>
     </div>
     <div class="loop">
-      <div><b>1 · 감지</b>사탕이 센서 LED 앞에 오면 적외선이 되돌아와 모듈 OUT이 LOW가 돼요. 0.2초 동안 계속 감지돼야 진짜 사탕으로 봐요.</div>
-      <div><b>2 · 기다리기</b>파랑 LED가 깜박이는 0.7초 동안 로봇팔이 빠져나가요. 이때 사탕을 빼거나 버튼을 누르면 취소돼요.</div>
+      <div><b>1 · 감지</b>사탕이 센서 LED 앞에 오면 적외선이 되돌아와 모듈 OUT이 LOW가 돼요. 잠깐(0.01초)만 감지돼도 사탕으로 봐요.</div>
+      <div><b>2 · 기다리기</b>파랑 LED가 깜박이는 0.7초 동안 로봇팔이 빠져나가요. 한 번 감지되면 사탕이 센서 앞에서 벗어나도 쏴요. 취소는 버튼으로만 돼요.</div>
       <div><b>3 · 발사</b>GPIO26이 MOSFET을 0.06초 켜요. 돌기가 10mm 나와 지렛대를 밀고, 지렛대 끝이 밀대를 약 36mm 밀어요.</div>
       <div><b>4 · 쉬기</b>빨강으로 1초 쉬며 코일을 식혀요. 쏜 뒤에도 사탕 자리가 가려져 있으면 다시 쏘지 않고 ‘걸림’으로 멈춰요.</div>
     </div>
@@ -514,7 +514,8 @@ ol.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
         <tbody>
           <tr><td><code>PULSE_MS</code></td><td>60</td><td>솔레노이드 켜는 시간(ms). 멀리 가면 40, 약하면 80까지. <b>100을 넘기지 않기</b></td></tr>
           <tr><td><code>ARM_DELAY_MS</code></td><td>700</td><td>사탕 감지 뒤 로봇팔이 빠질 시간</td></tr>
-          <tr><td><code>SENSE_MS</code></td><td>200</td><td>이만큼 계속 감지돼야 사탕으로 인정</td></tr>
+          <tr><td><code>SENSE_MS</code></td><td>10</td><td>이만큼 감지되면 사탕으로 인정(잡음 거르기). 헛발사가 잦으면 30~50</td></tr>
+          <tr><td><code>LATCH_DETECT</code></td><td>true</td><td>잠깐만 감지돼도 쏨. false면 쏘기 직전까지 가려져 있어야 쏨(이때 SENSE_MS 200)</td></tr>
           <tr><td><code>COOLDOWN_MS</code></td><td>1000</td><td>쏜 뒤 쉬는 시간(과열·연속 발사 방지). 줄이지 않기</td></tr>
           <tr><td><code>SENSOR_LOW_WHEN_CANDY</code></td><td>true</td><td>센서 방향. empty/CANDY가 거꾸로 나오면 반대로</td></tr>
           <tr><td><code>RGB_COMMON_ANODE</code></td><td>false</td><td>공통 +형 RGB 모듈이면 true</td></tr>
@@ -573,6 +574,7 @@ ol.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
         <tbody>
           <tr><td>사탕이 없는데 감지된다 (켤 때 보라 깜박임)</td><td>감도 나사를 반시계 방향으로. 밝은 색 PLA로 뽑았다면 적외선이 벽을 통과하는 것일 수 있어요. 검정 PLA로 다시 뽑는 게 가장 확실해요. 맞은편 빛 창 밖에 반사되는 물건이 없는지도 봐요</td></tr>
           <tr><td>사탕을 넣어도 초록 그대로</td><td>감도 나사를 시계 방향으로. LED 두 개가 구멍 안쪽까지 들어갔는지, 포장지가 투명하거나 아주 얇지 않은지</td></tr>
+          <tr><td>사탕이 없는데 혼자 쏜다</td><td>잠깐만 감지돼도 쏘게 되어 있어요. 시리얼 모니터에 <code>sensor: CANDY</code>가 가끔 섞이면 감도 나사를 반시계 방향으로 조금, 그래도 튀면 <code>SENSE_MS</code>를 30~50으로</td></tr>
           <tr><td>힘은 센데 멀리 안 간다</td><td>지렛대 너트가 조여 있지 않은지, 밀대가 걸림 없이 미끄러지는지, <code>PULSE_MS</code>를 60~80으로, 배터리 충전 상태</td></tr>
           <tr><td>밀대·지렛대가 제자리로 안 돌아온다</td><td>너트를 풀어 지렛대가 위아래로 살짝 놀게, 축 구멍을 3.5mm 드릴로 다듬기</td></tr>
           <tr><td>전원을 켜자마자 솔레노이드가 한 번 튄다</td><td>MOSFET 모듈 TRIG와 GND 사이에 10kΩ</td></tr>
@@ -597,7 +599,7 @@ ol.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
       </div>
     </div>
     <div class="safety">
-      <div><b>손 넣기 전에 전원 OFF</b>버튼 없이 자동으로 쏴요. 초록일 때 사탕 자리를 가리는 것은 무엇이든 약 0.9초 뒤 발사돼요. 걸린 사탕을 꺼낼 때도 스위치부터 꺼요.</div>
+      <div><b>손 넣기 전에 전원 OFF</b>버튼 없이 자동으로 쏴요. 초록일 때 사탕 자리를 가리는 것은 무엇이든, 잠깐 스치기만 해도 약 0.7초 뒤 발사돼요(손을 바로 빼도 취소 안 됨). 걸린 사탕을 꺼낼 때도 스위치부터 꺼요.</div>
       <div><b>얼굴 쪽으로 겨누지 않기</b>발사 방향에 사람이 없게 하고, 시연할 때는 보안경을 써요.</div>
       <div><b>끼임 주의</b>지렛대 축 근처와 멈춤 기둥, 뒤로 나온 스프링 쪽 플런저 사이에 손가락을 넣지 않아요.</div>
       <div><b>빈 채로 쏘지 않기</b>밀대를 빼고 쏘면 지렛대가 멈춤 기둥을 세게 쳐서 부러질 수 있어요.</div>
@@ -707,6 +709,7 @@ ol.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
         <li>stl/ · body, pusher, lever, stand</li>
         <li>cad/build.py · 치수 바꿔 다시 만들기</li>
         <li>firmware/maizzu_launcher · ESP32 코드</li>
+        <li>firmware/old-continuous-sense · 예전 코드(0.2초 계속 감지돼야 쏘던 판)</li>
         <li>firmware/README.md · 부품표·배선·안전</li>
         <li>history/CHANGELOG.md · 버전별 변경 기록</li>
         <li>README.md · 출력·빌드·업로드 방법</li>
