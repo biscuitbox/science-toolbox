@@ -105,6 +105,24 @@
   if (/^#[ma]\d$/.test(location.hash)) openStep(location.hash.slice(1));
   document.querySelectorAll('a[href="#motor-table"]').forEach(function (a) { a.addEventListener("click", function () { openStep("m5"); }); });
 
+  // 주소에 #이 붙어 있으면, 위쪽 내용의 높이가 정해진 뒤 그 자리로 다시 맞추기 (먼저 스크롤했으면 그대로 둠)
+  if (location.hash.length > 1) {
+    var moved = false;
+    ["wheel", "touchstart", "keydown", "pointerdown"].forEach(function (ev) {
+      window.addEventListener(ev, function () { moved = true; }, { once: true, passive: true });
+    });
+    var toHash = function () {
+      var t = document.getElementById(location.hash.slice(1));
+      if (t && !moved) t.scrollIntoView({ behavior: "instant", block: "start" });
+    };
+    window.addEventListener("load", toHash);
+    if ("ResizeObserver" in window) {
+      var hashRO = new ResizeObserver(toHash);
+      hashRO.observe(document.body);
+      setTimeout(function () { hashRO.disconnect(); }, 8000);
+    }
+  }
+
   // 목차 강조
   var tocLinks = Array.prototype.slice.call(document.querySelectorAll("#toc a"));
   if ("IntersectionObserver" in window) {
