@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SO-ARM101 로봇팔</title>
-<meta name="description" content="SO-ARM101 리더암·팔로워암의 3D 조립 순서, 리더-팔로워 연동 시뮬레이션, 윈도우 노트북 LeRobot 설치·캘리브레이션·연동 설명서">
+<meta name="description" content="SO-ARM101 리더암·팔로워암의 3D 조립 순서, 리더-팔로워 연동 시뮬레이션, 윈도우 노트북 LeRobot 설치·캘리브레이션·연동 설명서, 리더암 잡는 법 그림 안내문">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
@@ -262,6 +262,41 @@ td.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; whit
 .ai-sheet { min-width: 520px; }
 .ai-sheet td { height: 28px; }
 .myports .ai-warn { color: var(--warn); font-weight: 700; flex-basis: 100%; }
+/* 리더암 잡는 법: 그림은 밝은 바탕에 그린 것이라 어두운 화면에서도 흰 바탕을 깔아요 */
+#grip { word-break: keep-all; }
+.gh { font-size: 19px; font-weight: 700; margin: 28px 0 10px; }
+.gbtn { background: var(--ink); color: var(--bg); text-decoration: none; border-radius: 8px; padding: 9px 16px; font-weight: 500; font-size: 14px; }
+.gbtn:hover { background: var(--accent); color: var(--accent-ink); }
+.gnote { color: var(--muted); font-size: 14px; margin: 10px 0; }
+.ghero { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); padding: 0; overflow: hidden; align-items: center; margin-bottom: 12px; }
+.ghero-pic { align-self: stretch; background: #fff; border-right: 1px solid var(--line); }
+.ghero-pic img { display: block; width: 100%; height: auto; }
+.ghero-pic > div { position: relative; width: 78%; margin: 0 0 0 auto; }
+.ghero .ghero-list { margin: 0; padding: 18px 24px; font-size: 16px; }
+.ghero ol.ghero-list { list-style: none; counter-reset: gd; gap: 12px; }
+.ghero ol.ghero-list li { counter-increment: gd; position: relative; padding-left: 38px; }
+.ghero ol.ghero-list li::before { content: counter(gd); position: absolute; left: 0; top: 0; }
+.ghero ol.ghero-list b { display: block; }
+.gdot, .ghero ol.ghero-list li::before, .gn { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #1A222A; color: #fff; font-family: var(--font-mono); font-size: 14px; font-weight: 500; }
+.ghero ol.ghero-list li::before { background: var(--ink); color: var(--bg); }
+.gdot { position: absolute; transform: translate(-50%, -50%); box-shadow: 0 0 0 2px #fff; }
+.ggrid { display: grid; gap: 12px; }
+.ggrid.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ggrid.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ggrid.g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.gcard { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.gcard .gpic { display: block; width: 100%; height: auto; background: #fff; }
+.gcard figcaption { padding: 10px 14px 14px; border-top: 1px solid var(--line); }
+.gcard figcaption b { display: flex; align-items: center; gap: 8px; font-size: 16px; }
+.gcard figcaption p { margin: 3px 0 0; color: var(--muted); font-size: 14px; }
+.gcard.bad figcaption b { color: var(--warn); }
+.gcard.pull figcaption b { color: var(--follow); }
+.gcard.push figcaption b { color: var(--lead); }
+.gn { flex: none; background: var(--ink); color: var(--bg); }
+.ghand { display: flex; align-items: center; gap: 8px; background: #fff; color: #1A222A; padding: 6px 12px 0; font-weight: 700; font-size: 15px; }
+.ghand img { width: 88px; height: auto; flex: none; }
+.ghand.pull { color: #B4470F; }
+.ghand.push { color: #1F55A0; }
 footer { padding-block: 22px 34px; color: var(--muted); font-size: 13px; }
 footer p { margin: 0 0 4px; }
 
@@ -273,6 +308,7 @@ footer p { margin: 0 0 4px; }
   .ai-pipe { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ai-pipe div:nth-child(3)::before { display: none; }
   .ai-layout { grid-template-columns: minmax(0, 1fr); }
+  .ggrid.g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 620px) {
   .glossary, .next-grid { grid-template-columns: minmax(0, 1fr); }
@@ -282,6 +318,11 @@ footer p { margin: 0 0 4px; }
   .calc-out { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .steps-nav button small { display: none; }
+  .gdot { width: 22px; height: 22px; font-size: 12px; }
+  .ghero-pic { border-right: 0; }
+  .ghero, .ggrid.g2, .ggrid.g3 { grid-template-columns: minmax(0, 1fr); }
+  .ggrid.gsnack, .ggrid.g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ggrid.gsnack .ghand { flex-direction: column; align-items: flex-start; gap: 0; }
   .specs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .cmd { padding-right: 14px; padding-top: 36px; }
   details.mstep > summary { padding: 12px 14px; }
@@ -295,9 +336,9 @@ footer p { margin: 0 0 4px; }
 <header class="top wrap">
   <div class="top-row">
     <div>
-      <div class="kicker">메이커 프로젝트 · 3D 조립 · 시뮬레이션 · 설치 설명서 · AI 학습</div>
+      <div class="kicker">메이커 프로젝트 · 3D 조립 · 시뮬레이션 · 설치 설명서 · 조종법 · AI 학습</div>
       <h1>SO-ARM101 <em>로봇팔</em> 리더·팔로워</h1>
-      <p class="lead">손으로 움직이는 <span class="lead-c">리더암</span>을 따라 <span class="follow-c">팔로워암</span>이 똑같이 움직이는 6관절 로봇팔이에요. 3D로 조립 순서를 보고, 시뮬레이션으로 연동 원리와 자주 생기는 고장을 미리 겪어 본 뒤, 윈도우 노트북에 LeRobot을 설치해 실제로 연동해요. 마지막으로 펜을 연필꽂이에 넣는 동작을 AI에게 가르쳐 자동으로 하게 만들어요.</p>
+      <p class="lead">손으로 움직이는 <span class="lead-c">리더암</span>을 따라 <span class="follow-c">팔로워암</span>이 똑같이 움직이는 6관절 로봇팔이에요. 3D로 조립 순서를 보고, 시뮬레이션으로 연동 원리와 자주 생기는 고장을 미리 겪어 본 뒤, 윈도우 노트북에 LeRobot을 설치해 실제로 연동해요. 리더암을 바르게 잡는 법을 익혀 간식을 옮겨 보고, 마지막으로 펜을 연필꽂이에 넣는 동작을 AI에게 가르쳐 자동으로 하게 만들어요.</p>
     </div>
     <div class="specs" aria-label="로봇 정보">
       <div><b>6</b>관절(자유도)</div>
@@ -312,10 +353,11 @@ footer p { margin: 0 0 4px; }
     <a href="#assembly">① 조립 순서</a>
     <a href="#sim">② 시뮬레이션</a>
     <a href="#install">③ 설치·연동 설명서</a>
-    <a href="#trouble">④ 문제 해결</a>
-    <a href="#terms">⑤ 용어</a>
-    <a href="#ai">⑥ AI 학습</a>
-    <a href="#next">⑦ 다음 도전</a>
+    <a href="#grip">④ 리더암 잡는 법</a>
+    <a href="#trouble">⑤ 문제 해결</a>
+    <a href="#terms">⑥ 용어</a>
+    <a href="#ai">⑦ AI 학습</a>
+    <a href="#next">⑧ 다음 도전</a>
   </div>
 </nav>
 
@@ -652,6 +694,7 @@ footer p { margin: 0 0 4px; }
         <h4>① 시작 전 안전 확인</h4>
         <ul class="check">
           <li>팔로워암 주변(팔 길이 안쪽)에 사람, 물건, 손이 없다.</li>
+          <li>리더암을 <a href="#grip">바르게 잡는 법</a>을 익혔다.</li>
           <li>리더암을 팔로워암과 비슷한 자세로 맞춰 두었다. (시작하는 순간 팔로워암이 리더암 자세로 빠르게 움직여요.)</li>
         </ul>
         <h4>② 실행</h4>
@@ -659,7 +702,7 @@ footer p { margin: 0 0 4px; }
         <p>오류 없이 실행되면 연동이 시작된 거예요. 리더암을 <b>천천히</b> 움직여 팔로워암이 따라오는지 봐요. 관절 값을 화면에서 보고 싶으면 명령어 끝에 <code>--display_data=true</code>를 붙여요 (버전에 따라 별도 창이 열려요).</p>
         <h4>③ 종료</h4>
         <ol>
-          <li>팔로워암을 한 손으로 받쳐요. 종료하면 힘이 풀려 팔이 처질 수 있어요.</li>
+          <li>선생님과 함께, <b>종료할 때만</b> 팔로워암을 한 손으로 받쳐요. 종료하면 힘이 풀려 팔이 처질 수 있어요.</li>
           <li>Miniforge Prompt 창을 클릭하고 <b>Ctrl + C</b>.</li>
           <li>팔로워암을 쉬는 자세로 내려놓고, 다 쓰면 USB와 전원을 뽑아요.</li>
         </ol>
@@ -676,11 +719,92 @@ footer p { margin: 0 0 4px; }
   </div>
 </section>
 
-<!-- ④ 문제 해결 -->
-<section class="block" id="trouble">
+<!-- ④ 리더암 잡는 법과 조종법 -->
+<section class="block" id="grip">
   <div class="sec-head">
     <div>
       <span class="num">Part 4</span>
+      <h2>리더암 잡는 법과 조종법</h2>
+      <p>연동이 끝났으면 이제 조종해 볼 차례예요. 리더암을 바르게 잡고, 마이쭈 같은 간식을 집어 상자로 옮겨 봐요.</p>
+    </div>
+    <a class="gbtn" href="grip/leader-arm-guide-a4.pdf" target="_blank" rel="noopener">인쇄용 안내문 (A4 3장, PDF)</a>
+  </div>
+
+  <h3 class="gh">이렇게 잡아요</h3>
+  <div class="ghero card">
+    <div class="ghero-pic"><div>
+      <img src="grip/a-hero.webp" width="1200" height="1000" loading="lazy" alt="오른손으로 리더암 손잡이를 쥐고 검지를 고리에 넣은 모습">
+      <span class="gdot" style="left:25%;top:49%" aria-hidden="true">1</span><span class="gdot" style="left:52%;top:68%" aria-hidden="true">2</span><span class="gdot" style="left:32%;top:77%" aria-hidden="true">3</span>
+    </div></div>
+    <ol class="ghero-list">
+      <li><b>검지</b> 고리(트리거)에 쏙 넣어요. 집게를 여닫는 손가락이에요.</li>
+      <li><b>엄지</b> 손잡이 옆면을 받쳐요.</li>
+      <li><b>나머지 세 손가락</b> 손잡이를 감싸 쥐어요.</li>
+    </ol>
+  </div>
+  <div class="ggrid g3">
+    <figure class="gcard"><svg class="gpic" viewBox="0 0 222 164" role="img" aria-label="손바닥을 손잡이 뒤쪽에 대는 모습"><image href="grip/s1.webp" x="24" y="-14" width="198" height="198"></image><g transform="translate(6 0)"><path d="M219.0 88.0 Q197.5 88.0 188.9 88.0" fill="none" stroke="#B4470F" stroke-width="5"></path><path d="M176.0 88.0 L192.2 79.5 L192.2 96.5 Z" fill="#B4470F"></path></g></svg><figcaption><b><span class="gn">1</span>손바닥을 대요</b><p>손잡이 뒤쪽(받침 쪽)에 딱 붙여요.</p></figcaption></figure>
+    <figure class="gcard"><svg class="gpic" viewBox="0 0 222 164" role="img" aria-label="세 손가락과 엄지로 손잡이를 감싼 모습"><image href="grip/s2.webp" x="24" y="-14" width="198" height="198"></image></svg><figcaption><b><span class="gn">2</span>감싸 쥐어요</b><p>가운뎃손가락, 약손가락, 새끼손가락과 엄지로 잡아요.</p></figcaption></figure>
+    <figure class="gcard"><svg class="gpic" viewBox="0 0 222 164" role="img" aria-label="검지를 고리에 넣은 모습"><image href="grip/s3.webp" x="24" y="-14" width="198" height="198"></image></svg><figcaption><b><span class="gn">3</span>검지를 고리에 넣어요</b><p>이제 조종할 준비 끝!</p></figcaption></figure>
+  </div>
+  <p class="gnote">그림은 오른손 기준이에요. 왼손으로 잡아도 순서는 같아요.</p>
+
+  <h3 class="gh">이렇게 잡으면 안 돼요</h3>
+  <div class="ggrid g3">
+    <figure class="gcard bad"><svg class="gpic" viewBox="0 0 222 164" role="img" aria-label="잘못된 예: 팔 중간을 잡은 모습"><image href="grip/x1.webp" x="16" y="-4" width="190" height="190"></image><g transform="translate(22 22)"><circle r="15" fill="#C62828"></circle><path d="M-6 -6 L6 6 M6 -6 L-6 6" stroke="#fff" stroke-width="4" stroke-linecap="round"></path></g></svg><figcaption><b>팔 중간을 잡기</b><p>관절 사이에 손이 낄 수 있어요.</p></figcaption></figure>
+    <figure class="gcard bad"><svg class="gpic" viewBox="0 0 222 164" role="img" aria-label="잘못된 예: 검지로 고리만 걸고 든 모습"><image href="grip/x2.webp" x="0" y="-10" width="190" height="190"></image><g transform="translate(22 22)"><circle r="15" fill="#C62828"></circle><path d="M-6 -6 L6 6 M6 -6 L-6 6" stroke="#fff" stroke-width="4" stroke-linecap="round"></path></g></svg><figcaption><b>고리만 걸고 들기</b><p>팔이 툭 떨어질 수 있어요.</p></figcaption></figure>
+    <figure class="gcard bad"><svg class="gpic" viewBox="0 0 222 164" role="img" aria-label="잘못된 예: 검지를 고리 밖에 둔 모습"><image href="grip/s2.webp" x="24" y="-14" width="198" height="198"></image><g transform="translate(22 22)"><circle r="15" fill="#C62828"></circle><path d="M-6 -6 L6 6 M6 -6 L-6 6" stroke="#fff" stroke-width="4" stroke-linecap="round"></path></g></svg><figcaption><b>검지를 고리 밖에 두기</b><p>집게를 여닫을 수 없어요.</p></figcaption></figure>
+  </div>
+
+  <h3 class="gh">리더암 뒤에 서서 조종해요</h3>
+  <div class="ghero card">
+    <div class="ghero-pic wide"><img src="grip/b1.webp" width="1200" height="650" loading="lazy" alt="리더암 뒤에 서서 조종하는 모습. 옆의 팔로워암이 같은 자세로 따라 한다"></div>
+    <p class="ghero-list"><b>로봇과 같은 쪽을 봐요.</b> <span class="lead-c">리더암</span>의 받침 뒤에 서면 왼쪽과 오른쪽이 <span class="follow-c">팔로워암</span>과 같아서 헷갈리지 않아요.</p>
+  </div>
+
+  <h3 class="gh">검지로 집게를 여닫아요</h3>
+  <div class="ggrid g2">
+    <figure class="gcard pull"><svg class="gpic" viewBox="0 0 343 158" role="img" aria-label="고리를 당긴 손과 닫힌 집게"><image href="grip/t0.webp" x="-14" y="4" width="184" height="153"></image><image href="grip/f0.webp" x="176" y="8" width="170" height="142"></image></svg><figcaption><b>고리를 당기면 집게가 닫혀요</b><p>간식을 옮기는 동안 계속 당겨요.</p></figcaption></figure>
+    <figure class="gcard push"><svg class="gpic" viewBox="0 0 343 158" role="img" aria-label="고리를 민 손과 열린 집게"><image href="grip/t100.webp" x="-14" y="4" width="184" height="153"></image><image href="grip/f100.webp" x="176" y="8" width="170" height="142"></image></svg><figcaption><b>고리를 밀면 집게가 열려요</b><p>저절로 안 열려요. 검지로 밀어 줘요.</p></figcaption></figure>
+  </div>
+
+  <h3 class="gh">손을 움직이면 로봇팔도 움직여요</h3>
+  <div class="ggrid g4">
+    <figure class="gcard"><svg class="gpic" viewBox="0 0 343 190" role="img" aria-label="리더암을 좌우로 돌리는 모습"><image href="grip/m1.webp" x="127" y="-3" width="216" height="216"></image><g transform="translate(67 0)"><path d="M133.0 21.2 Q170 -2 207.0 21.2" fill="none" stroke="#B4470F" stroke-width="5"></path><path d="M218.0 28.0 L199.8 26.6 L208.8 12.2 Z" fill="#B4470F"></path><path d="M122.0 28.0 L131.2 12.2 L140.2 26.6 Z" fill="#B4470F"></path></g></svg><figcaption><b>좌우로 돌리기</b><p>팔 전체가 옆으로 가요.</p></figcaption></figure>
+    <figure class="gcard"><svg class="gpic" viewBox="0 0 343 190" role="img" aria-label="리더암을 뻗고 당기는 모습"><image href="grip/m2.webp" x="103" y="-38" width="240" height="240"></image><g transform="translate(65 0)"><path d="M39.1 80.9 Q55.0 65.0 70.9 49.1" fill="none" stroke="#B4470F" stroke-width="5"></path><path d="M80.0 40.0 L74.6 57.4 L62.6 45.4 Z" fill="#B4470F"></path><path d="M30.0 90.0 L35.4 72.6 L47.4 84.6 Z" fill="#B4470F"></path></g></svg><figcaption><b>뻗고 당기기</b><p>앞뒤, 위아래로 가요.</p></figcaption></figure>
+    <figure class="gcard"><svg class="gpic" viewBox="0 0 343 190" role="img" aria-label="손목을 숙이고 드는 모습"><image href="grip/m3.webp" x="103" y="-38" width="240" height="240"></image><g transform="translate(65 0)"><path d="M47.3 46.0 Q34 80 57.4 106.3" fill="none" stroke="#B4470F" stroke-width="5"></path><path d="M66.0 116.0 L48.9 109.6 L61.6 98.3 Z" fill="#B4470F"></path><path d="M52.0 34.0 L54.0 52.1 L38.2 45.9 Z" fill="#B4470F"></path></g></svg><figcaption><b>손목 숙이기·들기</b><p>집게 끝이 위아래로 향해요.</p></figcaption></figure>
+    <figure class="gcard"><svg class="gpic" viewBox="0 0 343 190" role="img" aria-label="손목을 돌리는 모습"><image href="grip/m4a.webp" x="-10" y="2" width="182" height="182"></image><image href="grip/m4b.webp" x="171" y="2" width="182" height="182"></image><path d="M137.4 39.2 Q173 6 208.6 39.2" fill="none" stroke="#B4470F" stroke-width="5"></path><path d="M218.0 48.0 L200.4 43.2 L212.0 30.8 Z" fill="#B4470F"></path><path d="M128.0 48.0 L134.0 30.8 L145.6 43.2 Z" fill="#B4470F"></path></svg><figcaption><b>손목 돌리기</b><p>집게가 옆으로 돌아요.</p></figcaption></figure>
+  </div>
+
+  <h3 class="gh">간식을 옮겨 봐요</h3>
+  <p class="gnote">위쪽 작은 그림은 내 손이 할 일, 아래 그림은 팔로워암의 모습이에요.</p>
+  <div class="ggrid g3 gsnack">
+    <figure class="gcard"><div class="ghand push"><img src="grip/t100.webp" alt="" width="103" height="86" loading="lazy"><span>고리 밀기</span></div><svg class="gpic" viewBox="0 0 222 174" role="img" aria-label="집게를 열고 간식 위로 간 로봇팔"><image href="grip/g1.webp" x="7" y="-25" width="208" height="208"></image></svg><figcaption><b><span class="gn">1</span>위로 가기</b><p>집게를 열고 간식 위로 가요.</p></figcaption></figure>
+    <figure class="gcard"><div class="ghand push"><img src="grip/t100.webp" alt="" width="103" height="86" loading="lazy"><span>고리 밀기</span></div><svg class="gpic" viewBox="0 0 222 174" role="img" aria-label="열린 집게를 간식 양옆으로 내린 로봇팔"><image href="grip/g2.webp" x="7" y="-25" width="208" height="208"></image></svg><figcaption><b><span class="gn">2</span>내리기</b><p>집게 사이에 간식을 맞춰요.</p></figcaption></figure>
+    <figure class="gcard"><div class="ghand pull"><img src="grip/t0.webp" alt="" width="103" height="86" loading="lazy"><span>고리 당기기</span></div><svg class="gpic" viewBox="0 0 222 174" role="img" aria-label="집게로 간식을 잡은 로봇팔"><image href="grip/g3.webp" x="7" y="-25" width="208" height="208"></image></svg><figcaption><b><span class="gn">3</span>잡기</b><p>고리를 살며시 당겨요.</p></figcaption></figure>
+    <figure class="gcard"><div class="ghand pull"><img src="grip/t0.webp" alt="" width="103" height="86" loading="lazy"><span>고리 당기기</span></div><svg class="gpic" viewBox="0 0 222 174" role="img" aria-label="간식을 들어 올리는 로봇팔"><image href="grip/g4.webp" x="7" y="-25" width="208" height="208"></image><path d="M86.0 112.0 Q86.0 87.0 86.0 74.9" fill="none" stroke="#B4470F" stroke-width="5"></path><path d="M86.0 62.0 L94.5 78.2 L77.5 78.2 Z" fill="#B4470F"></path></svg><figcaption><b><span class="gn">4</span>들기</b><p>계속 당긴 채 들어 올려요.</p></figcaption></figure>
+    <figure class="gcard"><div class="ghand push"><img src="grip/t100.webp" alt="" width="103" height="86" loading="lazy"><span>고리 밀기</span></div><svg class="gpic" viewBox="0 0 222 174" role="img" aria-label="상자 위에서 간식을 놓은 로봇팔"><image href="grip/g5.webp" x="7" y="-25" width="208" height="208"></image></svg><figcaption><b><span class="gn">5</span>놓기</b><p>상자 위에서 고리를 밀어요.</p></figcaption></figure>
+    <figure class="gcard"><div class="ghand "><img src="grip/t50.webp" alt="" width="103" height="86" loading="lazy"><span>천천히 내리기</span></div><svg class="gpic" viewBox="0 0 222 174" role="img" aria-label="팔을 낮게 내려놓은 로봇팔"><image href="grip/g6.webp" x="7" y="-25" width="208" height="208"></image><path d="M86.0 34.0 Q86.0 59.0 86.0 71.1" fill="none" stroke="#B4470F" stroke-width="5"></path><path d="M86.0 84.0 L77.5 67.8 L94.5 67.8 Z" fill="#B4470F"></path></svg><figcaption><b><span class="gn">6</span>내려놓기</b><p>다 내린 다음에 손을 떼요.</p></figcaption></figure>
+  </div>
+
+  <div class="warnbox" style="margin-top:22px">
+    <h3>⚠️ 조종할 때 꼭 지켜요</h3>
+    <ul>
+      <li><b>신호를 듣고 시작해요.</b> 연결되는 순간 팔로워암이 휙 움직일 수 있어요.</li>
+      <li><b>천천히 움직여요.</b> 빨리 휘두르면 팔로워암도 휙 움직여요.</li>
+      <li><b>뻑뻑하면 멈춰요.</b> 억지로 힘주지 말고 선생님을 불러요.</li>
+      <li><b>팔로워암에 손대지 않아요.</b> 간식은 선생님이 로봇을 멈춘 뒤에 꺼내요.</li>
+      <li><b>전선을 당기지 않아요.</b> 긴 머리와 소매도 걸리지 않게 해요.</li>
+      <li><b>갑자기 놓지 않아요.</b> 리더암은 스스로 버티지 못해서, 놓으면 팔로워암도 함께 떨어져요.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ⑤ 문제 해결 -->
+<section class="block" id="trouble">
+  <div class="sec-head">
+    <div>
+      <span class="num">Part 5</span>
       <h2>문제 해결과 안전 수칙</h2>
       <p>실제 수업에서 생겼던 문제들이에요. 증상이 보이면 위에서부터 차례로 확인해요.</p>
     </div>
@@ -716,11 +840,11 @@ footer p { margin: 0 0 4px; }
   </div>
 </section>
 
-<!-- ⑤ 용어 -->
+<!-- ⑥ 용어 -->
 <section class="block" id="terms">
   <div class="sec-head">
     <div>
-      <span class="num">Part 5</span>
+      <span class="num">Part 6</span>
       <h2>알아 두면 좋은 용어</h2>
       <p>설명서와 화면 메시지에 나오는 말들이에요.</p>
     </div>
@@ -732,7 +856,7 @@ footer p { margin: 0 0 4px; }
     <div><dt>텔레오퍼레이션<span>Teleoperation</span></dt><dd>멀리 떨어진 로봇을 사람이 실시간으로 조종하는 것. 리더-팔로워 연동이 바로 이거예요.</dd></div>
     <div><dt>자유도<span>DOF</span></dt><dd>로봇이 독립적으로 움직일 수 있는 방향의 개수. SO-101은 관절 5개 + 그리퍼 1개.</dd></div>
     <div><dt>관절 이름</dt><dd><code>shoulder_pan</code> 받침 회전 · <code>shoulder_lift</code> 어깨 · <code>elbow_flex</code> 팔꿈치 · <code>wrist_flex</code> 손목 굽힘 · <code>wrist_roll</code> 손목 회전 · <code>gripper</code> 집게</dd></div>
-    <div><dt>그리퍼<span>Gripper</span></dt><dd>물건을 집는 집게. 리더암에서는 손가락으로 당기는 트리거가 그리퍼를 조종해요.</dd></div>
+    <div><dt>그리퍼<span>Gripper</span></dt><dd>물건을 집는 집게. 리더암에서는 손가락을 넣는 고리(트리거)가 그리퍼를 조종해요. 당기면 닫히고 밀면 열려요.</dd></div>
   </dl>
   <div class="gl-h">모터와 전기</div>
   <dl class="glossary">
@@ -772,11 +896,11 @@ footer p { margin: 0 0 4px; }
   </dl>
 </section>
 
-<!-- ⑥ AI 학습 -->
+<!-- ⑦ AI 학습 -->
 <section class="block" id="ai">
   <div class="sec-head">
     <div>
-      <span class="num">Part 6</span>
+      <span class="num">Part 7</span>
       <h2>AI 학습: 펜을 연필꽂이에 넣기</h2>
       <p>리더암으로 같은 동작을 50번쯤 시범 보이면, 카메라 영상과 관절 값이 함께 기록돼요. 이 기록으로 AI를 학습시키면 리더암 없이 <span class="follow-c">팔로워암</span>이 카메라를 보며 혼자 펜을 꽂아요. 이런 방법을 <b>모방 학습</b>이라고 해요. 3부의 연동까지 끝난 상태에서 시작해요.</p>
     </div>
@@ -1087,11 +1211,11 @@ footer p { margin: 0 0 4px; }
   </div>
 </section>
 
-<!-- ⑦ 다음 도전 -->
+<!-- ⑧ 다음 도전 -->
 <section class="block" id="next">
   <div class="sec-head">
     <div>
-      <span class="num">Part 7</span>
+      <span class="num">Part 8</span>
       <h2>다음 도전</h2>
       <p>펜 꽂기가 되면 해 볼 수 있는 다음 활동이에요.</p>
     </div>
@@ -1105,7 +1229,7 @@ footer p { margin: 0 0 4px; }
 </main>
 
 <footer class="wrap">
-  <p>3D 모델: TheRobotStudio <a href="https://github.com/TheRobotStudio/SO-ARM100">SO-ARM100</a>의 SO101 조립 CAD(STEP, 나사·보드·케이블 포함)와 URDF 관절 정보(Apache-2.0)를 웹용으로 변환해 사용했어요. 시뮬레이션의 움직임과 오류 화면은 이해를 돕기 위한 흉내로, 실제 값과 다를 수 있어요.</p>
+  <p>3D 모델: TheRobotStudio <a href="https://github.com/TheRobotStudio/SO-ARM100">SO-ARM100</a>의 SO101 조립 CAD(STEP, 나사·보드·케이블 포함)와 URDF 관절 정보(Apache-2.0)를 웹용으로 변환해 사용했어요. 조종법 그림도 이 모델로 그렸고, 손 모양은 <a href="https://github.com/immersive-web/webxr-input-profiles">WebXR Input Profiles</a>의 손 모델(MIT)을 썼어요. 시뮬레이션의 움직임과 오류 화면은 이해를 돕기 위한 흉내로, 실제 값과 다를 수 있어요.</p>
   <p>참고: <a href="https://huggingface.co/docs/lerobot/en/so101">LeRobot SO-101 공식 문서</a> · <a href="https://huggingface.co/docs/lerobot/en/installation">LeRobot 설치 가이드</a></p>
 </footer>
 
