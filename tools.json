@@ -538,7 +538,7 @@
     {
       "id": "balance-bot",
       "name": "2륜 밸런싱 로봇",
-      "description": "바퀴 두 개로 스스로 균형을 잡는 로봇을 3D 모델을 보며 단계별로 조립하고 PID로 튜닝",
+      "description": "바퀴 두 개로 스스로 균형을 잡는 로봇을 3D 모델을 보며 단계별로 조립하고, 3단 제어(위치·속도·각도)의 원리를 이전 제어와 비교 실험",
       "category": "maker",
       "subcategory": "",
       "path": "maker/balance-bot/",
@@ -577,7 +577,7 @@
     {
       "id": "balance-bot-remote",
       "name": "밸런싱 봇 리모컨",
-      "description": "폰을 HC-05/06 블루투스로 밸런싱 로봇에 연결해 자동 튜닝, 기울기 그래프, p·d·s 값 조정, 조이스틱 조종을 하는 웹앱",
+      "description": "폰을 HC-05/06 블루투스로 밸런싱 로봇에 연결해 자동 튜닝, 기울기 그래프, 밀기 시험, 값 조정, 조이스틱 조종을 하는 웹앱",
       "category": "maker",
       "subcategory": "",
       "path": "maker/balance-bot-remote/",

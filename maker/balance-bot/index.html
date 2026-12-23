@@ -126,6 +126,27 @@ td.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; whit
 .loop { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; counter-reset: lp; }
 .loop div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; font-size: 14px; }
 .loop b { display: block; margin-bottom: 2px; }
+.loop.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lab { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.lab-view { background: var(--stage); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; min-width: 0; }
+.lab-view canvas { display: block; width: 100%; }
+#lab-scene { height: 300px; }
+#lab-plot { height: 150px; }
+.lab-h { font-size: 13px; font-weight: 500; color: var(--muted); margin: 10px 0 4px; }
+.lab-ctl > label { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+.lab-ctl b { font-family: var(--font-mono); font-weight: 500; }
+.lab-ctl input[type="range"] { width: 100%; accent-color: var(--accent); margin: 8px 0 12px; }
+.lab-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.lab-btns .chip-btn { padding: 8px 14px; font-size: 14px; }
+.lab-ctl fieldset { border: 0; padding: 0; margin: 16px 0 12px; display: grid; gap: 4px; font-size: 14px; }
+.lab-ctl legend { font-size: 13px; color: var(--muted); padding: 0; margin-bottom: 4px; }
+.lab-ctl fieldset label { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+.lab-ctl fieldset input { accent-color: var(--accent); width: 18px; height: 18px; }
+.lab-out td, .lab-out th { padding: 6px 8px 6px 0; background: none; }
+.lab-note { font-size: 13px; color: var(--muted); margin: 12px 0 0 !important; }
+.hist td:first-child { white-space: nowrap; }
+.hist td:first-child .mono { display: block; color: var(--muted); }
+.hist { min-width: 760px; }
 .dl { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; }
 .dl a.btn { display: inline-block; background: var(--accent); color: var(--accent-ink); text-decoration: none; font-weight: 700; border-radius: 8px; padding: 10px 16px; }
 .dl ul { margin: 0; padding-left: 1.1em; font-size: 13.5px; color: var(--muted); columns: 2; column-gap: 28px; flex: 1 1 280px; min-width: 0; }
@@ -139,6 +160,7 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 30px; color: var
   .stage { height: min(58vh, 520px); }
   .glossary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .loop { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .loop.three, .lab { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 620px) {
   .cols, .glossary { grid-template-columns: minmax(0, 1fr); }
@@ -289,28 +311,73 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 30px; color: var
     <div class="ref-head">
       <div>
         <h2>로봇이 서 있는 원리</h2>
-        <p class="sub">손바닥 위에 빗자루를 세울 때처럼, 넘어지려는 쪽으로 바퀴를 굴려 무게중심 아래를 계속 받쳐 줘요. 이 일을 1초에 200번 반복해요.</p>
+        <p class="sub">손바닥 위에 빗자루를 세울 때처럼, 넘어지려는 쪽으로 바퀴를 굴려 무게중심 아래를 계속 받쳐 줘요. 이 일을 1초에 250번 반복해요.</p>
       </div>
     </div>
-    <div class="loop">
-      <div><b>1 · 재기</b>MPU6050의 자이로와 가속도 값을 상보필터로 합쳐 기울기 각도를 구해요.</div>
-      <div><b>2 · 비교하기</b>지금 각도와 균형 각도(s) 사이의 차이, 즉 오차를 계산해요.</div>
-      <div><b>3 · 계산하기</b>PID로 바퀴 출력을 정해요. P는 기운 만큼, D는 기우는 속도만큼 반응해요.</div>
-      <div><b>4 · 움직이기</b>PCA9685가 모터에 PWM을 보내 바퀴를 굴리고, 엔코더로 바퀴가 얼마나 돌았는지 확인해요.</div>
+    <div class="loop three">
+      <div><b>1 · 위치 (1초에 21번)</b>제자리에서 벗어난 거리를 보고 "얼마나 빨리 돌아갈지"를 정해요. 값은 <code>k</code>예요.</div>
+      <div><b>2 · 속도 (1초에 63번)</b>목표 속도와 실제 속도를 비교해 "몸을 얼마나 기울일지"를 정해요. 멈추고 싶으면 먼저 몸을 뒤로 기울여요. 값은 <code>v</code>와 <code>u</code>예요.</div>
+      <div><b>3 · 각도 (1초에 250번)</b>정해진 기울기가 되도록 바퀴를 굴려요. 자이로와 가속도 값을 상보필터로 합쳐 기울기를 구하고, 값은 <code>p</code>·<code>i</code>·<code>d</code>예요.</div>
     </div>
+    <p class="sub" style="margin-top:12px">앞 단계의 결과가 다음 단계의 목표가 되는 3단 제어예요. 공개 저장소 <a href="https://github.com/build-mode-ak/esp32-brushed-balancer-public" target="_blank" rel="noopener">esp32-brushed-balancer-public</a>(BSD Zero Clause)의 구조를 참고해 Arduino UNO에 맞게 다시 썼어요.</p>
     <div class="tbl" style="margin-top:20px">
       <table>
         <thead><tr><th>명령</th><th>뜻</th><th>시작값</th><th>조정 간격</th></tr></thead>
         <tbody>
-          <tr><td class="num">s</td><td>균형 각도. 새 바닥에서 가장 먼저 맞춰요</td><td class="num">0</td><td class="num">0.5 → 0.1</td></tr>
-          <tr><td class="num">p</td><td>기운 각도에 비례해 바퀴를 돌리는 세기</td><td class="num">12</td><td class="num">2 → 0.5</td></tr>
-          <tr><td class="num">d</td><td>기우는 속도에 반응해 흔들림을 잡는 세기</td><td class="num">0.3</td><td class="num">0.1 → 0.02</td></tr>
-          <tr><td class="num">i</td><td>한쪽으로 오래 쏠리면 조금씩 더 밀어 주는 세기</td><td class="num">0</td><td class="num">0.05</td></tr>
-          <tr><td class="num">m</td><td>모터가 돌기 시작하는 최소 출력 (데드존 보정)</td><td class="num">30</td><td class="num">5</td></tr>
-          <tr><td class="num">v · k</td><td>엔코더 속도·위치 제어. 각도 제어만으로 선 다음에 켜요</td><td class="num">0</td><td class="num">v 1부터, k 0.5부터</td></tr>
-          <tr><td class="num">g · t · ?</td><td>모터 켜기/끄기 · 모터·엔코더 시험 · 현재 값 보기</td><td class="num">—</td><td class="num">—</td></tr>
+          <tr><td class="num">a · q</td><td>자동 튜닝 시작 · 중단. 새 바닥에서 가장 먼저 해요</td><td class="num">—</td><td class="num">—</td></tr>
+          <tr><td class="num">s</td><td>균형 각도. 자동 튜닝이 찾아 줘요</td><td class="num">0</td><td class="num">0.5 → 0.1</td></tr>
+          <tr><td class="num">p</td><td>기운 각도에 비례해 바퀴를 돌리는 세기</td><td class="num">50</td><td class="num">10 → 2</td></tr>
+          <tr><td class="num">i</td><td>남은 작은 기울어짐을 지우고 마찰을 이겨 내는 세기. 보통 p와 같게</td><td class="num">50</td><td class="num">10</td></tr>
+          <tr><td class="num">d</td><td>기우는 속도에 반응해 흔들림을 잡는 세기. 보통 p의 0.02배</td><td class="num">1.0</td><td class="num">0.2 → 0.05</td></tr>
+          <tr><td class="num">m</td><td>모터가 돌기 시작하는 최소 출력 (데드존 보정)</td><td class="num">10</td><td class="num">2</td></tr>
+          <tr><td class="num">v · u</td><td>속도 제어 · 속도 누적. u는 s가 틀린 만큼을 스스로 메워요. <code>u0</code>이면 꺼져요</td><td class="num">2.5 · 0.6</td><td class="num">0.5 · 0.1</td></tr>
+          <tr><td class="num">k</td><td>제자리로 돌아오는 세기</td><td class="num">1.0</td><td class="num">0.2</td></tr>
+          <tr><td class="num">h</td><td>몸체가 한쪽으로 도는 것을 엔코더로 되돌리는 세기</td><td class="num">150</td><td class="num">30</td></tr>
+          <tr><td class="num">l</td><td>센서가 좌우로 기울어 붙은 각도. 제자리에서 오래 돌면 로봇이 알맞은 값을 알려 줘요</td><td class="num">0</td><td class="num">0.5</td></tr>
+          <tr><td class="num">b</td><td>밀기 시험. 스스로 0.1초 밀고 최대 기울기와 회복 시간을 알려 줘요</td><td class="num">—</td><td class="num">—</td></tr>
+          <tr><td class="num">g · t · w · r · ?</td><td>모터 켜기/끄기 · 모터·엔코더 시험 · 저장 · 기본값 · 현재 값 보기</td><td class="num">—</td><td class="num">—</td></tr>
         </tbody>
       </table>
+    </div>
+  </section>
+
+  <section class="ref" id="lab">
+    <div class="ref-head">
+      <div>
+        <h2>가상 실험: 이전 제어와 새 제어</h2>
+        <p class="sub">같은 로봇 두 대에 이전 코드와 새 코드의 제어 계산을 넣었어요. 균형 각도 s를 일부러 틀리게 하거나 밀어 보고, 새 제어의 기능을 하나씩 꺼 보세요.</p>
+      </div>
+    </div>
+    <div class="lab">
+      <div class="lab-view">
+        <canvas id="lab-scene" role="img" aria-label="이전 제어 로봇과 새 제어 로봇이 균형을 잡는 모습"></canvas>
+        <h3 class="lab-h">처음 자리에서 움직인 거리 (최근 20초)</h3>
+        <canvas id="lab-plot" role="img" aria-label="두 로봇이 처음 자리에서 움직인 거리 그래프"></canvas>
+      </div>
+      <div class="card lab-ctl">
+        <label for="lab-s">균형 각도 s가 틀린 정도 <b id="lab-s-v">2.0°</b></label>
+        <input type="range" id="lab-s" min="-4" max="4" step="0.5" value="2">
+        <div class="lab-btns">
+          <button class="chip-btn" type="button" id="lab-push">둘 다 밀기</button>
+          <button class="chip-btn" type="button" id="lab-reset">다시 세우기</button>
+          <button class="chip-btn" type="button" id="lab-pause" aria-pressed="false">멈춤</button>
+        </div>
+        <fieldset>
+          <legend>새 제어에서 켜 둘 기능</legend>
+          <label><input type="checkbox" id="lab-u" checked> 속도 누적 (u)</label>
+          <label><input type="checkbox" id="lab-tau" checked> 자이로를 더 믿는 필터 (2초)</label>
+          <label><input type="checkbox" id="lab-slow" checked> 저속 감쇠 PWM</label>
+        </fieldset>
+        <table class="lab-out">
+          <thead><tr><th></th><th>이전</th><th>새 제어</th></tr></thead>
+          <tbody>
+            <tr><td>움직인 거리</td><td class="num" id="lab-d1">–</td><td class="num" id="lab-d2">–</td></tr>
+            <tr><td>가장 멀리 간 거리</td><td class="num" id="lab-m1">–</td><td class="num" id="lab-m2">–</td></tr>
+            <tr><td>흔들림 (최근 3초)</td><td class="num" id="lab-w1">–</td><td class="num" id="lab-w2">–</td></tr>
+          </tbody>
+        </table>
+        <p class="lab-note">무게와 모터 특성은 부품 값으로 추정했어요. 실제 로봇과 숫자는 다를 수 있으니 두 제어의 차이를 비교하는 데 쓰세요.</p>
+      </div>
     </div>
   </section>
 
@@ -327,8 +394,10 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 30px; color: var
       <div><dt>자이로 · 가속도 센서<span>IMU</span></dt><dd>회전 속도와 중력 방향을 재는 센서. MPU6050에 둘 다 들어 있어요.</dd></div>
       <div><dt>상보필터<span>complementary filter</span></dt><dd>빠르지만 오차가 쌓이는 자이로와, 느리지만 기준이 맞는 가속도 값을 섞어 각도를 구하는 방법이에요.</dd></div>
       <div><dt>PID 제어<span>P · I · D</span></dt><dd>오차의 크기(P), 쌓인 양(I), 변하는 속도(D)를 보고 출력을 정하는 제어 방법이에요.</dd></div>
+      <div><dt>3단 제어<span>cascade control</span></dt><dd>위치 제어의 결과가 속도 제어의 목표가 되고, 속도 제어의 결과가 각도 제어의 목표가 되게 이어 붙인 방법이에요.</dd></div>
       <div><dt>셋포인트<span>setpoint</span></dt><dd>로봇이 똑바로 섰다고 보는 목표 각도. 코드의 s 값이에요.</dd></div>
       <div><dt>PWM<span>pulse width modulation</span></dt><dd>전기를 아주 빠르게 켰다 껐다 하며 켜진 시간의 비율로 모터 세기를 조절하는 방법이에요.</dd></div>
+      <div><dt>저속 감쇠<span>slow decay</span></dt><dd>PWM이 꺼진 사이 모터 두 선을 이어 전류가 계속 돌게 하는 방식. 작은 출력에서도 힘이 끊기지 않아요.</dd></div>
       <div><dt>데드존<span>dead zone</span></dt><dd>출력이 너무 작아 모터가 돌지 않는 구간. 최소 출력 m으로 건너뛰어요.</dd></div>
       <div><dt>엔코더<span>encoder</span></dt><dd>모터 뒤의 홀 센서가 회전을 펄스로 세는 장치. A·B 두 신호의 순서로 방향도 알아요. 이 모터는 바퀴 1바퀴에 1320카운트예요.</dd></div>
       <div><dt>감속비<span>gear ratio</span></dt><dd>기어박스가 모터 회전을 줄이는 비율. 1:30이면 모터가 30바퀴 돌 때 바퀴가 1바퀴 돌아요.</dd></div>
@@ -343,11 +412,58 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 30px; color: var
     </dl>
   </section>
 
+  <section class="ref" id="history">
+    <div class="ref-head">
+      <div>
+        <h2>펌웨어 개발 과정</h2>
+        <p class="sub">손으로 값을 맞추던 코드에서 자동 튜닝 3단 제어까지 여섯 버전을 거쳤어요. 실패한 시도도 그대로 적었어요.</p>
+      </div>
+    </div>
+    <div class="tbl">
+      <table class="hist">
+        <thead><tr><th>버전</th><th>나타난 문제</th><th>찾은 원인</th><th>바꾼 것과 결과</th></tr></thead>
+        <tbody>
+          <tr><td><b>1</b> 손 튜닝판</td><td>s·p·d를 하나하나 보내며 맞춰야 했어요.</td><td>바닥과 배터리에 따라 맞는 값이 달라요.</td><td>각도 PID에 속도·위치 값을 더한 첫 코드예요.</td></tr>
+          <tr><td><b>2</b> 자동 튜닝 <span class="mono">11/11</span></td><td>손 튜닝이 오래 걸려요.</td><td>—</td><td>실로 매달아 최소 출력, s, p·d를 스스로 찾게 하고 폰 리모컨을 만들었어요.</td></tr>
+          <tr><td><b>3</b> 컴파일 수정 <span class="mono">11/11</span></td><td>Arduino IDE에서 컴파일 오류가 났어요.</td><td>IDE가 자동으로 만드는 함수 선언이 자료형 정의보다 앞에 놓였어요.</td><td>함수가 받는 값의 자료형을 바꿔 해결했어요.</td></tr>
+          <tr><td><b>4</b> 일반 바퀴 <span class="mono">11/20</span></td><td>자동 튜닝 중 한쪽으로 달려가다 넘어졌어요.</td><td>메카넘휠 값이 남아 있었고, 엔코더 방향이 반대면 속도 제어가 거꾸로 걸려요.</td><td>엔코더 방향을 스스로 확인하고, 4바퀴 넘게 굴러가면 멈춰요. 그래도 쏠림이 남았어요.</td></tr>
+          <tr><td><b>5</b> 방향 잡기 <span class="mono">11/20</span></td><td>몸체가 한쪽으로 돌면서 넘어졌어요.</td><td>좌우 모터의 힘이 조금 달라요.</td><td>두 엔코더의 차이로 몸체 방향을 잡는 h를 넣었어요. 앞뒤 쏠림의 원인은 아직 못 찾았어요.</td></tr>
+          <tr><td><b>6</b> 3단 제어 <span class="mono">12/23</span></td><td>가상 로봇에서 s가 1~3° 틀리면 자동 튜닝이 실패하는 현상을 다시 만들었어요.</td><td>① 바퀴의 가속을 기울기로 잘못 읽음 ② s 오차를 메울 방법이 없음 ③ 작은 출력에서 모터 힘이 거의 없음 ④ 메시지를 보내는 동안 제어가 약 70ms 멈춤</td><td>제어를 3단으로 나누고 네 원인을 하나씩 고쳤어요. 가상 로봇 11가지 조건에서 모두 튜닝을 마쳤어요. <b>실제 로봇 시험은 아직이에요.</b></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="cols" style="margin-top:20px">
+      <div class="tbl">
+        <table>
+          <thead><tr><th>6차에서 기능을 하나씩 뺀 시험 (s 2° 오차)</th><th>흔들림</th><th>가장 멀리 간 거리</th></tr></thead>
+          <tbody>
+            <tr><td>모두 켬</td><td class="num">0.3°</td><td>25 cm 갔다가 제자리로</td></tr>
+            <tr><td>저속 감쇠를 끔</td><td class="num">2.0°</td><td>19 cm 갔다가 제자리로</td></tr>
+            <tr><td>필터를 이전처럼 0.25초로</td><td>점점 커짐</td><td>14초 뒤 넘어짐</td></tr>
+            <tr><td>속도 누적(u)을 끔</td><td class="num">0.1°</td><td>131 cm, 계속 굴러감</td></tr>
+            <tr><td>속도·위치 제어를 모두 끔</td><td>점점 커짐</td><td>3초 뒤 넘어짐</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h3 style="font-size:16px;margin-bottom:8px">6차를 만들며 실패한 시도</h3>
+        <ol>
+          <li>참고한 코드처럼 로봇이 밀릴 때 속도 누적을 멈추게 했더니, s가 틀린 로봇이 3~4m를 굴러갔어요. 이 기능은 빼고 누적의 크기만 ±6°로 제한했어요.</li>
+          <li>제자리에서 오래 돌면 센서가 좌우로 3° 기운 로봇이 넘어졌어요. 도는 동안만 필터를 0.6초로 줄이고 보정값 l을 넣었어요.</li>
+          <li>로봇을 손에 들고 있다가 내려놓으면 헛돌던 바퀴 때문에 2m 넘게 달려갔어요. 바퀴가 0.3초 넘게 헛돌면 모터를 끄고, 돌아갈 자리도 약 30cm 안으로 묶었어요.</li>
+          <li>공중에서 잰 최소 출력은 실제보다 컸어요(25, 실제 약 17). 잰 값의 절반만 쓰게 했어요.</li>
+          <li>LQR·신경망 제어도 참고 저장소에 있지만 옮기지 않았어요. LQR은 무게중심을 정확히 재야 하고, 신경망은 UNO의 메모리와 속도로 돌리기 어려워요.</li>
+        </ol>
+      </div>
+    </div>
+    <p class="sub" style="margin-top:14px">버전별 코드와 바뀐 점은 <a href="history/CHANGELOG.md">변경 기록</a>과 history 폴더에 모아 두었어요. 표의 시험 결과는 실제 UNO용으로 컴파일한 코드를 가상 로봇에 연결해 얻었어요.</p>
+  </section>
+
   <section class="ref" id="download">
     <div class="ref-head">
       <div>
         <h2>파일 받기</h2>
-        <p class="sub">출력용 STL 6종과 Arduino UNO 코드 2종을 zip 하나로 묶었어요.</p>
+        <p class="sub">출력용 STL 6종과 Arduino UNO 코드(최신판과 이전 버전)를 zip 하나로 묶었어요.</p>
       </div>
     </div>
     <div class="dl">
@@ -358,7 +474,7 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 30px; color: var
         <li>2_D1_uno_mpu_deck.stl</li>
         <li>3_D2_battery_deck_top.stl</li>
         <li>4_wheel_adapter_standard / tight</li>
-        <li>balance_uno.ino · balance_uno_auto.ino (자동 튜닝판) · README.txt</li>
+        <li>balance_uno_auto/ (최신 자동 튜닝판 v2) · old-versions/ (이전 코드) · README.txt</li>
       </ul>
       <p class="sub" style="margin-top:10px">폰으로 자동 튜닝·값 조정·조종하기 → <a href="../balance-bot-remote/">밸런싱 봇 리모컨</a> (안드로이드 크롬, balance_uno_auto.ino와 함께)</p>
       <p class="dl-msg" id="dl-msg" hidden></p>
@@ -403,9 +519,9 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 30px; color: var
       list: ["벨크로 스트랩 2개를 D2 데크의 슬롯에 미리 끼워 두어요.", "배터리 선이 나오는 쪽을 오른쪽(쉴드 단자대 쪽)으로 해서 위에서 내려놓아요.", "스트랩으로 배터리를 단단히 둘러 감아요.", "XT60은 아직 연결하지 말고, 7단계에서 코드를 올린 다음 연결해요."],
       warn: "LiPo 배터리는 밸런스 충전기로 충전하고, 충전할 때는 로봇에서 떼어 내세요.",
       cam: [260, 270, 300], target: [0, 120, 0] },
-    { short: "시험", title: "첫 전원과 시험", lead: "코드는 balance_uno.ino, 통신 속도는 9600bps예요. 처음에는 로봇을 받침대에 올려 바퀴를 띄운 채로 시험해요.",
-      list: ["HC-05/06을 뽑고 USB로 코드를 올려요.", "스위치 OFF에서 XT60을 연결하고 스위치를 켜요. 시리얼 모니터에 오류 메시지가 없어야 해요.", "앞으로 기울였을 때 angle이 +인지 봐요. −이면 ANGLE_SIGN을 −1로 바꿔요.", "바퀴를 띄우고 t를 보내 두 바퀴가 앞으로 도는지, 엔코더 값이 +인지 확인해요.", "HC-05/06을 다시 꽂고 휴대폰 앱으로 연결해 ?에 응답하는지 확인해요.", "바닥에 세우고 s → p → d 순서로 튜닝해요. 각도 제어만으로 서면 v, k를 켜요."],
-      warn: "튜닝 중 위험하면 g를 보내 모터를 바로 끄거나 쉴드 스위치를 OFF하세요.",
+    { short: "시험", title: "첫 전원과 시험", lead: "코드는 balance_uno_auto.ino(자동 튜닝판 v2), 통신 속도는 9600bps예요. 처음에는 로봇을 받침대에 올려 바퀴를 띄운 채로 시험해요.",
+      list: ["HC-05/06을 뽑고 USB로 코드를 올려요. 보드는 Arduino Uno를 고르고, 따로 설치할 라이브러리는 없어요.", "스위치 OFF에서 XT60을 연결하고 스위치를 켜요. 시리얼 모니터에 오류 메시지가 없어야 해요.", "앞으로 기울였을 때 angle이 +인지 봐요. −이면 ANGLE_SIGN을 −1로 바꿔요.", "바퀴를 띄우고 t를 보내 두 바퀴가 앞으로 도는지 확인해요. 뒤로 도는 바퀴가 있으면 LEFT_DIR이나 RIGHT_DIR의 부호를 바꿔요. 엔코더 방향은 로봇이 스스로 맞춰 저장해요.", "HC-05/06을 다시 꽂고 휴대폰 앱으로 연결해 ?에 응답하는지 확인해요.", "실을 묶어 로봇을 들고 a를 보내 자동 튜닝을 해요(약 40초). 폰에서는 밸런싱 봇 리모컨의 튜닝 화면을 따라가면 돼요."],
+      warn: "튜닝 중 위험하면 q나 g를 보내 모터를 바로 끄거나 쉴드 스위치를 OFF하세요.",
       cam: [300, 140, 330], target: [0, 70, 0] }
   ];
 
@@ -743,6 +859,82 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 30px; color: var
 })();
 </script>
 
+<script src="sim.js"></script>
+<script>
+/* 가상 실험: 이전 제어(FirmwareV1)와 새 제어(FirmwareV2)를 같은 로봇 모델에서 나란히 실행 */
+(function () {
+  "use strict";
+  var B = window.BalanceSim, $ = function (id) { return document.getElementById(id); };
+  if (!B) return;
+  var scene = $("lab-scene"), plot = $("lab-plot"), bots = [], hist = [], t = 0, paused = false, visible = false, last = 0;
+  function make() {
+    var err = +$("lab-s").value, D = Math.PI / 180;
+    var fw = new B.FirmwareV2(function () {}, { tau: $("lab-tau").checked ? 2 : 0.25, slow: $("lab-slow").checked, values: $("lab-u").checked ? {} : { u: 0 } });
+    bots = [{ name: "이전 제어", fw: new B.FirmwareV1() }, { name: "새 제어", fw: fw }];
+    bots.forEach(function (b) { b.plant = new B.BotPlant({ mount: err }); b.plant.reset(0.5); b.max = 0; b.tilt = []; b.down = false; });
+    hist = []; t = 0; $("lab-s-v").textContent = err.toFixed(1) + "°";
+  }
+  function fit(c) {
+    var w = c.clientWidth, h = c.clientHeight, r = Math.min(2, window.devicePixelRatio || 1);
+    if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); }
+    var g = c.getContext("2d"); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h); return { g: g, w: w, h: h };
+  }
+  function colors() {
+    var s = getComputedStyle(document.documentElement), v = function (n) { return s.getPropertyValue(n).trim(); };
+    return { ink: v("--ink"), muted: v("--muted"), line: v("--line"), accent: v("--accent"), surface: v("--surface"), edge: v("--edge"), warn: v("--warn"), font: getComputedStyle(document.body).fontFamily };
+  }
+  function draw() {
+    var C = colors(), o = fit(scene), g = o.g, lane = o.h / 2, span = 1, px = (o.w / 2 - 34) / span;
+    bots.forEach(function (b, i) {
+      var y = lane * (i + 1) - 24, x = b.plant.dist(), cx = o.w / 2 + Math.max(-1, Math.min(1, x)) * px, col = i ? C.accent : C.muted;
+      g.strokeStyle = C.line; g.lineWidth = 2; g.beginPath(); g.moveTo(0, y); g.lineTo(o.w, y); g.stroke();
+      g.font = "11px " + C.font; g.textAlign = "center"; g.fillStyle = C.muted;
+      [-1, -0.5, 0, 0.5, 1].forEach(function (m) { var mx = o.w / 2 + m * px; g.fillRect(mx - 0.5, y, 1, 5); g.fillText(m === 0 ? "처음 자리" : Math.abs(m) * 100 + "cm", mx, y + 17); });
+      g.save(); g.translate(cx, y - 13); g.save(); g.rotate(b.plant.th);
+      g.fillStyle = C.surface; g.strokeStyle = C.muted; g.lineWidth = 1.5; g.beginPath(); g.rect(-13, -78, 26, 78); g.fill(); g.stroke();
+      g.fillStyle = col; g.fillRect(-17, -88, 34, 14); g.fillRect(-13, -48, 26, 4); g.fillRect(-13, -22, 26, 4); g.restore();
+      g.fillStyle = C.edge; g.beginPath(); g.arc(0, 0, 13, 0, 7); g.fill(); g.strokeStyle = col; g.lineWidth = 2; var a = b.plant.w[0] + b.plant.th;
+      g.beginPath(); g.moveTo(-Math.cos(a) * 9, -Math.sin(a) * 9); g.lineTo(Math.cos(a) * 9, Math.sin(a) * 9); g.stroke(); g.restore();
+      g.textAlign = "left"; g.font = "700 14px " + C.font; g.fillStyle = i ? C.accent : C.ink; g.fillText(b.name, 4, lane * i + 18);
+      if (b.down || Math.abs(x) > 1) { g.fillStyle = C.warn; g.font = "13px " + C.font; g.fillText(b.down ? "넘어짐" : "화면 밖으로 " + Math.abs(x * 100).toFixed(0) + "cm", 4, lane * i + 38); }
+    });
+    o = fit(plot); g = o.g; var top = 8, bot = o.h - 8, L = 44, R = 8, m = 0.2;
+    hist.forEach(function (h) { m = Math.max(m, Math.abs(h[1]), Math.abs(h[2])); }); m = Math.ceil(m * 5) / 5;
+    var Y = function (v) { return (top + bot) / 2 - v / m * (bot - top) / 2; }, X = function (q) { return L + (o.w - L - R) * (q - Math.max(0, t - 20)) / 20; };
+    g.font = "11px " + C.font; g.textAlign = "right"; g.textBaseline = "middle";
+    [m, 0, -m].forEach(function (v) { g.strokeStyle = C.line; g.lineWidth = 1; g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(o.w - R, Y(v)); g.stroke(); g.fillStyle = C.muted; g.fillText((v * 100).toFixed(0) + "cm", L - 6, Y(v)); });
+    [1, 2].forEach(function (k) { g.strokeStyle = k === 2 ? C.accent : C.muted; g.lineWidth = 2; g.lineJoin = "round"; g.beginPath(); hist.forEach(function (h, i) { g[i ? "lineTo" : "moveTo"](X(h[0]), Y(h[k])); }); g.stroke(); });
+    bots.forEach(function (b, i) {
+      var n = i + 1, q = b.tilt, mean = q.reduce(function (a, v) { return a + v; }, 0) / (q.length || 1);
+      $("lab-d" + n).textContent = (b.plant.dist() * 100).toFixed(1) + " cm"; $("lab-m" + n).textContent = (b.max * 100).toFixed(1) + " cm";
+      $("lab-w" + n).textContent = b.down ? "넘어짐" : Math.sqrt(q.reduce(function (a, v) { return a + (v - mean) * (v - mean); }, 0) / (q.length || 1)).toFixed(2) + "°";
+    });
+  }
+  function run(dt) {
+    t += dt;
+    bots.forEach(function (b) {
+      B.advance(b.plant, b.fw, dt); b.max = Math.max(b.max, Math.abs(b.plant.dist()));
+      if (Math.abs(b.plant.th) > 0.6) b.down = true;
+      b.tilt.push(b.plant.th * 180 / Math.PI); if (b.tilt.length > 150) b.tilt.shift();
+    });
+    hist.push([t, bots[0].plant.dist(), bots[1].plant.dist()]); while (hist.length && hist[0][0] < t - 20) hist.shift();
+  }
+  var acc = 0;
+  function frame(now) {
+    if (!visible) return;
+    var dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (!paused) { acc += dt; while (acc >= 0.02) { run(0.02); acc -= 0.02; } draw(); }
+    requestAnimationFrame(frame);
+  }
+  ["lab-s", "lab-u", "lab-tau", "lab-slow"].forEach(function (id) { $(id).addEventListener("input", function () { make(); draw(); }); });
+  $("lab-reset").addEventListener("click", function () { make(); draw(); });
+  $("lab-push").addEventListener("click", function () { bots[0].fw.pushT = 20; bots[1].fw.pushT = 25; });   // 둘 다 0.1초, 출력 100
+  $("lab-pause").addEventListener("click", function () { paused = !paused; this.setAttribute("aria-pressed", paused); this.textContent = paused ? "계속" : "멈춤"; });
+  window.addEventListener("resize", draw);
+  make(); draw();
+  new IntersectionObserver(function (e) { var v = e[e.length - 1].isIntersecting; if (v && !visible) { visible = true; last = performance.now(); requestAnimationFrame(frame); } else if (!v) visible = false; }).observe(scene);
+})();
+</script>
 <script src="../../toolbox-nav.js"></script>
 </body>
 </html>
