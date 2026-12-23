@@ -526,7 +526,7 @@ void motorTest() {
   long cr = testWheel(false);
   if (testStopped) {
     waitMs(50); while (Serial.available()) Serial.read();
-    Out.println(F("시험을 멈추고 모터를 껐어요."));
+    Out.println(F("시험을 멈추고 모터를 껐어요. 다시 켤 때는 g를 보내세요."));
     fallen = true; angleSeeded = false; lastMicros = micros();
     return;
   }
@@ -546,7 +546,7 @@ void motorTest() {
   } else Out.println(F("거의 안 돈 바퀴가 있어요. 모터 배선과 엔코더 선을 확인하세요."));
   Out.println(F("두 바퀴가 모두 앞으로 돌았으면 정상이에요. 한쪽이 뒤로 돌면 코드의 LEFT_DIR/RIGHT_DIR를 바꾸세요."));
   enabled = was; fallen = true; uprightTicks = 0; needTilt = true;
-  if (S.encOk) Out.println(F("이제 바닥에서 한 번 기울였다가 똑바로 세우면 균형을 잡아요."));
+  if (S.encOk) Out.println(enabled ? F("이제 바닥에서 한 번 기울였다가 똑바로 세우면 균형을 잡아요.") : F("모터가 꺼져 있어요. 바닥에 세우고 g로 켜세요."));
   angleSeeded = false; lastMicros = micros();
 }
 
@@ -614,9 +614,11 @@ void tuneDead() {
   if (fwd) {
     // 앞으로 돌렸는데 엔코더가 - 로 세면 방향을 뒤집음 (틀리면 속도·위치 제어가 거꾸로 걸려 한쪽으로 달려감)
     bool flipL = okL && sl < 0, flipR = okR && sr < 0;
-    if (flipL) S.encL = -S.encL;
-    if (flipR) S.encR = -S.encR;
-    S.encOk = (okL && okR) ? 1 : 0;
+    if (okL && okR) {                             // 둘 다 돌았을 때만 고침 (배터리가 꺼져 있었다고 확인해 둔 방향을 지우지 않게)
+      if (flipL) S.encL = -S.encL;
+      if (flipR) S.encR = -S.encR;
+      S.encOk = 1;
+    }
     Out.print(F("  엔코더 방향: 왼쪽 ")); Out.print(okL ? (flipL ? F("뒤집음") : F("정상")) : F("안 움직임"));
     Out.print(F(", 오른쪽 ")); Out.println(okR ? (flipR ? F("뒤집음") : F("정상")) : F("안 움직임"));
     deadF = max(pwm, 1); waitMs(400); readEncoders();
@@ -653,6 +655,7 @@ void autotuneStep(float dt) {
   switch (mode) {
     case T_DEAD: tuneDead(); return;
     case T_PLACE:
+      if (motorsOn) motorsOff();                  // 끄기가 전달되지 않았으면 다시 보냄
       // 내려놓을 시간 3초를 준 뒤, 0.5초 동안 가만히 서 있으면 그 각도를 첫 s로 삼아 균형 시작
       if (el < 3000 || fabs(angle) > 15.0 || fabs(gyroRate) > 15) { tick = 0; return; }
       if (tick < 125) return;
@@ -731,7 +734,8 @@ void handleCommand(char *line) {
     if (mode != RUN) return;
     char *comma = strchr(line, ',');
     driveCmd = constrain(v, -100, 100);
-    turnCmd = comma ? constrain(atof(comma + 1), -100, 100) : 0;
+    float turn = comma ? atof(comma + 1) : 0;
+    turnCmd = isnan(turn) ? 0 : constrain(turn, -100, 100);
     lastDriveMs = millis();
     return;
   }
@@ -804,11 +808,12 @@ void setup() {
 void imuLost() {
   if (++imuMiss > 200) imuMiss = 100;
   if (imuMiss <= 2) return;
-  bool was = motorsOn;
+  bool was = motorsOn, tuning = false;
   if (was || imuMiss == 3) motorsOff();
   if (imuMiss % 25 == 3) initMPU();
-  if (mode != RUN) { mode = RUN; enabled = false; loadSettings(); Out.print(F("[자동 튜닝 중단] ")); printValues(); was = true; }
+  if (mode != RUN) { mode = RUN; enabled = false; loadSettings(); Out.print(F("[자동 튜닝 중단] ")); was = tuning = true; }
   if (was && imuMiss == 3) Out.println(F("MPU6050 신호가 끊겨 모터를 껐어요. 센서 선 4개를 확인하세요."));
+  if (tuning) printValues();
   if (imuMiss >= 25) needTilt = true;      // 0.1초 넘게 끊겼으면 기울였다 세워야 다시 시작
   fallen = true; uprightTicks = 0; angleSeeded = false; output = 0;
 }
@@ -821,13 +826,13 @@ void safeStop(const __FlashStringHelper *why) {
 uint8_t spinTicks = 0, stallTicks = 0;
 bool wheelFault() {
   float o = fabs(output), v = fabs(wheelSpeed), mx = S.maxPwm;
-  // 0.3초 넘게 전속력에 가깝게 돌면 바닥에서 들린 것 (x를 낮추면 전속력도 낮아지므로 출력이 끝까지 찬 경우도 봄)
+  // 0.5초 넘게 전속력에 가깝게 돌면 바닥에서 들린 것 (x를 낮추면 전속력도 낮아지므로 출력이 끝까지 찬 경우도 봄)
   bool spin = v > LIFT_SPEED || (o >= mx * 0.9 && fabs(wheelSpeed - vRef) > mx / 255.0 * 3.0);
   // 0.5초 넘게 세게 밀어도 안 돌면 배터리 스위치가 꺼졌거나 바퀴가 막힌 것
   bool stall = o > mx * 0.6 && v < 0.05;
   spinTicks = spin ? spinTicks + 1 : 0;
   stallTicks = stall ? stallTicks + 1 : 0;
-  if (spinTicks > 75) { safeStop(F("바퀴가 헛돌아서")); return true; }
+  if (spinTicks > 125) { safeStop(F("바퀴가 헛돌아서")); return true; }
   if (stallTicks > 125) { safeStop(F("바퀴가 안 돌아서(배터리 스위치·모터 선·막힘 확인)")); return true; }
   return false;
 }

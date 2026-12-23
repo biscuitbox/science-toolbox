@@ -166,7 +166,7 @@ class FirmwareV2 {
     const o = Math.abs(this.out), v = Math.abs(this.spd);
     this.spin = v > 3.5 || (o >= S.x * .9 && Math.abs(this.spd - this.vRef) > S.x / 255 * 3) ? this.spin + 1 : 0;   // 바닥에서 들려 헛돎
     this.stall = o > S.x * .6 && v < .05 ? this.stall + 1 : 0;                         // 밀어도 안 돎
-    if (this.spin > 75 || this.stall > 125) { this.safeStop(this.spin > 75 ? '바퀴가 헛돌아서' : '바퀴가 안 돌아서(배터리 스위치·모터 선·막힘 확인)'); return; }
+    if (this.spin > 125 || this.stall > 125) { this.safeStop(this.spin > 125 ? '바퀴가 헛돌아서' : '바퀴가 안 돌아서(배터리 스위치·모터 선·막힘 확인)'); return; }
     this.out = this.inner(S.p, S.i, S.d);
     if (this.pushT > 0) { this.pushT--; this.out = clamp(this.out + 100, -S.x, S.x); }
     this.drive(this.out, this.turn());
