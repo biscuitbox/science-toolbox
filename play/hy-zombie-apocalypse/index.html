@@ -1653,12 +1653,49 @@ const HY = (() => {
   }
   const mkBlade = (pi, isLeft) => ({ pi, isLeft, active: false, x: 0, y: 0, px: 0, py: 0, spd: 0, trail: [], lastCost: 0 });
   const motion = {
-    camOn: false, engine: 'TOUCH', landmarker: null, lastVid: -1, reach: 1.5, minSlash: 11, poses: [], xc: [],
+    camOn: false, engine: 'TOUCH', landmarker: null, lastVid: -1, reach: 1.5, minSlash: 11, poses: [], xc: [], lock: [], others: [], lockCoop: null, zoneHintT: -1e9,
     blades: { l0: mkBlade(0, true), r0: mkBlade(0, false), l1: mkBlade(1, true), r1: mkBlade(1, false), t0a: mkBlade(0, false), t0b: mkBlade(0, true), t1a: mkBlade(1, false), t1b: mkBlade(1, true) },
     opt: document.createElement('canvas'), prevGray: null, fps: 60, frames: 0, lastFps: now()
   };
   motion.opt.width = 160; motion.opt.height = 120;
   const optCtx = motion.opt.getContext('2d', { willReadFrequently: true });
+  // 플레이어 자리 (거울 화면 기준, 어깨 중심의 가로 위치 0~1)
+  //  1인: 가운데 칸 하나 · 2인: 가운데를 사이에 두고 왼쪽 칸(1P)·오른쪽 칸(2P)
+  const playZones = () => (opt.coop ? [{ x0: 0.06, x1: 0.47 }, { x0: 0.53, x1: 0.94 }] : [{ x0: 0.3, x1: 0.7 }]);
+  // 자리마다 한 명만 고름. 이미 잡은 학생을 우선하고, 처음 잡을 때는 카메라에 가깝고(어깨가 넓고) 칸 가운데에 선 사람
+  function pickPlayers(all, t) {
+    const zones = playZones(), out = [], used = new Set();
+    if (motion.lockCoop !== opt.coop) { motion.lockCoop = opt.coop; motion.lock = []; motion.xc = []; }
+    for (const j of all) {
+      j.cx = (j.lShoulder.x + j.rShoulder.x) / 2;
+      j.span = Math.hypot(j.rShoulder.x - j.lShoulder.x, j.rShoulder.y - j.lShoulder.y);
+    }
+    const seen = all.filter((j) => Math.min(j.lShoulder.vis, j.rShoulder.vis) > 0.4);
+    zones.forEach((z, pi) => {
+      const free = seen.filter((j) => !used.has(j)), L = motion.lock[pi], held = L && t - L.t < 800;
+      let pick = null;
+      if (held) { // 잡고 있던 학생은 칸을 살짝 벗어나도 유지
+        pick = free.filter((j) => Math.abs(j.cx - L.cx) < 0.12 && j.cx > z.x0 - 0.05 && j.cx < z.x1 + 0.05)
+          .sort((a, b) => Math.abs(a.cx - L.cx) - Math.abs(b.cx - L.cx))[0] || null;
+      }
+      if (!pick && !held) {
+        const mid = (z.x0 + z.x1) / 2, half = (z.x1 - z.x0) / 2;
+        const score = (j) => j.span * (1 - 0.6 * Math.abs(j.cx - mid) / half);
+        pick = free.filter((j) => j.cx >= z.x0 && j.cx <= z.x1).sort((a, b) => score(b) - score(a))[0] || null;
+        // 사람이 바뀌면 이전 손 위치에서 이어지는 가짜 베기가 나오지 않게 초기화
+        if (pick) { motion.blades['l' + pi].active = false; motion.blades['r' + pi].active = false; motion.xc[pi] = null; }
+      }
+      if (pick) { used.add(pick); pick.pi = pi; motion.lock[pi] = { cx: pick.cx, t }; out.push(pick); }
+    });
+    motion.others = seen.filter((j) => !used.has(j));
+    // 자리가 비었는데 칸 밖에 사람이 보이면 안내
+    const missing = zones.findIndex((z, pi) => !motion.lock[pi] || t - motion.lock[pi].t > 2500);
+    if (missing >= 0 && motion.others.length && t - motion.zoneHintT > 7000) {
+      motion.zoneHintT = t;
+      toast(opt.coop ? `🚶 ${PCOL[missing].name}: 화면 ${missing ? '오른쪽' : '왼쪽'} 칸 안에 서 주세요!` : '🚶 플레이할 학생은 가운데 칸 안에 서 주세요!');
+    }
+    return out;
+  }
   function mapHand(nx, ny) {
     const sx = 0.5 + (nx - 0.5) * motion.reach, sy = 0.5 + (ny - 0.5) * Math.min(1.45, motion.reach * 0.95);
     return { x: clamp(sx * W, 0, W), y: clamp(sy * H, 0, H) };
@@ -1677,10 +1714,10 @@ const HY = (() => {
         const vision = await pkg.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
         motion.landmarker = await pkg.PoseLandmarker.createFromOptions(vision, {
           baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task', delegate: 'GPU' },
-          runningMode: 'VIDEO', numPoses: 2
+          runningMode: 'VIDEO', numPoses: 4 // 구경하는 사람까지 찾은 뒤, 정해진 자리의 학생만 골라 씀
         });
         motion.engine = 'POSE';
-        toast(opt.coop ? 'AI 2인 상체 추적 연결! 화면 기준 왼쪽에 선 사람이 1P, 오른쪽이 2P예요.' : 'AI 상체 추적 연결! 양손을 휘둘러 베고, 두 팔 X자로 막으세요!');
+        toast(opt.coop ? 'AI 2인 추적 연결! 가운데를 사이에 두고 왼쪽 칸 1P, 오른쪽 칸 2P로 서 주세요. 칸 밖의 사람은 인식하지 않아요.' : 'AI 상체 추적 연결! 가운데 칸에 선 학생만 인식해요. 양손을 휘둘러 베고, 두 팔 X자로 막으세요!');
       } catch {
         motion.engine = 'FLOW'; toast('오프라인 모션 추적(프레임 차분)으로 연결되었습니다.');
       }
@@ -1717,12 +1754,9 @@ const HY = (() => {
         motion.lastVid = vid.currentTime;
         const res = motion.landmarker.detectForVideo(vid, t);
         let poses = (res.landmarks || []).map(readPose);
-        poses.forEach((j) => { j.cx = (j.lShoulder.x + j.rShoulder.x) / 2; });
-        poses.sort((a, b) => a.cx - b.cx);
-        if (!opt.coop) poses = poses.slice(0, 1);
-        else if (poses.length === 1) poses[0].pi = poses[0].cx < 0.5 ? 0 : 1;
-        poses.forEach((j, k) => {
-          const pi = opt.coop ? (j.pi ?? k) : 0; j.pi = pi;
+        poses = pickPlayers(poses, t);
+        poses.forEach((j) => {
+          const pi = j.pi;
           if (stableXCross(j, pi, t)) poseGuard(pi, t);
           if (j.lHand.vis > 0.2) { const p = mapHand(j.lHand.x, j.lHand.y); pushBlade(motion.blades['l' + pi], p.x, p.y, t); }
           if (j.rHand.vis > 0.2) { const p = mapHand(j.rHand.x, j.rHand.y); pushBlade(motion.blades['r' + pi], p.x, p.y, t); }
@@ -1736,6 +1770,7 @@ const HY = (() => {
       let lx = 0, ly = 0, lc = 0, rx = 0, ry = 0, rc = 0, cc = 0;
       for (let y = 0; y < oh; y += 2) for (let x = 0; x < ow; x += 2) {
         const i = y * ow + x, g = (d[i * 4] + d[i * 4 + 1] * 2 + d[i * 4 + 2]) >> 2; gray[i] = g;
+        if (!opt.coop && (x < ow * 0.2 || x > ow * 0.8)) continue; // 1인: 양옆 구경하는 사람의 움직임 무시
         if (motion.prevGray && Math.abs(g - motion.prevGray[i]) > 26) {
           if (x < ow / 2) { lx += x; ly += y; lc++; } else { rx += x; ry += y; rc++; }
           if (x > ow * 0.35 && x < ow * 0.65 && y > oh * 0.32 && y < oh * 0.78) cc++;
@@ -1754,6 +1789,19 @@ const HY = (() => {
     const c = cvs.getContext('2d'), w = cvs.width, h = cvs.height;
     c.save(); c.translate(w, 0); c.scale(-1, 1); c.drawImage(vid, 0, 0, w, h); c.restore();
     c.fillStyle = 'rgba(5,8,16,.25)'; c.fillRect(0, 0, w, h);
+    if (motion.engine === 'POSE') {
+      const zs = playZones(); let px = 0;
+      c.fillStyle = 'rgba(5,8,16,.55)';
+      for (const z of zs) { c.fillRect(px * w, 0, (z.x0 - px) * w, h); px = z.x1; }
+      c.fillRect(px * w, 0, (1 - px) * w, h);
+      zs.forEach((z, pi) => {
+        const on = motion.poses.some((j) => j.pi === pi), col = opt.coop ? PCOL[pi].main : '#a3e635';
+        c.strokeStyle = col; c.globalAlpha = on ? 0.9 : 0.6; c.lineWidth = 2; c.strokeRect(z.x0 * w, 2, (z.x1 - z.x0) * w, h - 4); c.globalAlpha = 1;
+        if (!on) { c.fillStyle = col; c.font = '900 13px sans-serif'; c.textAlign = 'center'; c.fillText(opt.coop ? `${PCOL[pi].name} 자리` : '여기에 서요', (z.x0 + z.x1) / 2 * w, h / 2); c.textAlign = 'left'; }
+      });
+      c.strokeStyle = 'rgba(148,163,184,.55)'; c.lineWidth = 1.5; // 인식에서 뺀 사람: 회색 어깨선만
+      for (const j of motion.others) { c.beginPath(); c.moveTo(j.lShoulder.x * w, j.lShoulder.y * h); c.lineTo(j.rShoulder.x * w, j.rShoulder.y * h); c.stroke(); }
+    }
     for (const j of motion.poses) {
       const g = guarding(j.pi, t), col = opt.coop ? PCOL[j.pi].main : null;
       const ln = (a, b, cl, lw) => { c.strokeStyle = cl; c.lineWidth = lw; c.lineCap = 'round'; c.beginPath(); c.moveTo(a.x * w, a.y * h); c.lineTo(b.x * w, b.y * h); c.stroke(); };
@@ -3590,7 +3638,7 @@ const HY = (() => {
     loadOpt(); buildHomeUI(); bindUI(); renderLB();
     $('loadScreen').classList.add('hidden');
     game.state = 'HOME'; showHome(false);
-    window.HY_DEBUG = { checkXCross, stableXCross, guardShape, drawMirror, game, P, STAGES, ROUTE, M, opt, IMG, BG, motion, startCampaign, startWarmup, spawnMon, spawnSurvivor, cutLine, enemyStrike, geom, monHitShape, heartOf, rootShape, pickChoice, applyModeUI, openLB, classOf, guarding, setSpeed: (v) => { timeScale = v; } };
+    window.HY_DEBUG = { pickPlayers, checkXCross, stableXCross, guardShape, drawMirror, game, P, STAGES, ROUTE, M, opt, IMG, BG, motion, startCampaign, startWarmup, spawnMon, spawnSurvivor, cutLine, enemyStrike, geom, monHitShape, heartOf, rootShape, pickChoice, applyModeUI, openLB, classOf, guarding, setSpeed: (v) => { timeScale = v; } };
   }
   boot();
 })();
