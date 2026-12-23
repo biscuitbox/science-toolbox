@@ -103,7 +103,7 @@ class FirmwareV2 {
     this.dt = .004; this.t = 0; this.angle = null; this.rate = 0; this.yawRate = 0;
     this.on = true; this.fallen = true; this.upright = 0; this.mode = 'RUN'; this.out = 0; this.motors = false;
     this.cmd = [null, null]; this.drv = 0; this.trn = 0; this.lastJ = -9; this.printT = 0; this.pushT = 0; this.watch = null;
-    this.eL = this.eR = 0; this.reset();
+    this.eL = this.eR = 0; this.needTilt = false; this.spin = this.stall = 0; this.reset();
   }
   reset() {
     this.aInt = this.vInt = this.vRef = this.lean = 0; this.ph = this.pp = 0; this.dspd = this.trate = this.tspd = 0; this.driving = false;
@@ -152,10 +152,10 @@ class FirmwareV2 {
     const S = this.S, tilt = this.angle - S.s;
     if (!this.fallen && Math.abs(tilt) > 25) this.fallen = true;
     if (!this.on || this.fallen) {
-      this.off(); this.dspd = 0;
-      this.upright = this.on && Math.abs(tilt) < 5 && Math.abs(this.rate) < 40 && !(this.lift && this.t - this.lift < 1.5) ? this.upright + 1 : 0;
+      this.off(); this.dspd = 0; if (Math.abs(tilt) > 10) this.needTilt = false;
+      this.upright = this.on && Math.abs(tilt) < 5 && !this.needTilt && Math.abs(this.rate) < 40 ? this.upright + 1 : 0;
       if (this.upright < 50) { this.telemetry(); return; }
-      this.upright = 0; this.fallen = false; this.lift = 0; this.reset();
+      this.upright = 0; this.fallen = false; this.spin = this.stall = 0; this.reset();
     }
     if (this.t - this.lastJ > .4) this.drv = this.trn = 0;
     const ramp = (a, b, s) => a + clamp(b - a, -s, s), was = this.driving;
@@ -163,8 +163,10 @@ class FirmwareV2 {
     this.driving = this.drv !== 0 || this.dspd !== 0;
     if (was && !this.driving) this.posRef = this.pos;
     this.outer(S.v, S.u, S.k);
-    this.spin = Math.abs(this.spd) > 3.5 ? (this.spin || 0) + 1 : 0;
-    if (this.spin > 75) { this.off(); this.fallen = true; this.spin = 0; this.lift = this.t; this.say('바퀴가 헛돌아서 모터를 껐어요. 바닥에 세우면 다시 시작해요.'); return; }
+    const o = Math.abs(this.out), v = Math.abs(this.spd);
+    this.spin = v > 3.5 || (o >= S.x * .9 && Math.abs(this.spd - this.vRef) > S.x / 255 * 3) ? this.spin + 1 : 0;   // 바닥에서 들려 헛돎
+    this.stall = o > S.x * .6 && v < .05 ? this.stall + 1 : 0;                         // 밀어도 안 돎
+    if (this.spin > 75 || this.stall > 125) { this.safeStop(this.spin > 75 ? '바퀴가 헛돌아서' : '바퀴가 안 돌아서(배터리 스위치·모터 선·막힘 확인)'); return; }
     this.out = this.inner(S.p, S.i, S.d);
     if (this.pushT > 0) { this.pushT--; this.out = clamp(this.out + 100, -S.x, S.x); }
     this.drive(this.out, this.turn());
@@ -175,9 +177,10 @@ class FirmwareV2 {
     }
     this.telemetry();
   }
+  safeStop(why) { this.off(); this.fallen = this.needTilt = true; this.say(why + ' 모터를 껐어요. 바닥에서 10도 넘게 기울였다가 똑바로 세우면 다시 시작해요.'); }
   telemetry() {
     if (this.t - this.printT < .1) return; this.printT = this.t;
-    this.say(`angle:${this.angle.toFixed(2)} out:${Math.trunc(this.out)} spd:${this.spd.toFixed(2)} st:${!this.on ? 0 : this.fallen ? 1 : 2}`);
+    this.say(`angle:${this.angle.toFixed(2)} out:${Math.trunc(this.out)} spd:${this.spd.toFixed(2)} st:${!this.on ? 0 : !this.fallen ? 2 : this.needTilt ? 5 : 1}`);
   }
   values() {
     const S = this.S;
@@ -193,7 +196,7 @@ class FirmwareV2 {
     else if (c === 'q') return;
     else if (c === 'w') { this.saved = { ...S }; this.say('저장했어요.'); }
     else if (c === 'r') { this.S = { ...DEF }; this.saved = { ...DEF }; this.say('기본값으로 되돌렸어요.'); }
-    else if (c === 'g') { this.on = !this.on; this.fallen = true; this.upright = 0; }
+    else if (c === 'g') { this.on = !this.on; this.fallen = true; this.upright = 0; this.needTilt = false; }
     else if (c === 'b') { if (!this.motors) { this.say('균형을 잡고 있을 때 b를 보내세요.'); return; } this.pushT = 25; this.watch = { t: this.t, max: 0, back: 0 }; return; }
     else if (c !== '?') { this.say('a 자동튜닝  q 중단  b 밀기 시험  w 저장  r 기본값  g 모터 켜기/끄기  t 시험  ? 현재값'); return; }
     this.values();
@@ -217,7 +220,7 @@ class FirmwareV2 {
   }
   abort(why) {
     this.off(); this.mode = 'RUN'; this.on = false; this.fallen = true; this.S = { ...this.saved };
-    this.say('[자동 튜닝 중단] ' + why); this.say('모터를 껐어요. 로봇을 다시 세우고 g로 켜거나 a로 다시 시작하세요.');
+    this.say('[자동 튜닝 중단] ' + why); this.say('모터를 껐어요. 로봇을 다시 세우고 g로 켜거나 a로 다시 시작하세요.'); this.values();
   }
   tuneStep() {
     const el = this.t - this.t0, S = this.S, say = this.say; this.n++;
