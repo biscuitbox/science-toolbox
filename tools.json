@@ -1071,6 +1071,21 @@
       "safetyNotes": "사포질은 환기되는 곳에서 마스크 착용, 나무 알레르기 주의, 오일 묻은 키친타월은 모아서 버리기",
       "difficulty": 1,
       "duration": "작업 약 2시간 + 건조 12시간"
+    },
+    {
+      "id": "reading-record",
+      "name": "독서활동상황 도우미",
+      "description": "책 이름을 검색해 누르면 생기부 양식인 도서명(저자)로 이어서 적어 주는 도구",
+      "category": "common",
+      "subcategory": "",
+      "path": "common/reading-record/",
+      "tags": ["생기부", "독서활동상황", "독서상황기록장", "독서", "책 검색", "도서명", "저자", "나이스", "학교생활기록부", "담임"],
+      "level": "중1~고3",
+      "featured": false,
+      "activityType": "수업 운영",
+      "target": "담임·교과 교사",
+      "sessions": "학기말 생기부 입력",
+      "materials": ["인터넷", "학생 독서기록장"]
     }
   ]
 }
