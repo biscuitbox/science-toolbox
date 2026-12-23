@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>독서활동상황 도우미 — 과학 도구상자</title>
+<meta name="description" content="책 이름을 검색해 고르면 생기부 독서활동상황 양식인 도서명(저자)로 이어서 적어 주는 교사용 도구">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
+<style>
+/* ============================================================
+   과학 도구상자 · 도구 공통 틀 v1.1
+   - 모든 도구가 같은 머리말·탭·버튼·글꼴·화면 폭을 쓰도록 맞춘 부분입니다.
+   - 도구마다 바꾸는 값은 맨 위 --cat(분야 색) 하나뿐입니다.
+   - 이 블록(공통 틀 시작~끝)은 도구끼리 똑같이 복사해 씁니다.
+     도구만의 디자인은 "공통 틀 끝" 아래에 따로 적습니다.
+   ============================================================ */
+:root {
+  /* 분야 색: 물리 #1D4ED8 · 화학 #B45309 · 생명 #15803D · 지구 #78350F · 메이커 #BE123C · 공통 #57534E · 학급 #6D28D9 */
+  --cat: #57534E;   /* 공통 도구 */
+  --cat-soft: color-mix(in srgb, var(--cat) 9%, var(--sheet));
+
+  --paper:    #F6F2E7;
+  --sheet:    #FFFDF7;
+  --ink:      #24211D;
+  --graphite: #5C564E;
+  --hairline: #D9D1BF;
+  --rule:     rgba(64, 106, 168, 0.11);
+  --focus:    #1D4ED8;
+
+  --font-body: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', system-ui, sans-serif;
+  --font-display: 'Gowun Batang', 'Pretendard', serif;
+  --radius: 4px;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--ink);
+  background-color: var(--paper);
+  background-image: linear-gradient(to bottom, transparent calc(2rem - 1px), var(--rule) calc(2rem - 1px));
+  background-size: 100% 2rem;
+  -webkit-font-smoothing: antialiased;
+}
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+/* 화면 폭: 홈페이지와 같은 1200px. 위쪽 여백은 "← 도구상자" 링크 자리 */
+.tb-wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 4.25rem 1.5rem 3rem;
+}
+
+/* ----- 머리말: 분야·학년·활동 → 제목 → 한 줄 설명 ----- */
+.tb-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 1.1rem;
+  align-items: center;
+  padding-bottom: 1.25rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1.5px solid var(--ink);
+}
+.tb-emblem {
+  grid-row: 1 / span 3;
+  align-self: start;
+  display: grid;
+  place-items: center;
+  width: 4.25rem;
+  height: 4.25rem;
+  margin-top: .2rem;
+  border: 1.5px solid var(--ink);
+  border-top: 6px solid var(--cat);
+  border-radius: var(--radius);
+  background: var(--cat-soft);
+  color: var(--cat);
+  box-shadow: 4px 4px 0 color-mix(in srgb, var(--cat) 28%, transparent);
+}
+.tb-emblem svg { width: 2.6rem; height: 2.6rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tb-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .3rem .9rem;
+  margin: 0;
+  font-size: .9rem;
+  font-weight: 600;
+  color: var(--graphite);
+}
+.tb-meta .tb-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  color: var(--cat);
+  font-weight: 700;
+}
+.tb-meta .tb-cat svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tb-title {
+  margin: .15rem 0 .3rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 4.2vw, 2.6rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+.tb-lead {
+  margin: 0;
+  font-size: 1.02rem;
+  color: var(--graphite);
+  word-break: keep-all;
+}
+.tb-lead b, .tb-lead strong { color: var(--ink); }
+
+/* ----- 교사용 정보: 학생 화면에서는 접혀 있음 ----- */
+.tb-teacher {
+  margin: 0 0 1.25rem;
+  border: 1.5px dashed var(--graphite);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--ink) 3%, var(--paper));
+}
+.tb-teacher > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem .8rem;
+  padding: .6rem .9rem;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: .95rem;
+  list-style: none;
+}
+.tb-teacher > summary::-webkit-details-marker { display: none; }
+.tb-teacher > summary::before {
+  content: '';
+  width: .55rem; height: .55rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform .3s var(--ease);
+}
+.tb-teacher[open] > summary::before { transform: rotate(45deg); }
+.tb-teacher > summary .tb-hint { font-weight: 500; color: var(--graphite); font-size: .88rem; }
+.tb-teacher-body { max-width: 62rem; padding: 0 1rem 1rem; font-size: .95rem; word-break: keep-all; }
+.tb-teacher-body ul { margin: .4rem 0 0; padding-left: 1.2rem; }
+.tb-teacher-body li { margin-bottom: .4rem; }
+.tb-std {
+  display: inline-block;
+  padding: .05rem .5rem;
+  font-weight: 700;
+  font-size: .9rem;
+  color: var(--cat);
+  border: 1.5px solid var(--cat);
+  border-radius: 3px;
+  background: var(--sheet);
+  white-space: nowrap;
+}
+
+/* ----- 도구 전체에 걸리는 조작(교사용 보기, 인쇄 등) 한 줄 ----- */
+.tb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem 1.2rem;
+  margin: 0 0 1.1rem;
+}
+/* 켜고 끄는 스위치 — 홈페이지의 '교사용 정보' 스위치와 같은 모양 */
+.tb-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  min-height: 40px;
+  font-size: .95rem;
+  font-weight: 600;
+  color: var(--graphite);
+  cursor: pointer;
+  user-select: none;
+}
+.tb-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.tb-switch .tb-track {
+  position: relative;
+  flex-shrink: 0;
+  width: 38px;
+  height: 22px;
+  border: 1.5px solid var(--graphite);
+  border-radius: 999px;
+  background: var(--sheet);
+  transition: background-color .3s var(--ease), border-color .3s var(--ease);
+}
+.tb-switch .tb-track::after {
+  content: '';
+  position: absolute;
+  top: 2px; left: 2px;
+  width: 15px; height: 15px;
+  border-radius: 50%;
+  background: var(--graphite);
+  transition: transform .3s var(--ease), background-color .3s var(--ease);
+}
+.tb-switch input:checked + .tb-track { background: var(--ink); border-color: var(--ink); }
+.tb-switch input:checked + .tb-track::after { transform: translateX(16px); background: var(--paper); }
+.tb-switch:has(input:checked) { color: var(--ink); }
+.tb-switch input:focus-visible + .tb-track { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+/* ----- 화면 바꾸기 탭: 한 덩어리 버튼 묶음 ----- */
+.tb-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  margin: 0 0 1rem;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--sheet);
+}
+.tb-tabs > button {
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+  font: inherit;
+  font-size: .98rem;
+  min-height: 44px;
+  padding: .5rem 1.1rem;
+  border: 0;
+  border-left: 1px solid var(--hairline);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color .3s var(--ease), color .3s var(--ease);
+}
+.tb-tabs > button:first-child { border-left: 0; }
+.tb-tabs > button:hover { background: color-mix(in srgb, var(--ink) 7%, var(--sheet)); }
+.tb-tabs > button[aria-selected="true"],
+.tb-tabs > button.active { background: var(--ink); color: var(--paper); font-weight: 700; }
+.tb-tabs > button:focus-visible { outline-offset: -4px; }
+
+/* ----- 실험 무대(그림·캔버스가 들어가는 틀) ----- */
+.tb-stage {
+  position: relative;
+  background: var(--sheet);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: 5px 5px 0 color-mix(in srgb, var(--cat) 26%, transparent);
+  overflow: hidden;
+}
+
+/* ----- 조작판(버튼·슬라이더가 모인 곳) ----- */
+.tb-panel {
+  background: var(--sheet);
+  border: 1.5px solid var(--hairline);
+  border-radius: var(--radius);
+  padding: 1rem;
+}
+.tb-panel-title {
+  margin: 0 0 .7rem;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+/* ----- 버튼 ----- */
+.tb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  min-height: 42px;
+  padding: .5rem 1rem;
+  font: inherit;
+  font-size: .95rem;
+  font-weight: 700;
+  color: var(--sheet);
+  background: var(--cat);
+  border: 1.5px solid var(--cat);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: background-color .3s var(--ease), color .3s var(--ease), border-color .3s var(--ease);
+}
+.tb-btn:hover { background: color-mix(in srgb, var(--cat) 82%, var(--ink)); }
+.tb-btn.ghost, .tb-btn--ghost {
+  color: var(--ink);
+  background: var(--sheet);
+  border-color: var(--ink);
+  font-weight: 600;
+}
+.tb-btn.ghost:hover, .tb-btn--ghost:hover { background: var(--cat-soft); }
+.tb-btn[disabled] { opacity: .45; cursor: not-allowed; }
+
+/* ----- 안내 상자 ----- */
+.tb-note {
+  margin: 0;
+  padding: .8rem 1rem;
+  background: var(--cat-soft);
+  border-left: 5px solid var(--cat);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  font-size: .97rem;
+  word-break: keep-all;
+}
+.tb-note b, .tb-note strong { color: color-mix(in srgb, var(--cat) 70%, var(--ink)); }
+
+/* ----- 출처 ----- */
+.tb-foot {
+  margin-top: 2.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--hairline);
+  font-size: .85rem;
+  color: var(--graphite);
+}
+
+/* ----- 화면 크기별 ----- */
+@media (max-width: 640px) {
+  .tb-wrap { padding: 3.75rem 1rem 2.5rem; }
+  .tb-head { column-gap: .8rem; }
+  .tb-emblem { width: 3.3rem; height: 3.3rem; border-top-width: 5px; }
+  .tb-emblem svg { width: 2rem; height: 2rem; }
+  /* 휴대폰: 탭을 같은 폭으로 한 줄에 */
+  .tb-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; }
+  .tb-tabs > button { padding: .4rem .35rem; font-size: .88rem; line-height: 1.3; word-break: keep-all; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; animation-iteration-count: 1 !important; }
+}
+@media print {
+  body { background: #fff; }
+  .tb-wrap { padding: 0; max-width: none; }
+  .tb-tabs, .tb-teacher, .tb-actions, .toolbox-back-link { display: none !important; }
+  .tb-stage { box-shadow: none; break-inside: avoid; }
+  .tb-emblem { box-shadow: none; }
+}
+/* ===== 공통 틀 끝 ===== */
+
+/* ===== 이 도구만의 디자인: 독서활동상황 도우미 ===== */
+.rr { max-width: none; }
+.rr h2 { margin: 0; font-family: var(--font-display); font-size: 1.25rem; line-height: 1.35; }
+.rr button, .rr input { font: inherit; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+[hidden] { display: none !important; }
+
+/* 검색 */
+.finder { position: relative; z-index: 5; margin-bottom: 1.75rem; }
+.finder label { display: block; margin-bottom: .45rem; font-weight: 700; }
+.finder-input {
+  width: 100%; min-height: 58px; padding: .6rem 1rem;
+  font-size: 1.2rem !important; color: var(--ink); background: #fff;
+  border: 1.5px solid var(--ink); border-radius: var(--radius);
+  box-shadow: 5px 5px 0 color-mix(in srgb, var(--cat) 26%, transparent);
+}
+.finder-input::placeholder { color: #756E63; }
+.finder-input:focus-visible { outline: 3px solid var(--focus); outline-offset: 0; }
+.drop {
+  position: absolute; left: 0; right: 0; top: 100%; margin-top: 6px;
+  background: #fff; border: 1.5px solid var(--ink); border-radius: var(--radius);
+  box-shadow: 0 10px 24px rgba(36, 33, 29, .16);
+}
+.drop ul { list-style: none; margin: 0; padding: 0; max-height: min(420px, 56vh); overflow-y: auto; overscroll-behavior: contain; }
+.opt { padding: .6rem 1rem; cursor: pointer; border-bottom: 1px solid var(--hairline); word-break: keep-all; overflow-wrap: anywhere; }
+.opt .t { font-size: 1.05rem; font-weight: 700; }
+.opt .a { font-weight: 400; }
+.opt .s { display: block; font-size: .88rem; color: var(--graphite); }
+.opt mark { background: #FCE9A9; color: inherit; }
+.opt[aria-selected="true"] { background: var(--cat-soft); box-shadow: inset 5px 0 0 var(--cat); }
+.drop-state { margin: 0; padding: .55rem 1rem; font-size: .9rem; color: var(--graphite); }
+
+/* 결과 */
+.out { padding: 1.1rem 1.25rem 1.25rem; margin-bottom: 1.75rem; }
+.out-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; margin-bottom: .75rem; }
+.out .tb-tabs { margin: 0; }
+.path { margin: 0 0 .75rem; font-size: .93rem; color: var(--graphite); word-break: keep-all; }
+.path b { color: var(--ink); }
+.text {
+  min-height: 7.2rem; padding: .9rem 1rem; background: #fff;
+  border: 1px solid #BDB3A0; border-radius: var(--radius);
+  font-size: 1.1rem; line-height: 1.85; overflow-wrap: anywhere; word-break: keep-all; user-select: text;
+}
+.text.is-empty { color: #6B645A; font-size: 1rem; }
+.meter { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem 1rem; margin: .55rem 0 0; font-size: .92rem; color: var(--graphite); font-variant-numeric: tabular-nums; }
+.meter b { color: var(--ink); }
+.meter.is-over, .meter.is-over b { color: #B42318; }
+.out-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: .9rem; }
+.said { min-height: 1.5rem; font-size: .93rem; font-weight: 600; }
+.warn { margin: .6rem 0 0; padding: 0; list-style: none; font-size: .93rem; color: #8A3B0A; word-break: keep-all; }
+
+/* 담은 책 */
+.list-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem 1rem; margin-bottom: .6rem; }
+.books { list-style: none; margin: 0 0 .9rem; padding: 0; border-top: 1.5px solid var(--ink); }
+.books li {
+  display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.2fr) 6.2rem auto;
+  gap: .5rem; align-items: end; padding: .65rem 0; border-bottom: 1px solid var(--hairline);
+}
+.books label { display: block; font-size: .85rem; color: var(--graphite); }
+.books input { width: 100%; min-height: 42px; padding: .3rem .6rem; color: var(--ink); background: var(--sheet); border: 1px solid #A89E8B; border-radius: var(--radius); }
+.books input.need { border: 2px solid #B42318; }
+.row-btns { display: flex; gap: .25rem; }
+.ib { display: grid; place-items: center; width: 42px; height: 42px; padding: 0; color: var(--ink); background: transparent; border: 1px solid transparent; border-radius: var(--radius); cursor: pointer; }
+.ib:hover { background: var(--cat-soft); border-color: var(--hairline); }
+.ib[disabled] { opacity: .3; cursor: default; }
+.ib svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.hint { grid-column: 1 / -1; margin: 0; font-size: .88rem; color: #8A3B0A; word-break: keep-all; }
+.linkish { padding: 0; color: var(--focus); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.none { margin: 0 0 .9rem; padding: .8rem 0; border-top: 1.5px solid var(--ink); border-bottom: 1px solid var(--hairline); color: var(--graphite); }
+.key-row { display: flex; flex-wrap: wrap; gap: .5rem; margin: .7rem 0 .3rem; }
+.key-row input { flex: 1 1 16rem; min-height: 42px; padding: .3rem .7rem; background: #fff; border: 1px solid #A89E8B; border-radius: var(--radius); }
+.extra { margin-top: 1.75rem; }
+.tb-teacher-body ol { margin: .4rem 0 0; padding-left: 1.3rem; }
+
+@media (max-width: 640px) {
+  .books li { grid-template-columns: minmax(0, 1fr) 6.2rem; }
+  .f-title { grid-column: 1 / -1; }
+  .f-author { grid-column: 1; }
+  .f-vol { grid-column: 2; }
+  .row-btns { grid-column: 1 / -1; justify-content: flex-end; }
+  .out { padding: .9rem; }
+  .out-top .tb-tabs { width: 100%; }
+  .finder-input { font-size: 1.08rem !important; }
+}
+@media print { .finder, .out-actions, .row-btns { display: none !important; } }
+</style>
+</head>
+<body>
+<main class="tb-wrap">
+  <header class="tb-head">
+    <div class="tb-emblem" aria-hidden="true">
+      <svg viewBox="0 0 48 48"><path d="M24 12c-4-3.5-10-4.5-18-4v29c8-.5 14 .5 18 4 4-3.5 10-4.5 18-4V8c-8-.5-14 .5-18 4z"/><path d="M24 12v29"/><path d="M11 17c3 0 5.5.5 8 1.5M11 24c3 0 5.5.5 8 1.5M29 26l3.5 3.5L38 22"/></svg>
+    </div>
+    <p class="tb-meta">
+      <span class="tb-cat"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="8" width="20" height="8" rx="1"/><path d="M6 8v3M10 8v4.5M14 8v3M18 8v4.5"/></svg>공통 도구</span>
+      <span>중1~고3 담임·교과 교사</span><span>수업 운영</span>
+    </p>
+    <h1 class="tb-title">독서활동상황 도우미</h1>
+    <p class="tb-lead">책 이름을 검색해 누르면, 생기부 양식인 <b>도서명(저자)</b>로 아래에 이어서 적어 줍니다.</p>
+  </header>
+
+  <details class="tb-teacher">
+    <summary>기재 규칙 <span class="tb-hint">2026학년도 중학교 학교생활기록부 기재요령 114~115쪽</span></summary>
+    <div class="tb-teacher-body">
+      <ul>
+        <li><b>도서명(저자)</b> 형식으로만 적습니다. 예) 공중그네(오쿠다 히데오)</li>
+        <li>저자가 2명 이상이면 첫 저자 뒤에 ‘외’를 붙입니다. 예) 교실 밖 국어여행(강혜원 외)</li>
+        <li>시리즈는 저자 뒤에 권수를 적습니다. 예) 삼국지(나관중) 1~10권</li>
+        <li>ISBN에 등재된 책만 적을 수 있습니다. ISSN이 붙은 잡지 같은 정기간행물은 적을 수 없습니다.</li>
+        <li>독서기록장, 독서 포트폴리오, 독서로의 증빙자료를 확인한 뒤 입력합니다. 증빙자료는 학생이 보관합니다.</li>
+        <li>같은 책도 증빙자료가 서로 다르면 학년·학기·과목에 상관없이 다시 적을 수 있습니다. 원서와 번역본도 마찬가지입니다.</li>
+        <li>최대 글자 수는 공통 500자, 과목별 250자이고 <b>1·2학기를 합친 학년 기준</b>입니다.</li>
+      </ul>
+      <p>시리즈 표기처럼 기재요령에 예시가 없는 부분은 학교 안내를 기준으로 했습니다. 우리 학교 안내와 다르면 학교 기준을 따르세요.</p>
+    </div>
+  </details>
+
+  <div class="rr">
+    <section class="finder" aria-label="책 찾기">
+      <label for="q">책 이름으로 찾기</label>
+      <input id="q" class="finder-input" type="text" role="combobox" aria-expanded="false" aria-controls="opts" aria-autocomplete="list" aria-describedby="drop-state"
+             autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="예: 아몬드, 세계를 건너, 히가시노 게이고">
+      <div class="drop" id="drop" hidden>
+        <ul id="opts" role="listbox" aria-label="찾은 책"></ul>
+        <p class="drop-state" id="drop-state" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section class="tb-stage out" aria-labelledby="out-h">
+      <div class="out-top">
+        <h2 id="out-h">독서활동상황</h2>
+        <div class="tb-tabs" role="group" aria-label="입력할 영역">
+          <button type="button" data-area="common" aria-pressed="true">공통 (담임)</button>
+          <button type="button" data-area="subject" aria-pressed="false">과목별 (교과)</button>
+        </div>
+      </div>
+      <p class="path" id="path"></p>
+      <div class="text is-empty" id="text" tabindex="0" role="textbox" aria-readonly="true" aria-multiline="true" aria-labelledby="out-h"></div>
+      <p class="meter" id="meter"><span id="m-byte"></span><span id="m-left"></span></p>
+      <ul class="warn" id="warn"></ul>
+      <div class="out-actions">
+        <button type="button" class="tb-btn" id="copy">나이스에 붙여 넣게 복사</button>
+        <button type="button" class="tb-btn ghost" id="clear">다음 학생 (비우기)</button>
+        <span class="said" id="said" role="status"></span>
+        <button type="button" class="linkish" id="undo" hidden>되돌리기</button>
+      </div>
+    </section>
+
+    <section aria-labelledby="list-h">
+      <div class="list-head">
+        <h2 id="list-h">담은 책 고치기</h2>
+        <label class="tb-switch"><input type="checkbox" id="etal" checked><span class="tb-track" aria-hidden="true"></span>저자 2명 이상은 ‘외’로 줄이기</label>
+      </div>
+      <p class="none" id="none">아직 담은 책이 없습니다.</p>
+      <ul class="books" id="books" hidden></ul>
+      <button type="button" class="tb-btn ghost" id="manual">목록에 없는 책 직접 적기</button>
+    </section>
+
+    <details class="tb-teacher extra" id="key-box">
+      <summary>카카오 책 검색 연결 <span class="tb-hint" id="key-state">선택</span></summary>
+      <div class="tb-teacher-body">
+        <p>연결하지 않아도 쓸 수 있지만, 기본 검색(구글 도서)은 한글 저자 이름이 빠지거나 잠시 막힐 때가 있습니다. 카카오 키를 한 번 넣어 두면 다음(Daum) 책 정보로 더 많은 책을 찾습니다.</p>
+        <ol>
+          <li><a href="https://developers.kakao.com/console/app" target="_blank" rel="noopener">카카오 디벨로퍼스</a>에 카카오 계정으로 로그인합니다.</li>
+          <li>앱을 하나 만듭니다. 이름은 아무것이나 괜찮습니다.</li>
+          <li>앱 키 가운데 <b>REST API 키</b>를 복사해 아래에 붙여 넣습니다.</li>
+        </ol>
+        <div class="key-row">
+          <label class="sr-only" for="key">카카오 REST API 키</label>
+          <input id="key" type="text" autocomplete="off" spellcheck="false" placeholder="REST API 키">
+          <button type="button" class="tb-btn" id="key-save">확인하고 저장</button>
+          <button type="button" class="tb-btn ghost" id="key-del" hidden>키 지우기</button>
+        </div>
+        <p id="key-said" role="status"></p>
+        <p>키는 이 브라우저에만 저장되고 카카오에 검색할 때만 쓰입니다. 여럿이 쓰는 컴퓨터에서는 쓰고 나서 지워 주세요.</p>
+      </div>
+    </details>
+  </div>
+
+  <footer class="tb-foot">
+    책 정보: 도구에 넣어 둔 청소년 도서 목록, 구글 도서, 카카오(다음) 책 검색. 검색어는 책을 찾을 때만 해당 서비스로 보내며, 학생 이름은 받지 않습니다. 담은 책은 이 브라우저에만 저장됩니다. 입력하기 전에 책 표지의 제목·저자와 맞는지 확인해 주세요.
+  </footer>
+</main>
+<script src="books.js"></script>
+<script src="reading-record.js"></script>
+<script src="../../toolbox-nav.js"></script>
+</body>
+</html>
