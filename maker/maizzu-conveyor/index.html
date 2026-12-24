@@ -277,6 +277,7 @@ ol.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
       <h1>마이쭈 <em>컨베이어벨트</em></h1>
       <p class="lead">마이쭈(포장째)를 올려놓으면 적외선 센서가 알아채고, 1.5초 뒤 벨트가 움직여 끝에 있는 상자로 옮겨요. 벨트까지 모두 PLA로 출력하고, 노란 TT모터 2개와 ESP32로 돌려요. 날려 보내던 <a href="../maizzu-launcher/">솔레노이드 발사기</a>가 실물 시험에서 잘 안 돼서, 던지는 대신 확실하게 옮기는 방법으로 다시 만든 장치예요.</p>
       <div class="callout"><strong>아직 실물 시험 전 (v1 설계)</strong> · 3D 모델의 부품 겹침과 코드 컴파일, 동작 순서는 컴퓨터로 확인했지만 실제로 출력해서 돌려 보지는 않았어요. 빠르기와 힘은 계산으로 어림한 값이에요. 링크 3개만 먼저 뽑아 보고 시작하세요(<a href="#print">3D 출력</a>).</div>
+      <div class="callout tip"><strong>확장 키트 v2</strong> · 이 컨베이어에 볼트로 덧붙여 로봇팔 신호, 색 분류, 개수 화면, 막힘 자동 정지를 더할 수 있어요. <a href="plus/">자동 분류 라인 만들기 →</a></div>
       <nav class="toc" aria-label="차례">
         <a href="#build"><b>1</b>3D 조립·작동</a>
         <a href="#how"><b>2</b>원리·벨트 실험</a>
@@ -614,7 +615,7 @@ ol.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
       <div><b>손 넣기 전에 전원 OFF</b>센서를 가리면 손이어도 1.5초 뒤에 벨트가 움직여요. 걸린 것을 꺼내거나 장력을 맞출 때는 버튼으로 멈춘 뒤 전원 스위치까지 꺼요.</div>
       <div><b>머리카락과 소매</b>긴 머리는 묶고, 목걸이 줄이나 늘어진 소매를 벨트와 옆판 틈에 가까이 두지 않아요.</div>
       <div><b>끼임 주의</b>돌고 있을 때 링크 사이와 출구 롤러 아래쪽에 손가락을 넣지 않아요.</div>
-      <div><b>막히면 바로 끄기</b>모터가 막힌 것을 스스로 알아채는 기능은 아직 없어요. 벨트가 서 있는데 모터 소리만 나면 바로 멈춰요. ‘계속 돌기’는 지켜볼 때만 써요.</div>
+      <div><b>막히면 바로 끄기</b>모터가 막힌 것을 스스로 알아채는 기능은 v1에 없어요(<a href="plus/">확장 키트</a>의 회전 센서로 더할 수 있어요). 벨트가 서 있는데 모터 소리만 나면 바로 멈춰요. ‘계속 돌기’는 지켜볼 때만 써요.</div>
       <div><b>어댑터는 5V 확인</b>12V 어댑터를 꽂으면 ESP32와 드라이버가 망가져요. 꽂기 전에 라벨을 읽고 멀티미터로 재요.</div>
       <div><b>납땜과 드릴은 선생님과</b>모터 단자 납땜과 핀 구멍 드릴 작업은 보안경을 쓰고 선생님과 함께 해요.</div>
       <div><b>포장째로만</b>3D 출력물은 식품용이 아니에요. 포장을 벗긴 사탕은 올리지 않아요.</div>
@@ -700,21 +701,23 @@ ol.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
       <li><b>v1 첫 설계 · 12/22</b><span class="tag f">문제 찾음</span>출력 전에 3D 모델과 코드를 따로 검토했더니 고칠 곳이 나왔어요. 모터 뒤쪽 금속 띠가 옆판에 닿고, 장력판 나사 홈 사이가 0.6mm밖에 안 되고, 롤러에 톱니가 있어 벨트를 옆으로 끼울 수 없었어요.</li>
       <li><b>v1 고친 설계 · 12/22</b><span class="tag i">개선</span>옆판에 모터 창을 내고, 나사 홈 사이를 6.6mm로 벌리고, 롤러를 벨트 안에 넣은 채 함께 끼우도록 조립 순서를 바꿨어요. 모터 방향 시험의 세기도 65%에서 100%로 올렸어요(모터 하나로는 벨트가 안 움직일 수 있어서).</li>
       <li><b>v1 두 번째 검토 · 12/22</b><span class="tag i">개선</span>벨트를 눕혀 끼울 때 핀이 빠지지 않게 막힌 쪽을 아래로 두도록 했어요. 출구 센서를 쓸 때 마이쭈를 남긴 채 멈출 수 있던 코드도 고쳤어요.</li>
-      <li><b>실물 시험</b><span class="tag d">다음</span>아직 하지 않았어요. 결과가 나오면 잘 안 된 점까지 여기에 적을 거예요.</li>
+      <li><b>v2 확장 키트 · 12/24</b><span class="tag i">개선</span>로봇팔 신호, 색 분류, 개수 화면, 막힘 자동 정지를 더했어요. v1 부품을 다시 뽑지 않도록 같은 볼트 구멍을 쓰는 부품 9종으로 만들고, 출구 밑에 분류기가 들어가게 다리 받침으로 5cm 올렸어요. <a href="plus/#history">v2에서 바꾼 것</a></li>
+      <li><b>실물 시험</b><span class="tag d">다음</span>v1과 v2 모두 아직 하지 않았어요. 결과가 나오면 잘 안 된 점까지 여기에 적을 거예요.</li>
     </ol>
 
-    <h3 class="sub-h">고치기 전과 뒤, 3D로 비교하기</h3>
-    <p class="sub">고치기 전 부품은 변경 기록의 값으로 다시 만든 모형이에요. 빨간 부분이 문제가 된 곳이에요.</p>
+    <h3 class="sub-h">버전마다 어떻게 달라졌는지, 3D로 비교하기</h3>
+    <p class="sub">전체 모습은 v1에서 v2로, 옆판과 장력판은 첫 설계에서 지금 파일로 바뀐 것을 보여 줘요. 고치기 전 부품은 변경 기록의 값으로 다시 만든 모형이에요. 빨간 부분이 문제가 된 곳이에요.</p>
     <div class="cmp">
       <div class="stage cmp-stage" id="cmp-stage"><div class="stage-status" id="cmp-status">3D 모델을 불러오는 중…</div></div>
       <div class="panel">
         <div class="model-tabs" role="group" aria-label="비교할 부품">
           <button type="button" data-part="plate" aria-pressed="true">옆판과 모터<small>모터 뒤쪽 금속 띠</small></button>
           <button type="button" data-part="slider" aria-pressed="false">장력판<small>나사 홈 간격</small></button>
+          <button type="button" data-part="whole" aria-pressed="false">전체<small>v1 → v2</small></button>
         </div>
         <div class="model-tabs" role="group" aria-label="버전">
-          <button type="button" data-ver="old" aria-pressed="true">1 · 첫 설계<small>고치기 전</small></button>
-          <button type="button" data-ver="new" aria-pressed="false">2 · 고친 설계<small>지금 파일</small></button>
+          <button type="button" data-ver="old" aria-pressed="true"><span id="ver-old">1 · 첫 설계</span><small id="ver-old2">고치기 전</small></button>
+          <button type="button" data-ver="new" aria-pressed="false"><span id="ver-new">2 · 고친 설계</span><small id="ver-new2">지금 파일</small></button>
         </div>
         <article class="card" id="cmp-card" aria-live="polite"></article>
       </div>
@@ -1309,6 +1312,10 @@ ol.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
     slider: {
       old: ["첫 설계: 나사 홈 사이가 0.6mm", "나사 두 개가 움직일 긴 홈이 너무 붙어 있었어요. 사이 벽이 0.6mm면 노즐 한두 줄 두께라 당길 때 부러지기 쉬워요."],
       now: ["고친 설계: 벽 6.6mm", "나사 위치를 26mm 간격으로 벌려 홈 사이 벽을 6.6mm로 만들었어요. 당길 수 있는 범위(15mm)는 그대로예요."]
+    },
+    whole: {
+      old: ["v1: 옮기기만 하는 컨베이어", "입구 센서가 마이쭈를 알아채면 끝까지 옮기고 멈춰요. 출구 아래에는 상자 하나를 둬요."],
+      now: ["v2: 나누고 세는 자동 분류 라인", "색 센서 덮개, 출구 깔때기, 도는 미끄럼틀과 3칸 상자, 회전 센서, 화면을 더했어요. 색이 있는 부품이 새로 더한 거예요. 다리 받침으로 5cm 높아졌어요."]
     }
   };
   function cmpText(part, ver) { var t = CMP[part][ver]; $("cmp-card").innerHTML = "<h3>" + t[0] + "</h3><p>" + t[1] + "</p>"; }
@@ -1320,21 +1327,47 @@ ol.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
     var body = mat(0x8d949c, { transparent: true, opacity: 0.55 }), bodyT = mat(0x2bb3a3), bad = mat(0xd9443a, { emissive: 0x5a120c }), good = mat(0x9a9aa2, { metalness: 0.5 });
     var root = new T.Group(); base.scene.add(root);
     var groups = {
-      plate: { old: new T.Group(), now: new T.Group() }, slider: { old: new T.Group(), now: new T.Group() }
+      plate: { old: new T.Group(), now: new T.Group() }, slider: { old: new T.Group(), now: new T.Group() }, whole: { old: new T.Group(), now: new T.Group() }
     };
     groups.plate.old.add(new T.Mesh(G.old_plate_B, body)); groups.plate.now.add(new T.Mesh(G.plate_B, body));
     [["old", bad], ["now", good]].forEach(function (a) { groups.plate[a[0]].add(motorModel(P, mat(0xffc915, { transparent: true, opacity: 0.55, depthWrite: false }), good, mat(0xf4f4f4), a[1])); });
     groups.slider.old.add(new T.Mesh(G.old_slider, bodyT)); groups.slider.now.add(new T.Mesh(G.slider, bodyT));
     // 두 나사 홈 사이의 벽
     var web = boxOf(0.6, 5.3, 3.4, bad); web.position.set(42.5, 52.5, 0); groups.slider.old.add(web);
-    ["plate", "slider"].forEach(function (p) { ["old", "now"].forEach(function (v) { root.add(groups[p][v]); }); });
+    // 전체: v1은 두 버전에 똑같이, v2 부품은 고를 때 받아 옴
+    function whole(g) {
+      var gray = mat(0xa9b0b8), dark = mat(0x3a3d44);
+      [1, -1].forEach(function (s) { var q = new T.Group(); q.scale.y = s; ["plate_A", "plate_B", "splice", "slider"].forEach(function (k) { q.add(new T.Mesh(G[k], gray)); }); q.add(motorModel(P, mat(0xffc915), good, mat(0xf4f4f4))); g.add(q); });
+      P.BAR_X.forEach(function (x) { P.BAR_Z.forEach(function (z) { var b = new T.Mesh(G.bar, gray); b.position.set(x, 0, z); g.add(b); }); });
+      P.FOOT_X.forEach(function (x) { var f = new T.Mesh(G.foot, gray); f.position.x = x; g.add(f); });
+      var b = new T.Mesh(G.bracket, dark); b.position.x = P.SENS_X[0]; g.add(b);
+      for (var i = 0; i * P.P < P.C; i++) [1, -1].forEach(function (s) { var l = new T.Mesh(G.link, dark); l.position.set(i * P.P, 0, s * P.R_PIN); g.add(l); });
+      [0, P.C].forEach(function (x) { var r = cylY(43, 86, dark); r.position.x = x; g.add(r); });
+    }
+    var asked = false;
+    function loadWhole() {
+      if (asked) return; asked = true;
+      whole(groups.whole.old); whole(groups.whole.now);
+      fetch("plus/model.json").then(function (r) { if (!r.ok) throw new Error("http"); return r.json(); }).then(function (d) {
+        var H = decode(d), Q = d.params, g = groups.whole.now;
+        function add(k, c, x, y) { var m = new T.Mesh(H[k], mat(c)); m.position.set(x || 0, y || 0, 0); g.add(m); return m; }
+        add("riser", 0x6fa8e8, P.FOOT_X[0]); add("riser", 0x6fa8e8, P.FOOT_X[1]); add("hood", 0x8e5bd0); add("hopper", 0xd9a81e);
+        ["sorter", "servo", "wedge", "chute"].forEach(function (k, i) { add(k, [0x2bb3a3, 0x2f6fd0, 0xb85a22, 0xe07b3c][i], Q.XP); });
+        add("enc_disc", 0xd9443a, P.C, -Q.ENC_Y); add("enc_bracket", 0x2bb3a3);
+        var s = add("stand", 0x6fa8e8, 215, -215); s.position.z = Q.F; s.rotation.z = Math.PI / 2;
+      }).catch(function () { asked = false; $("cmp-card").innerHTML += "<p>v2 모형을 불러오지 못했어요. 새로고침해 주세요.</p>"; });
+    }
+    ["plate", "slider", "whole"].forEach(function (p) { ["old", "now"].forEach(function (v) { root.add(groups[p][v]); }); });
     function view() {
-      var s = part === "plate" ? { dir: [-0.35, -0.8, 0.35], at: [400, 50, 0], d: 330 } : { dir: [-0.15, 0.75, 0.6], at: [28, 52, 0], d: 170 };
+      var s = part === "plate" ? { dir: [-0.35, -0.8, 0.35], at: [400, 50, 0], d: 330 } : part === "slider" ? { dir: [-0.15, 0.75, 0.6], at: [28, 52, 0], d: 170 } : { dir: [-0.35, -0.8, 0.5], at: [300, 0, -50], d: 1080 };
       var at = new T.Vector3(s.at[0], s.at[1], s.at[2]), d = s.d * Math.max(1, 1.45 / base.camera.aspect);
       base.camera.position.set(s.dir[0], s.dir[1], s.dir[2]).normalize().multiplyScalar(d).add(at); base.controls.target.copy(at);
     }
     function show() {
-      ["plate", "slider"].forEach(function (p) { ["old", "now"].forEach(function (v) { groups[p][v].visible = p === part && v === ver; }); });
+      if (part === "whole") loadWhole();
+      ["plate", "slider", "whole"].forEach(function (p) { ["old", "now"].forEach(function (v) { groups[p][v].visible = p === part && v === ver; }); });
+      var W = part === "whole";
+      $("ver-old").textContent = W ? "v1" : "1 · 첫 설계"; $("ver-old2").textContent = W ? "컨베이어" : "고치기 전"; $("ver-new").textContent = W ? "v2" : "2 · 고친 설계"; $("ver-new2").textContent = W ? "확장 키트" : "지금 파일";
       document.querySelectorAll("[data-part]").forEach(function (b) { press(b, b.dataset.part === part); });
       document.querySelectorAll("[data-ver]").forEach(function (b) { press(b, (b.dataset.ver === "old" ? "old" : "now") === ver); });
       cmpText(part, ver);
@@ -1353,7 +1386,7 @@ ol.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
     statusEl.textContent = t; $("cmp-status").textContent = t;
     ["btn-put", "btn-push", "btn-manual", "btn-replay", "btn-glass", "btn-rotate", "sim-go", "explode"].forEach(function (id) { $(id).disabled = true; });
     document.querySelectorAll("[data-part], [data-ver]").forEach(function (b) { b.disabled = true; });
-    var h = ""; ["plate", "slider"].forEach(function (p) { ["old", "now"].forEach(function (v) { h += "<h3>" + CMP[p][v][0] + "</h3><p>" + CMP[p][v][1] + "</p>"; }); });
+    var h = ""; ["plate", "slider", "whole"].forEach(function (p) { ["old", "now"].forEach(function (v) { h += "<h3>" + CMP[p][v][0] + "</h3><p>" + CMP[p][v][1] + "</p>"; }); });
     $("cmp-card").innerHTML = h;
   }
   if (!window.THREE || !window.THREE.OrbitControls) { fail("3D 라이브러리를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. 글 설명은 그대로 볼 수 있어요."); return; }
