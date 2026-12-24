@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>밸런싱 로봇 개발 과정</title>
+<meta name="description" content="2륜 밸런싱 로봇을 처음 설계부터 3단 제어까지 고쳐 온 과정. 실패 사례와 버전별 3D 모델 비교">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root {
+  --bg: #EDF0F2; --surface: #FFFFFF; --stage: #DFE5EA; --ink: #1A222A; --muted: #56626E; --line: #CBD3DA;
+  --accent: #A5460F; --accent-soft: #F6DCCB; --accent-ink: #FFFFFF; --edge: #24303B;
+  --fail: #B3261E; --fix: #1F5FA8; --pick: #6B5200; --tag-ink: #FFFFFF;
+  --font-display: "Black Han Sans", "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11161B; --surface: #192028; --stage: #0D1217; --ink: #E5EAEE; --muted: #97A3AE; --line: #2A3540;
+    --accent: #EE8A4E; --accent-soft: #3A2518; --accent-ink: #160C05; --edge: #04070A;
+    --fail: #FF8A80; --fix: #8DBBF2; --pick: #E8C75A; --tag-ink: #11161B; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11161B; --surface: #192028; --stage: #0D1217; --ink: #E5EAEE; --muted: #97A3AE; --line: #2A3540;
+  --accent: #EE8A4E; --accent-soft: #3A2518; --accent-ink: #160C05; --edge: #04070A;
+  --fail: #FF8A80; --fix: #8DBBF2; --pick: #E8C75A; --tag-ink: #11161B; color-scheme: dark;
+}
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 var(--font-body); overflow-x: clip; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3, h4 { margin: 0; text-wrap: balance; }
+p { margin: 0; }
+a { color: var(--accent); }
+button, input { font: inherit; }
+code { font-family: var(--font-mono); font-size: 0.92em; overflow-wrap: anywhere; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+header.top { padding-block: 28px 20px; }
+.toolbox-back-link ~ header.top { padding-top: 60px; }
+header.top .back { font-size: 15px; margin-bottom: 8px; }
+h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(30px, 5vw, 48px); line-height: 1.15; }
+header.top .lead { margin-top: 10px; max-width: 68ch; color: var(--muted); }
+header.top .lead b { color: var(--ink); }
+.links { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 12px; font-size: 15px; }
+.links a { padding: 4px 0; }
+
+.guide { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; }
+#view { position: relative; height: min(66vh, 600px); min-height: 380px; background: var(--stage); border-radius: 10px; overflow: hidden; }
+#view canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+#load { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; text-align: center; color: var(--muted); }
+.legend { position: absolute; left: 12px; right: 12px; bottom: 10px; font-size: 13px; color: var(--muted); pointer-events: none; }
+.legend i { display: inline-block; width: 11px; height: 11px; margin: 0 5px 0 0; vertical-align: -1px; background: #D6249F; }
+.side { display: flex; flex-direction: column; gap: 14px; }
+.vers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.vers button { min-height: 56px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; padding: 6px 2px; line-height: 1.25; }
+.vers b { display: block; font-size: 18px; }
+.vers small { font-size: 13px; color: var(--muted); }
+.vers button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.vers button[aria-pressed="true"] small { color: inherit; }
+#vt { font-size: 21px; line-height: 1.3; margin-bottom: 6px; }
+#vd { font-size: 15px; }
+#vd p + p { margin-top: 8px; }
+.tgs { display: flex; flex-wrap: wrap; gap: 6px; }
+.tg { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; font-size: 15px; }
+.tg[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.tg:disabled { opacity: 0.45; cursor: default; }
+.rng label { display: flex; justify-content: space-between; font-size: 15px; }
+.rng input { width: 100%; height: 40px; margin: 0; accent-color: var(--accent); }
+.note { font-size: 14px; color: var(--muted); }
+@media (max-width: 900px) { .guide { grid-template-columns: minmax(0, 1fr); } #view { height: 52vh; min-height: 320px; } }
+
+section.sec { padding-top: 52px; }
+.sec > h2 { font-size: clamp(23px, 3vw, 30px); line-height: 1.3; }
+.sec > .lead { color: var(--muted); margin: 6px 0 20px; max-width: 70ch; }
+.tag { display: inline-block; font-size: 13px; font-weight: 700; line-height: 1.5; padding: 0 7px; border-radius: 4px; margin-right: 7px; color: var(--tag-ink); vertical-align: 1px; }
+.tag.f { background: var(--fail); } .tag.i { background: var(--fix); } .tag.d { background: var(--pick); }
+
+.bars { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 48px; }
+.bar h3 { font-size: 17px; margin-bottom: 8px; }
+.bar p { font-size: 14px; color: var(--muted); margin-top: 8px; }
+.row { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) 5em; align-items: center; gap: 8px; font-size: 14px; margin: 5px 0; }
+.row .t { height: 14px; background: var(--stage); border-radius: 3px; overflow: hidden; }
+.row .t span { display: block; height: 100%; background: var(--muted); }
+.row.on .t span { background: var(--accent); }
+.row em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }
+
+.day { display: grid; grid-template-columns: 9em minmax(0, 1fr); gap: 24px; border-top: 2px solid var(--ink); padding: 16px 0 10px; }
+.day > h3 { font-size: 20px; line-height: 1.3; }
+.day > h3 small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); margin-top: 4px; }
+.ev { margin-bottom: 18px; }
+.ev h4 { font-size: 17px; line-height: 1.45; margin-bottom: 3px; }
+.ev p { max-width: 70ch; }
+.ver { margin-top: 4px; padding: 6px 0; min-height: 40px; border: 0; background: none; color: var(--accent); text-decoration: underline; cursor: pointer; font-size: 15px; }
+
+.why { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 40px; }
+.why h3 { font-size: 18px; margin-bottom: 4px; }
+.why p + p { margin-top: 6px; }
+.why .fx { color: var(--muted); font-size: 15px; }
+ol.q { padding-left: 22px; margin: 0; max-width: 74ch; }
+ol.q li { margin-bottom: 10px; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.fw { min-width: 680px; }
+.files h3 { font-size: 18px; margin: 26px 0 6px; }
+.files h3:first-of-type { margin-top: 0; }
+.files td a { display: inline-block; padding: 6px 3px; }
+footer { padding: 40px 0 60px; color: var(--muted); font-size: 14px; }
+@media (max-width: 760px) {
+  .bars, .why { grid-template-columns: minmax(0, 1fr); }
+  .day { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+}
+</style>
+</head>
+<body>
+
+<header class="top wrap">
+  <p class="back"><a href="../">← 밸런싱 로봇 조립 설명서</a></p>
+  <h1>밸런싱 로봇 개발 과정</h1>
+  <p class="lead">두 바퀴로 서는 로봇을 10월 8일에 구상해 시험판을 거쳐 몸체를 여섯 번, 펌웨어를 여섯 번 만들었어요. <b>지금의 6차 펌웨어 이전까지는 JGB37 로봇이 제대로 작동하지 않았어요.</b> 6차는 가상 로봇에서 확인했고, 실제 로봇 결과는 확인하는 대로 적을게요. 무엇이 안 됐고, 왜 그랬고, 무엇을 바꿨는지 순서대로 적었어요.</p>
+  <nav class="links" aria-label="쪽 안 이동">
+    <a href="#model">버전별 3D 모델</a><a href="#change">치수 변화</a><a href="#log">날짜별 기록</a><a href="#why">서지 못한 까닭</a><a href="#learn">배운 것</a><a href="#ask">탐구 질문</a><a href="#files">파일</a>
+  </nav>
+</header>
+
+<main class="wrap">
+  <section class="guide" id="model" aria-label="버전별 3D 모델">
+    <div id="view">
+      <div id="load" role="status">3D 모델을 불러오는 중…</div>
+      <div class="legend" id="lgGhost" hidden><i></i>분홍색 윤곽은 이전 버전이에요</div>
+    </div>
+    <div class="side">
+      <div class="vers" role="group" aria-label="버전 고르기" id="vers"></div>
+      <div aria-live="polite"><h2 id="vt"></h2><div id="vd"></div></div>
+      <div class="tgs">
+        <button class="tg" id="tHi" type="button" aria-pressed="true">바뀐 부품 강조</button>
+        <button class="tg" id="tGhost" type="button" aria-pressed="false">이전 버전 겹쳐 보기</button>
+        <button class="tg" id="tHome" type="button">시점 처음으로</button>
+      </div>
+      <div class="rng">
+        <label for="ex"><span>분해 정도</span><b id="exv">0%</b></label>
+        <input id="ex" type="range" min="0" max="100" value="0">
+      </div>
+      <p class="note">끌어서 돌리고 휠이나 두 손가락으로 확대해요. v0은 첫 모델이고 v1은 v0과 완전히 다른 로봇이라 강조와 겹쳐 보기를 쓸 수 없어요.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="change">
+    <h2>실제로 끼워 보고 나서야 맞는 치수를 찾았어요</h2>
+    <p class="lead">JGB37 로봇의 바닥판과 바퀴 어댑터 모양은 v1부터 v6까지 그대로예요. 달라진 두 치수를 버전마다 견줘 보세요.</p>
+    <div class="bars" id="bars"></div>
+  </section>
+
+  <section class="sec" id="log">
+    <h2>날짜별 기록</h2>
+    <p class="lead"><span class="tag f">실패</span>안 된 것 &nbsp;<span class="tag i">개선</span>고친 것 &nbsp;<span class="tag d">결정</span>방향을 정한 것</p>
+    <div id="days"></div>
+  </section>
+
+  <section class="sec" id="why">
+    <h2>5차까지 제대로 서지 못한 까닭</h2>
+    <p class="lead">실제 로봇에서는 넘어지는 모습만 보였어요. UNO용으로 컴파일한 코드를 가상 로봇에 연결해 같은 증상을 만들고, 조건을 하나씩 바꿔 실제로도 문제였을 것으로 보이는 원인 네 가지를 찾았어요. 고친 뒤 결과는 <a href="../#lab">설명서의 가상 실험</a>에서 이전 제어와 나란히 볼 수 있어요.</p>
+    <div class="why">
+      <div><h3>바퀴의 가속을 기울기로 착각했어요</h3><p>각도를 계산할 때 가속도 센서를 0.25초 만에 따라갔어요. 로봇이 앞으로 빨라지기만 해도 기울기가 바뀐 것으로 읽혔어요.</p><p class="fx">6차: 따라가는 시간을 2초로 늘리고, 짧은 변화는 자이로에 맡겼어요.</p></div>
+      <div><h3>균형 각도가 틀리면 메울 방법이 없었어요</h3><p>s가 1~3°만 어긋나도 로봇은 기운 쪽으로 계속 빨라졌어요. 속도 값을 더하는 것만으로는 남은 오차가 사라지지 않았어요.</p><p class="fx">6차: 위치, 속도, 각도를 3단으로 나누고 속도 오차를 쌓아 s를 보충했어요(±6°까지).</p></div>
+      <div><h3>작은 출력에서 모터가 거의 힘을 못 냈어요</h3><p>모터에 보내는 신호(PWM)가 꺼지는 짧은 순간마다 전류가 바로 사라지는 방식이라, 균형 잡기에 필요한 작은 힘을 내기 어려웠어요.</p><p class="fx">6차: 전류가 천천히 줄어드는 저속 감쇠 방식으로 바꿨어요.</p></div>
+      <div><h3>메시지를 보내는 동안 제어가 멈췄어요</h3><p>느린 블루투스(9600bps)로 상태를 보낼 때마다 약 70ms 동안 바퀴를 제어하지 못했어요.</p><p class="fx">6차: 보낼 글자를 줄 세워 두고 제어 사이사이에 한 글자씩 보내요.</p></div>
+    </div>
+  </section>
+
+  <section class="sec" id="learn">
+    <h2>실패에서 배운 것</h2>
+    <p class="lead">다음 로봇을 만들 때 먼저 떠올릴 다섯 가지예요.</p>
+    <div class="why">
+      <div><h3>부품은 자로 재고 그려요</h3><p>배터리 때문에 몸체를 두 번 고쳤어요. 처음에는 다른 배터리로 가정했고, 다음에는 폭을 48mm가 아니라 42mm로 적었어요. 숫자 하나 때문에 측판 2장과 데크를 다시 뽑아야 했어요.</p></div>
+      <div><h3>볼트를 조일 손과 너트 자리도 설계해요</h3><p>화면에서는 부품이 겹치지 않았지만, UNO와 탭 사이 틈이 0.7mm라 너트를 끼울 수 없었어요. 겹침 검사만으로는 조립할 수 있는지 알 수 없어요.</p></div>
+      <div><h3>증상 하나에 원인은 여러 개일 수 있어요</h3><p>"한쪽으로 달려가다 넘어진다"를 바퀴, 엔코더 방향, 좌우 모터 차이로 하나씩 고쳤지만 여전히 넘어졌어요. 원인이 여러 개 겹쳐 있으면 하나만 고쳐서는 티가 나지 않아요.</p></div>
+      <div><h3>넘어지는 순간을 다시 만들어 봐요</h3><p>실제 로봇은 금방 넘어져 무엇이 문제인지 보기 어려워요. 가상 로봇에서는 같은 조건을 되풀이하며 하나씩 끄고 켤 수 있어요.</p></div>
+      <div><h3>가상 시험을 통과해도 끝이 아니에요</h3><p>가상 로봇의 무게와 모터 힘은 부품 값으로 추정한 거예요. 바닥 미끄러짐, 배선 흔들림, 모터 드라이버 발열은 실제 로봇으로 확인해야 해요.</p></div>
+    </div>
+  </section>
+
+  <section class="sec" id="ask">
+    <h2>탐구 질문</h2>
+    <p class="lead">기록과 3D 모델을 보며 답해 보세요.</p>
+    <ol class="q">
+      <li>무거운 배터리를 맨 위에 두면 왜 균형 잡기가 더 쉬울까요? 손바닥에 긴 막대와 짧은 막대를 세워 비교해 보세요.</li>
+      <li>v3에서 v4로 바뀌며 UNO가 8.3mm 옮겨졌어요. 3D 모델에서 UNO 말고 함께 움직인 부품을 모두 찾고, 왜 같이 움직여야 하는지 설명해 보세요.</li>
+      <li>4차와 5차는 원인을 하나씩 고쳤는데도 넘어졌어요. 원인이 여러 개 겹쳤을 때 그것을 알아내려면 어떤 순서로 시험해야 할까요?</li>
+      <li>버스가 출발할 때 손잡이가 뒤로 기우는 것과, 로봇이 가속을 기울기로 착각한 것은 어떤 점이 같을까요?</li>
+      <li>이 기록에서 실패 하나를 골라, 더 일찍 알아챌 수 있었던 시험 방법을 제안해 보세요.</li>
+    </ol>
+  </section>
+
+  <section class="sec files" id="files">
+    <h2>버전별 파일</h2>
+    <p class="lead">새로 만들 때는 <a href="../#download">설명서의 최신 파일</a>을 쓰세요. 여기 있는 이전 파일은 비교하고 공부하는 용도예요. 3D 파일 표에는 앞 버전에서 바뀐 부품만 넣었어요. 표에 없는 부품은 앞 버전과 같아요.</p>
+    <h3>3D 출력 파일</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>버전</th><th>바뀐 부품의 STL</th><th>출력해도 되나요</th></tr></thead>
+      <tbody>
+        <tr><td>v0<br>10월 8일</td><td><a href="3d-v0-tt-test/1_side_plate_x2.stl" download="v0_1_side_plate_x2.stl">측판</a>, <a href="3d-v0-tt-test/2_D1_l298n_deck.stl" download="v0_2_D1_l298n_deck.stl">D1</a>, <a href="3d-v0-tt-test/3_D2_esp32_mpu_deck.stl" download="v0_3_D2_esp32_mpu_deck.stl">D2</a>, <a href="3d-v0-tt-test/4_D3_battery_deck.stl" download="v0_4_D3_battery_deck.stl">D3</a>, <a href="3d-v0-tt-test/5_D4_top_deck.stl" download="v0_5_D4_top_deck.stl">D4</a>, <a href="3d-v0-tt-test/model_source.py" download="v0_model_source.py">설계 코드</a></td><td>TT 모터 시험판용. 모터 돌기 자리에 구멍을 뚫어야 해요.</td></tr>
+        <tr><td>v1<br>11월 2일</td><td><a href="3d-v1-first-design/0_D0_base_plate.stl" download="v1_0_D0_base_plate.stl">바닥판</a>, <a href="3d-v1-first-design/1_side_plate_x2.stl" download="v1_1_side_plate_x2.stl">측판</a>, <a href="3d-v1-first-design/2_D1_uno_mpu_deck.stl" download="v1_2_D1_uno_mpu_deck.stl">D1</a>, <a href="3d-v1-first-design/3_D2_battery_deck.stl" download="v1_3_D2_battery_deck.stl">D2</a>, <a href="3d-v1-first-design/4_D3_top_deck.stl" download="v1_4_D3_top_deck.stl">D3</a>, <a href="3d-v1-first-design/5_wheel_adapter_standard_x2.stl" download="v1_5_wheel_adapter_standard_x2.stl">어댑터</a>, <a href="3d-v1-first-design/5_wheel_adapter_tight_x2.stl" download="v1_5_wheel_adapter_tight_x2.stl">어댑터(꽉 끼는 것)</a>, <a href="3d-v1-first-design/model.py" download="v1_model.py">설계 코드(윗부분)</a>, <a href="3d-v1-first-design/base_source.py" download="v1_base_source.py">설계 코드(바닥판)</a></td><td>아니요. 139mm 배터리가 들어가지 않아요.</td></tr>
+        <tr><td>v2<br>11월 2일</td><td><a href="3d-v2-battery-top/1_side_plate_x2.stl" download="v2_1_side_plate_x2.stl">측판</a>, <a href="3d-v2-battery-top/3_D2_battery_deck_top.stl" download="v2_3_D2_battery_deck_top.stl">D2</a></td><td>아니요. D1의 UNO 구멍이 M3보다 작아요.</td></tr>
+        <tr><td>v3<br>11월 9일</td><td><a href="3d-v3-m3-holes/2_D1_uno_mpu_deck.stl" download="v3_2_D1_uno_mpu_deck.stl">D1</a></td><td>아니요. D1 왼쪽 앞 너트를 끼울 수 없어요.</td></tr>
+        <tr><td>v4<br>11월 9일</td><td><a href="3d-v4-uno-move/2_D1_uno_mpu_deck.stl" download="v4_2_D1_uno_mpu_deck.stl">D1</a></td><td>폭 42mm 배터리일 때만. 블루투스 모듈을 빼기 불편해요.</td></tr>
+        <tr><td>v5<br>11월 9일</td><td><a href="3d-v5-bt-window/2_D1_uno_mpu_deck.stl" download="v5_2_D1_uno_mpu_deck.stl">D1</a>, <a href="3d-v5-bt-window/3_D2_battery_deck_top.stl" download="v5_3_D2_battery_deck_top.stl">D2</a></td><td>폭 42mm 배터리일 때만</td></tr>
+        <tr><td>v6<br>11월 10일</td><td><a href="3d-v6-battery48/1_side_plate_x2.stl" download="v6_1_side_plate_x2.stl">측판</a>, <a href="3d-v6-battery48/3_D2_battery_deck_top.stl" download="v6_3_D2_battery_deck_top.stl">D2</a></td><td>네, 지금 쓰는 버전이에요. 전체 부품은 <a href="../#download">최신 파일</a>로 한꺼번에 받으세요.</td></tr>
+      </tbody>
+    </table></div>
+    <h3>펌웨어</h3>
+    <div class="scroll"><table class="fw">
+      <thead><tr><th>버전</th><th>코드</th><th>달라진 점</th><th>실제 로봇 결과</th></tr></thead>
+      <tbody>
+        <tr><td>시험판<br>10월 8~15일</td><td><a href="fw0-tt-test/balance_test/balance_test.ino" download>balance_test.ino</a>, <a href="fw0-tt-test/balance_test_v2/balance_test_v2.ino" download>balance_test_v2.ino</a>, <a href="fw0-tt-test/balance_test_bt/balance_test_bt.ino" download>balance_test_bt.ino</a></td><td>TT 모터용. 처음 코드, 자동 보정판, 블루투스만 더한 마지막 판</td><td>마지막 판으로 TT 시험판을 세움</td></tr>
+        <tr><td>1차<br>11월 2일</td><td><a href="fw1-manual/balance_uno/balance_uno.ino" download>balance_uno.ino</a>, <a href="fw1-manual/balance_uno_mecanum/balance_uno_mecanum.ino" download>balance_uno_mecanum.ino</a></td><td>값을 손으로 맞추는 각도 PID. 11월 9일에 메카넘휠 임시판을 따로 만듦</td><td>한쪽으로 달려가고 늦게 반응함</td></tr>
+        <tr><td>2차<br>11월 10~11일</td><td><a href="fw2-autotune/balance_uno_auto/balance_uno_auto.ino" download>balance_uno_auto.ino</a></td><td>실에 매달아 하는 자동 튜닝, 폰 리모컨</td><td>컴파일 오류로 올리지 못함</td></tr>
+        <tr><td>3차<br>11월 11일</td><td><a href="fw3-compile-fix/balance_uno_auto/balance_uno_auto.ino" download>balance_uno_auto.ino</a></td><td>컴파일 오류 수정</td><td>튜닝 중 한쪽으로 쏠려 넘어짐</td></tr>
+        <tr><td>4차<br>11월 20일</td><td><a href="fw4-normal-wheels/balance_uno_auto/balance_uno_auto.ino" download>balance_uno_auto.ino</a></td><td>일반 바퀴 기준, 엔코더 방향 자동 확인</td><td>몸체가 한쪽으로 크게 돎</td></tr>
+        <tr><td>5차<br>11월 20일</td><td><a href="fw5-heading-hold/balance_uno_auto/balance_uno_auto.ino" download>balance_uno_auto.ino</a></td><td>두 바퀴 차이로 몸체 방향 잡기</td><td>제대로 작동하지 않음</td></tr>
+        <tr><td><b>6차</b><br>12월 23일</td><td><a href="../../balance-bot-remote/balance_uno_auto.ino" download>balance_uno_auto.ino</a></td><td>위치·속도·각도 3단 제어, 안전 정지</td><td>가상 로봇 11가지 조건 통과. 실제 로봇 결과는 확인하는 대로 적을게요.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note" style="margin-top:14px">자세한 수치와 실패한 시도는 <a href="CHANGELOG.md">변경 기록</a>에 있어요.</p>
+  </section>
+</main>
+
+<footer class="wrap">날짜는 한국 시간 기준이에요. 3D 모델의 모터·보드·배터리는 크기를 보여 주는 참고용 모양이에요.</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var F = '<span class="tag f">실패</span>', I = '<span class="tag i">개선</span>', D = '<span class="tag d">결정</span>';
+  var TAG = { f: F, i: I, d: D };
+
+  // ---------- 버전 정보 ----------
+  var ORDER = ["v0", "v1", "v2", "v3", "v4", "v5", "v6"];
+  // solo: 앞 버전과 다른 로봇이라 비교하지 않음
+  var V = {
+    v0: { name: "v0 TT 모터 시험판", date: "10월 8일", short: "시험판", solo: true,
+      cam: [330, 230, 400], target: [0, 62, 0],
+      html: "<p>" + D + "본 제작에 앞서 ESP32, L298N, 노란 TT 모터로 만든 시험용 몸체예요. 측판 2장에 데크 4장을 볼트로 조이고, 무거운 배터리를 위쪽에 뒀어요.</p><p>" + F + "TT 모터 옆면의 작은 돌기 자리를 파 두지 않아, 측판이 바깥으로 기운 채 조립됐어요.</p>" },
+    v1: { name: "v1 JGB37 첫 설계", date: "11월 2일", short: "첫 설계", solo: true,
+      cam: [340, 240, 440], target: [0, 78, 0],
+      html: "<p>" + D + "힘이 센 JGB37 엔코더 모터와 아두이노 UNO로 부품을 모두 바꾸고 몸체를 새로 그렸어요. 모터는 직접 잰 브라켓 치수에 맞춰 바닥판 아래에 매달았어요.</p><p>" + F + "배터리를 71×65×25mm로 가정했는데, 실제로 쓸 배터리는 길이가 139mm라 안쪽 폭 110mm에 들어가지 않았어요.</p>" },
+    v2: { name: "v2 배터리를 맨 위로", date: "11월 2일", short: "배터리 위로",
+      cam: [330, 260, 430], target: [0, 80, 0],
+      html: "<p>" + I + "배터리를 맨 위에 가로로 눕히고, 측판 위쪽의 U자 홈에 양 끝을 걸쳤어요. D3 상판을 없애고 측판 높이를 145mm에서 119mm로 줄였어요.</p><p>" + F + "조립을 시작하니 D1 데크의 UNO 고정 구멍이 지름 2.8mm라 M3 볼트가 들어가지 않았어요.</p>" },
+    v3: { name: "v3 M3 볼트 구멍", date: "11월 9일 오전", short: "볼트 구멍",
+      cam: [240, -90, 230], target: [0, 66, 0],
+      html: "<p>" + I + "UNO 고정 구멍을 2.8mm에서 3.5mm로 넓히고, 배선 구멍과 겹쳐 있던 고정 구멍 하나를 온전하게 살렸어요. 아래쪽 육각 홈도 M3 너트에 맞게 조금 키웠어요. 이 버전을 사이트에 처음 올렸어요.</p><p>" + F + "실제로 조립하니 UNO가 D1 왼쪽 앞 탭의 너트 자리를 막았어요. 틈이 0.7mm뿐이었어요.</p>" },
+    v4: { name: "v4 UNO 옮기기", date: "11월 9일 오후", short: "UNO 이동",
+      cam: [250, 250, 260], target: [0, 78, 0],
+      html: "<p>" + I + "UNO 자리를 8.3mm 안쪽으로 옮겨 틈을 9mm로 늘렸어요. UNO 위에 꽂히는 쉴드, 단자대, 블루투스도 함께 옮겨졌어요.</p><p>너트와 펜치가 들어갈 자리를 탭 12곳 모두 따로 확인하기 시작했어요.</p>" },
+    v5: { name: "v5 블루투스 창", date: "11월 9일 오후", short: "블루투스 창",
+      cam: [190, 330, 270], target: [0, 95, 0],
+      html: "<p>" + I + "UNO를 5mm 더 옮겨 틈을 14mm로 늘렸어요. 블루투스 모듈을 넣고 빼기 쉽게 D2 데크에 18×23mm 창을 뚫고, 창에 걸리는 앞쪽 턱을 둘로 나눴어요. 배터리 끈을 끼우는 구멍도 6mm쯤 바깥으로 옮겼어요.</p><p>모델의 모터 커넥터 위치와 모터선이 지나는 길도 실제 쉴드에 맞게 고쳤어요.</p>" },
+    v6: { name: "v6 배터리 폭 48mm", date: "11월 10일", short: "배터리 폭",
+      cam: [330, 300, 260], target: [0, 110, 0],
+      html: "<p>" + F + "배터리 폭을 42mm로 알고 만들었는데 실제로는 48mm였어요.</p><p>" + I + "측판의 U자 홈을 44mm에서 50mm로, D2의 앞뒤 턱 간격을 43mm에서 49mm로 넓혔어요. 지금 쓰는 모델이에요. 6차 펌웨어를 만들 때도 몸체는 바꾸지 않았어요.</p>" }
+  };
+  $("vers").innerHTML = ORDER.map(function (v) { return '<button type="button" data-v="' + v + '" aria-pressed="false"><b>' + v + "</b><small>" + V[v].short + "</small></button>"; }).join("");
+
+  // ---------- 치수 변화 ----------
+  var BARS = [
+    { t: "UNO와 D1 왼쪽 앞 탭 사이 틈", k: [0.7, 0.7, 0.7, 9, 14, 14], n: "너트가 들어갈 자리예요. 두 번에 걸쳐 13.3mm를 옮겼어요." },
+    { t: "배터리가 걸리는 측판 홈의 폭", k: [0, 44, 44, 44, 44, 50], n: "v1에는 홈이 없었어요. v2~v5는 폭 42mm, v6은 폭 48mm 배터리에 맞춘 값이에요." }
+  ];
+  $("bars").innerHTML = BARS.map(function (b) {
+    var mx = Math.max.apply(null, b.k);
+    return '<div class="bar"><h3>' + b.t + "</h3>" + b.k.map(function (x, i) {
+      return '<div class="row' + (i && b.k[i - 1] !== x ? " on" : "") + '"><span>' + ORDER[i + 1] + '</span><div class="t"><span style="width:' + (x / mx * 100).toFixed(1) + '%"></span></div><em>' + (x ? x + " mm" : "없음") + "</em></div>";
+    }).join("") + "<p>" + b.n + "</p></div>";
+  }).join("");
+
+  // ---------- 날짜별 기록 ----------
+  var DAYS = [
+    { d: "10월 8일", s: "구상, 3D v0", ev: [
+      ["d", "엔코더 모터 로봇을 구상했어요", "ESP32와 JGB37-520 엔코더 모터 2개로 시작했어요. 평소 1A 안팎, 급하게 방향을 바꿀 때 3~5A로 어림해 보호회로가 있는 12V 3S 완제품 배터리팩과 전용 충전기를 골랐어요."],
+      ["d", "먼저 노란 TT 모터로 시험하기로 했어요", "본 제작과 전용 기판은 미루고 ESP32, L298N, TT 모터로 간단한 시험판을 만들었어요. 엔코더 없이 기울기만 보고 바퀴를 돌리는 코드였어요."],
+      ["i", "시험판 몸체를 출력용으로 설계했어요", "측판 2장과 데크 4장을 볼트로 조립하는 상자 모양이에요. 넘어지는 속도를 늦추려고 배터리를 위쪽에 뒀어요.", "v0"] ] },
+    { d: "10월 14일", s: "시험판 첫 시험", ev: [
+      ["f", "앞쪽으로 쏠려 자꾸 넘어졌어요", "센서가 0°라고 읽는 자세와 실제로 균형이 잡히는 자세가 달랐던 것으로 보고, 균형 각도 s를 조금씩 바꿔 맞추기로 했어요."],
+      ["f", "측판이 바깥으로 기울어 붙었어요", "TT 모터 옆면의 작은 돌기가 측판에 닿아 모터가 뜬 채로 조여졌어요. 바퀴가 팔자로 벌어지는 문제라 돌기 자리에 구멍을 뚫거나 돌기를 잘라 내는 방법을 찾았어요.", "v0"] ] },
+    { d: "10월 15일", s: "시험판 완성", ev: [
+      ["f", "균형 각도를 자동으로 맞추는 기능을 뺐어요", "로봇이 스스로 s를 옮기는 코드를 만들었지만, 값이 저절로 바뀌는 것이 오히려 다루기 어려워 자동 기능을 모두 뺐어요."],
+      ["i", "처음 코드에 블루투스만 붙여 시험판을 세웠어요", "폰으로 값을 바꿔 가며 맞췄어요. 이때 새로운 바닥에서는 s, p, d 차례로 맞춘다는 순서를 정했어요. 단순한 시험판은 섰지만, 이어서 만든 JGB37 로봇은 그렇지 않았어요."] ] },
+    { d: "11월 2일", s: "3D v1 → v2, 펌웨어 1차", ev: [
+      ["d", "ESP32 대신 아두이노 UNO를 골랐어요", "갖고 있던 MOEBIUS 모터 쉴드는 5V로 동작해요. 3.3V인 ESP32와 바로 이으면 신호가 맞지 않고 핀이 상할 수 있어서, 쉴드를 그대로 꽂을 수 있는 UNO로 정했어요."],
+      ["d", "TT 바퀴를 끼우는 어댑터를 만들었어요", "JGB37 모터의 6mm D자 축에 끼우고 M3 나사로 조이는 24mm 길이 부품이에요."],
+      ["f", "배터리가 몸통보다 길었어요", "처음에는 71×65×25mm 배터리로 가정해 높이 145mm 측판과 상판을 그렸어요. 실제 배터리는 길이가 139mm라 안쪽 폭 110mm에 들어가지 않았어요.", "v1"],
+      ["i", "배터리를 맨 위에 가로로 얹었어요", "측판 위에 U자 홈을 내 배터리 양 끝을 걸치고, 상판을 없애 측판 높이를 119mm로 줄였어요.", "v2"] ] },
+    { d: "11월 9일", s: "실제 조립, 3D v3 → v5", ev: [
+      ["f", "UNO 고정 구멍이 M3보다 작았어요", "구멍 지름이 2.8mm라 볼트가 들어가지 않았어요. 3.5mm로 넓히고 아래쪽 육각 홈도 너트에 맞게 키웠어요. 살펴보니 배선 구멍이 고정 구멍 하나를 파먹고 있어 함께 고쳤어요.", "v3"],
+      ["f", "UNO가 볼트와 너트를 막았어요", "D1 데크를 측판에 고정하는 탭과 UNO 사이가 0.7mm뿐이었어요. 부품끼리 겹치는지만 확인하고 너트를 끼울 공간은 따지지 않아 놓쳤어요. UNO를 8.3mm 안쪽으로 옮겼어요.", "v4"],
+      ["i", "틈을 더 넓히고 블루투스 창을 냈어요", "UNO를 5mm 더 옮기고, 세워 꽂는 블루투스 모듈을 넣고 빼기 쉽게 D2 데크에 창을 뚫었어요.", "v5"],
+      ["i", "핀이 6개인 블루투스를 4핀 단자에 꽂는 법을 적었어요", "HC-06의 가운데 4핀만 쓰고 양 끝 EN과 STATE는 밖으로 남겨요. <a href=\"../#bluetooth\">꽂는 법 보기</a>"],
+      ["f", "메카넘휠로는 너무 늦게 반응했어요", "쓸 수 있는 바퀴가 메카넘휠뿐이라 임시 코드를 만들어 달았어요. 로봇이 기울면서 한쪽으로 달려가는데 바퀴가 늦게 따라갔어요. 둘레의 작은 롤러가 만드는 떨림을 줄이려고 센서 값을 많이 걸러 반응이 더 늦어진 것으로 봤어요. 11월 20일 무렵 일반 바퀴로 돌아왔어요."] ] },
+    { d: "11월 10일", s: "3D v6", ev: [
+      ["f", "배터리 폭이 48mm였어요", "42mm로 알고 만든 홈에 배터리가 들어가지 않아 측판과 D2 데크를 고쳤어요.", "v6"],
+      ["f", "설명서 3D의 앞 화살표가 거꾸로였어요", "바닥 화살표가 뒤를 가리키고 있었어요. 방향을 고치고, 로봇을 기준으로 한 왼쪽과 오른쪽 표시를 넣었어요."],
+      ["d", "값 맞추기를 로봇에게 맡기기로 했어요", "바닥이 바뀔 때마다 균형 각도를 다시 찾아야 했어요. 로봇을 실로 매달아 두면 스스로 값을 찾는 자동 튜닝을 만들기 시작했어요."] ] },
+    { d: "11월 11일", s: "펌웨어 2차, 3차", ev: [
+      ["i", "폰 리모컨을 만들었어요", "웹 브라우저에서 블루투스로 연결해 자동 튜닝을 시작하고 값을 바꾸고 조종해요. <a href=\"../../balance-bot-remote/\">리모컨 열기</a>"],
+      ["f", "Arduino IDE에서 컴파일되지 않았어요", "IDE가 자동으로 만드는 함수 선언이 자료형 정의보다 앞에 놓여 생긴 오류였어요. 함수가 받는 값의 자료형을 바꿔 고쳤어요."] ] },
+    { d: "11월 20일", s: "펌웨어 4차, 5차", ev: [
+      ["f", "폰에서 블루투스 기기를 찾지 못했어요", "\"호환되는 기기를 찾을 수 없음\"이 나왔어요. 폰 설정에서 먼저 등록해야 하는 점을 안내하고, 연결 창에 블루투스 시리얼 기기만 나오게 했어요."],
+      ["f", "자동 튜닝 중 한쪽으로 쏠려 넘어졌어요", "일반 바퀴로 바꿨는데 메카넘휠용 값이 남아 있었어요. 엔코더 방향이 반대로 읽힐 가능성도 있어 스스로 확인하게 했어요. 그래도 해결되지 않았어요."],
+      ["f", "몸체가 한쪽으로 크게 돌았어요", "좌우 모터의 힘 차이로 보고 두 엔코더의 차이로 방향을 잡게 했어요. 이 버전도 제대로 작동하지 않았어요."] ] },
+    { d: "12월 23일", s: "펌웨어 6차", ev: [
+      ["d", "제어 구조를 새로 짰어요", "공개된 <a href=\"https://github.com/build-mode-ak/esp32-brushed-balancer-public\">ESP32 밸런싱 로봇 저장소</a>의 3단 제어를 참고했어요. 부품과 배선은 그대로 두고 UNO에서 돌아가게 새로 썼어요."],
+      ["i", "가상 로봇에서 넘어지는 원인을 찾았어요", "이전 코드는 균형 각도가 1~3°만 틀려도 실제와 비슷하게 넘어졌어요. 원인 네 가지는 <a href=\"#why\">아래</a>에 정리했어요."],
+      ["f", "고치는 동안에도 여러 번 실패했어요", "참고한 코드의 기능 하나를 그대로 옮겼더니 로봇이 3~4m를 굴러갔고, 손에 들었다 내려놓으면 2m 넘게 달려갔어요. 센서 선이 잠깐 빠지면 누운 채로 바퀴를 돌리기도 했어요. 모두 가상 로봇에서 찾아 고쳤어요. <a href=\"../#history\">실패한 시도 자세히 보기</a>"],
+      ["i", "안전 정지를 넣었어요", "25° 넘게 기울거나, 들려서 바퀴가 헛돌거나, 바퀴가 막히면 모터를 꺼요. 가상 로봇 11가지 조건에서 모두 튜닝을 마쳤어요. 실제 로봇 결과는 확인하는 대로 적을게요."] ] }
+  ];
+  $("days").innerHTML = DAYS.map(function (d) {
+    return '<div class="day"><h3>' + d.d + "<small>" + d.s + "</small></h3><div>" + d.ev.map(function (e) {
+      return '<div class="ev"><h4>' + TAG[e[0]] + e[1] + "</h4><p>" + e[2] + "</p>" + (e[3] ? '<button type="button" class="ver" data-v="' + e[3] + '">' + V[e[3]].name + " 3D로 보기</button>" : "") + "</div>";
+    }).join("") + "</div></div>";
+  }).join("");
+
+  // ---------- 고르기 (3D가 없어도 설명은 바뀜) ----------
+  var cur = "v6", hi = true, ghost = false, viewer = null;
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function show(v, keepHash) {
+    cur = v;
+    $("vers").querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.v === v); });
+    $("vt").textContent = V[v].name + " · " + V[v].date;
+    $("vd").innerHTML = V[v].html;
+    $("tHi").disabled = $("tGhost").disabled = !!V[v].solo;
+    if (!keepHash) { try { history.replaceState(null, "", "#" + v); } catch (e) {} }
+    if (viewer) viewer.show(v);
+  }
+  $("vers").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) show(b.dataset.v); });
+  $("days").addEventListener("click", function (e) {
+    var b = e.target.closest(".ver"); if (!b) return;
+    show(b.dataset.v); $("model").scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+  });
+  function toggle(btn, on) { btn.setAttribute("aria-pressed", on); if (viewer) viewer.show(cur, true); }
+  $("tHi").addEventListener("click", function (e) { hi = !hi; toggle(e.currentTarget, hi); });
+  $("tGhost").addEventListener("click", function (e) { ghost = !ghost; toggle(e.currentTarget, ghost); });
+  $("tHome").addEventListener("click", function () { if (viewer) viewer.home(); });
+  $("ex").addEventListener("input", function () { $("exv").textContent = this.value + "%"; if (viewer) viewer.explode(this.value / 100); });
+  window.addEventListener("hashchange", function () { var h = location.hash.slice(1); if (V[h]) { show(h, true); $("model").scrollIntoView(); } });
+  show(V[location.hash.slice(1)] ? location.hash.slice(1) : "v6", true);
+  if (V[location.hash.slice(1)]) $("model").scrollIntoView();
+
+  // ---------- 3D ----------
+  function fail(msg) { $("load").hidden = false; $("load").textContent = msg; }
+  function b64(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
+
+  function makeViewer(M) {
+    var T = window.THREE, view = $("view"), renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.domElement.setAttribute("role", "img");
+    renderer.domElement.setAttribute("aria-label", "버전별 밸런싱 로봇 3D 모델. 끌어서 돌려 볼 수 있어요.");
+    view.insertBefore(renderer.domElement, view.firstChild);
+    var scene = new T.Scene(), cam = new T.PerspectiveCamera(32, 1, 5, 5000);
+    var ctr = new T.OrbitControls(cam, renderer.domElement);
+    ctr.enableDamping = !reduce; ctr.dampingFactor = 0.08; ctr.minDistance = 120; ctr.maxDistance = 1600;
+    scene.add(new T.HemisphereLight(0xffffff, 0x8a96a3, 0.8));
+    var sun = new T.DirectionalLight(0xffffff, 0.8); sun.position.set(180, 420, 260); scene.add(sun);
+    var fill = new T.DirectionalLight(0xffffff, 0.3); fill.position.set(-260, 120, -200); scene.add(fill);
+    var grid = new T.GridHelper(900, 36, 0x7d8893, 0x7d8893); grid.position.y = -32.5; grid.material.transparent = true; grid.material.opacity = 0.25; scene.add(grid);
+
+    var geoC = {}, edgeC = {}, wireC = {}, robot = null, exK = 0, dirty = true;
+    function geo(k) {
+      if (geoC[k]) return geoC[k];
+      var s = M.geo[k], a = new Int16Array(b64(s.pos)), f = new Float32Array(a.length);
+      for (var i = 0; i < a.length; i++) f[i] = a[i] * M.q;
+      var g = new T.BufferGeometry();
+      g.setAttribute("position", new T.BufferAttribute(f, 3));
+      g.setIndex(new T.BufferAttribute(s.i32 ? new Uint32Array(b64(s.idx)) : new Uint16Array(b64(s.idx)), 1));
+      edgeC[k] = new T.EdgesGeometry(g, 30);
+      var flat = g.toNonIndexed(); flat.computeVertexNormals();
+      return (geoC[k] = flat);
+    }
+    function isDark() { return getComputedStyle(document.documentElement).colorScheme === "dark"; }
+    var ghostLine = new T.LineBasicMaterial({ color: 0xD6249F, depthTest: false });   // 부품에 가려도 보이게
+
+    function addGhost(h, k) { geo(k); var l = new T.LineSegments(edgeC[k], ghostLine); l.renderOrder = 2; h.add(l); }
+
+    function build(v) {
+      var R = new T.Group(), i = ORDER.indexOf(v), prev = V[v].solo ? null : M.ver[ORDER[i - 1]], was = {};
+      if (prev) prev.parts.forEach(function (p) { was[p.id] = p; });
+      var dark = isDark(), edge = new T.LineBasicMaterial({ color: dark ? 0x04070A : 0x24303B, transparent: true, opacity: 0.55 });
+      var edgeDim = new T.LineBasicMaterial({ color: dark ? 0x8D9AA6 : 0x5B6873, transparent: true, opacity: 0.18, depthWrite: false });
+      M.ver[v].parts.forEach(function (p) {
+        var old = was[p.id], changed = prev && (!old || old.g !== p.g), dim = hi && prev && !changed;
+        var mat = dim
+          ? new T.MeshStandardMaterial({ color: dark ? 0x66727E : 0x9AA5AF, roughness: 0.8, transparent: true, opacity: 0.1, depthWrite: false })
+          : new T.MeshStandardMaterial({ color: new T.Color(p.color), roughness: 0.62, metalness: 0.05 });
+        var h = new T.Group(); h.userData.from = p.from;
+        h.add(new T.Mesh(geo(p.g), mat)); h.add(new T.LineSegments(edgeC[p.g], dim ? edgeDim : edge));
+        if (ghost && changed && old) addGhost(h, old.g);
+        delete was[p.id];
+        R.add(h);
+      });
+      if (ghost && prev) Object.keys(was).forEach(function (id) {   // 없어진 부품
+        var h = new T.Group(); h.userData.from = was[id].from; addGhost(h, was[id].g); R.add(h);
+      });
+      var W = new T.Group(); W.name = "wires";
+      M.ver[v].wires.forEach(function (w, n) {
+        var k = v + n;
+        if (!wireC[k]) wireC[k] = new T.TubeGeometry(new T.CatmullRomCurve3(w.pts.map(function (a) { return new T.Vector3(a[0], a[1], a[2]); }), false, "centripetal"), 60, w.r, 6, false);
+        var dim = hi && prev;
+        W.add(new T.Mesh(wireC[k], new T.MeshStandardMaterial({ color: new T.Color(w.color), roughness: 0.5, transparent: !!dim, opacity: dim ? 0.15 : 1, depthWrite: !dim })));
+      });
+      R.add(W);
+      return R;
+    }
+    function applyExplode() {
+      robot.children.forEach(function (h) {
+        if (h.name === "wires") h.visible = exK < 0.02;
+        else h.position.set(h.userData.from[0] * exK, h.userData.from[1] * exK, h.userData.from[2] * exK);
+      });
+      dirty = true;
+    }
+    function home() {
+      var c = V[cur], t = new T.Vector3(c.target[0], c.target[1] + exK * 35, c.target[2]);
+      var fit = (cam.aspect < 1 ? Math.min(1.9, 1.15 / Math.sqrt(cam.aspect)) : 1) * (1 + exK * 0.95);
+      cam.position.set(c.cam[0], c.cam[1], c.cam[2]).sub(new T.Vector3(c.target[0], c.target[1], c.target[2])).multiplyScalar(fit).add(t);
+      ctr.target.copy(t); ctr.update(); dirty = true;
+    }
+    function showV(v, keepCam) {
+      if (robot) { scene.remove(robot); robot.traverse(function (o) { if (o.material && o.material !== ghostLine) o.material.dispose(); }); }
+      robot = build(v); scene.add(robot); applyExplode();
+      $("lgGhost").hidden = !(ghost && !V[v].solo);
+      if (!keepCam) home();
+    }
+    function resize() {
+      var w = view.clientWidth, h = view.clientHeight; if (!w || !h) return;
+      renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < 520 ? 40 : 32; cam.updateProjectionMatrix(); dirty = true;
+    }
+    if (window.ResizeObserver) new ResizeObserver(resize).observe(view); else window.addEventListener("resize", resize);
+    ctr.addEventListener("change", function () { dirty = true; });
+    function retheme() { showV(cur, true); }
+    if (window.matchMedia) { var mq = matchMedia("(prefers-color-scheme: dark)"); if (mq.addEventListener) mq.addEventListener("change", retheme); }
+    new MutationObserver(retheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    resize(); showV(cur);
+    (function tick() { requestAnimationFrame(tick); ctr.update(); if (dirty) { dirty = false; renderer.render(scene, cam); } })();
+    return { show: showV, home: home, explode: function (k) { exK = k; applyExplode(); } };
+  }
+
+  if (!window.THREE || !THREE.OrbitControls) { fail("3D 라이브러리를 불러오지 못했어요. 버전 설명은 그대로 볼 수 있어요."); return; }
+  fetch("models.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (m) {
+      try { viewer = makeViewer(m); } catch (e) { fail("이 브라우저에서는 3D 그래픽(WebGL)을 쓸 수 없어요. 버전 설명은 그대로 볼 수 있어요."); return; }
+      $("load").hidden = true; viewer.explode($("ex").value / 100);
+    })
+    .catch(function () { fail("모델 파일을 불러오지 못했어요. 새로고침해 주세요."); });
+})();
+</script>
+<script src="../../../toolbox-nav.js"></script>
+</body>
+</html>
