@@ -94,7 +94,7 @@
     daily(id) {
       const map = new Map();
       db.records.forEach((r) => {
-        if (r.studentId !== id) return;
+        if (r.studentId !== id || !(r.seconds > 0)) return;
         const k = fmtDate(new Date(r.at));
         map.set(k, (map.get(k) || 0) + (r.seconds || 0));
       });
@@ -117,12 +117,13 @@
       return { record: rec, student: s, prevBest, saved };
     },
     exportJson() {
-      return JSON.stringify({ app: 'piano-practice', version: 1, exportedAt: new Date().toISOString(), students: db.students, records: db.records }, null, 1);
+      return JSON.stringify({ app: 'piano-practice', version: 1, exportedAt: new Date().toISOString(), goalMin: db.goalMin, students: db.students, records: db.records }, null, 1);
     },
     // 백업 파일을 합친다 (같은 id는 건너뛰고, 같은 이름의 학생은 한 명으로 합친다)
     importJson(text) {
       const d = JSON.parse(text);
       if (!d || !Array.isArray(d.students) || !Array.isArray(d.records)) throw new Error('연습 기록 백업 파일이 아니에요.');
+      if (GOAL_CHOICES.includes(d.goalMin) && !GOAL_CHOICES.includes(db.goalMin)) db.goalMin = d.goalMin;
       const idMap = new Map();
       let addedStudents = 0;
       d.students.forEach((s) => {

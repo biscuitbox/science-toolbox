@@ -725,3 +725,11 @@ td.acc.low { color: var(--bad); }
 #toolbar button { padding: 0 10px; }
 #toolbar select { padding: 0 8px; }
 #songSelect { max-width: 210px; }
+
+@media (max-width: 600px) {
+  .cal-day { min-height: 48px; }
+  .stamp { width: 32px; height: 32px; font-size: 8px; top: 46%; }
+  .stamp.gold { font-size: 7px; }
+  .cal-min { font-size: 10px; }
+  #toolbar button { white-space: nowrap; }
+}

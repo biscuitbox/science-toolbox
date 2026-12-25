@@ -437,6 +437,7 @@
     state.score = 0;
     state.perfect = 0;
     state.judgeFx = null;
+    state.lastRhythmHit = 0;
     updateScore();
   }
 
@@ -487,6 +488,7 @@
     state.rhythmIdx = state.groups.findIndex((g) => g.start >= t - 1e-6);
     if (state.rhythmIdx < 0) state.rhythmIdx = state.groups.length;
     setSongPedal(false);
+    clearRhythmSound();
     state.waitIdx = state.groups.findIndex((g) => g.start >= t - 1e-6);
     if (state.waitIdx < 0) state.waitIdx = state.groups.length;
     state.judgeIdx = lowerBound(state.userNotes, t - 1e-6);
@@ -512,6 +514,7 @@
     state.playing = false;
     state.waiting = false;
     setSongPedal(false);
+    clearRhythmSound();
     releaseAllAuto();
     updatePlayButton();
   }
@@ -789,11 +792,26 @@
     return false;
   }
 
+  // 박자 게임에서 낸 소리를 끄는 타이머 (같은 음을 다시 맞히면 이전 타이머는 무시)
+  const rhythmVoice = new Map();
+  let rhythmTimers = [];
+  function clearRhythmSound() {
+    rhythmTimers.forEach(clearTimeout);
+    rhythmTimers = [];
+    rhythmVoice.forEach((_, p) => synth.noteOff(p));
+    rhythmVoice.clear();
+  }
+
   // 박자 게임: 음 높이와 상관없이 박자만 맞추면 된다. 화음은 한 번에 하나로 센다
   function judgeRhythm() {
     if (!state.song || !state.playing) return false;
     const tol = HIT_WINDOW * settings.speed;
     const now = performance.now();
+    // 화음을 여러 손가락으로 함께 누른 경우: 방금(80ms 안) 맞힌 묶음의 일부로 본다
+    if (now - state.lastRhythmHit < 80) return true;
+    // 준비 카운트다운 중에 누른 건 세지 않는다
+    const first = state.groups[state.rhythmIdx];
+    if (!first || state.t < first.start - tol) return null;
     let justHit = false;
     for (let i = state.rhythmIdx; i < state.groups.length; i++) {
       const g = state.groups[i];
@@ -801,6 +819,7 @@
       if (g.done) { if (g.userHit) justHit = true; continue; }
       g.done = true;
       g.userHit = true;
+      state.lastRhythmHit = now;
       g.notes.forEach((n) => { n.hit = true; addEffect(n); if (settings.soundMine !== 'off') synth.noteOn(n.pitch, n.velocity); });
       const late = Math.abs(state.t - g.start) / settings.speed;
       const perfect = late <= PERFECT_WINDOW;
@@ -813,7 +832,13 @@
         ? { text: '완벽!', color: '#3ddc97', born: now }
         : { text: '좋아요', color: '#8fc1ff', born: now };
       // 소리는 음 길이만큼 낸 뒤 끈다
-      g.notes.forEach((n) => setTimeout(() => synth.noteOff(n.pitch), Math.max(120, ((n.end - n.start) / settings.speed) * 1000)));
+      g.notes.forEach((n) => {
+        const token = (rhythmVoice.get(n.pitch) || 0) + 1;
+        rhythmVoice.set(n.pitch, token);
+        rhythmTimers.push(setTimeout(() => {
+          if (rhythmVoice.get(n.pitch) === token) { rhythmVoice.delete(n.pitch); synth.noteOff(n.pitch); }
+        }, Math.max(120, ((n.end - n.start) / settings.speed) * 1000)));
+      });
       updateScore();
       return true;
     }
@@ -888,6 +913,7 @@
   }
 
   window.addEventListener('keydown', (e) => {
+    if (!$('recDialog').hidden && e.code === 'Escape') { $('recDialog').hidden = true; return; }
     if (isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
     if (window.PracticeRecords && window.PracticeRecords.isOpen()) return;
     if (window.PianoGuide && window.PianoGuide.blocksKeys(e)) return;
@@ -1274,14 +1300,24 @@
         const a = 1 - (now - fx.born) / 650;
         ctx.globalAlpha = a;
         ctx.font = 'bold 44px sans-serif';
+        const jy = hitY - 70 - (1 - a) * 20;
+        const jw = ctx.measureText(fx.text).width + 40;
+        ctx.fillStyle = 'rgba(10,12,18,0.75)';
+        roundRect(W / 2 - jw / 2, jy - 32, jw, 64, 32);
+        ctx.fill();
         ctx.fillStyle = fx.color;
-        ctx.fillText(fx.text, W / 2, hitY - 70 - (1 - a) * 20);
+        ctx.fillText(fx.text, W / 2, jy);
         ctx.globalAlpha = 1;
       }
       if (state.combo >= 2) {
         ctx.font = 'bold 30px sans-serif';
-        ctx.fillStyle = 'rgba(255,255,255,0.9)';
-        ctx.fillText(state.combo + ' 콤보', W / 2, topY + 40);
+        const ct = state.combo + ' 콤보';
+        const cw = ctx.measureText(ct).width + 36;
+        ctx.fillStyle = 'rgba(10,12,18,0.75)';
+        roundRect(W / 2 - cw / 2, topY + 18, cw, 46, 23);
+        ctx.fill();
+        ctx.fillStyle = '#ffd166';
+        ctx.fillText(ct, W / 2, topY + 41);
       }
     }
 
