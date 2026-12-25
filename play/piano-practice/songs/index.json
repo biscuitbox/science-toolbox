@@ -1,0 +1,35 @@
+{
+  "repo": "biscuitbox/piano-practice",
+  "songs": [
+    {
+      "file": "minuet-in-g.mid",
+      "title": "미뉴에트 G장조",
+      "composer": "바흐 (페촐트)",
+      "note": "쉬운 편곡"
+    },
+    {
+      "file": "fur-elise.mid",
+      "title": "엘리제를 위하여 (도입부)",
+      "composer": "베토벤",
+      "note": "원곡 첫 부분"
+    },
+    {
+      "file": "canon-in-d.mid",
+      "title": "캐논 D장조",
+      "composer": "파헬벨",
+      "note": "쉬운 편곡"
+    },
+    {
+      "file": "prelude-in-c.mid",
+      "title": "프렐류드 C장조 (앞부분)",
+      "composer": "바흐",
+      "note": "1~11마디와 마무리 화음"
+    },
+    {
+      "file": "bravo-my-life.mid",
+      "title": "꿈꾸던 어른이 되었나요 (Bravo My Life)",
+      "composer": "머무르",
+      "note": "악보를 보고 옮긴 피아노 편곡 (78마디)"
+    }
+  ]
+}

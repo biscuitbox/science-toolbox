@@ -1128,6 +1128,22 @@
       "source": "직접 제작"
     },
     {
+      "id": "piano-practice",
+      "name": "피아노 연습 (떨어지는 음표)",
+      "description": "디지털 피아노를 컴퓨터에 연결하고 위에서 떨어지는 음표를 따라 치는 연습 프로그램 — 기다리기·따라치기, 손 나눠 연습, 구간 반복, 학생별 기록",
+      "category": "play",
+      "subcategory": "",
+      "path": "play/piano-practice/",
+      "tags": ["피아노", "음악", "건반", "디지털 피아노", "MIDI", "Web MIDI", "떨어지는 음표", "연습 기록", "전자칠판", "방과후", "동아리"],
+      "level": "전 학년",
+      "featured": false,
+      "activityType": "연습 프로그램",
+      "target": "피아노를 처음 배우는 학생·교사 (전자칠판·PC 앞에서 혼자 연습)",
+      "sessions": "자유 (한 곡 약 5~15분)",
+      "materials": ["PC (크롬·엣지)", "USB 연결 디지털 피아노·MIDI 키보드 (건반 드라이버 설치 필요할 수 있음)", "건반이 없으면 화면 건반·컴퓨터 키보드로 체험"],
+      "source": "직접 제작 (github.com/biscuitbox/piano-practice)"
+    },
+    {
       "id": "walnut-cutting-board",
       "name": "월넛 원목 도마 만들기",
       "description": "월넛 원판을 사포로 다듬고 물로 결을 세운 뒤 미네랄 오일로 마감하는 도마 만들기 — 음성 안내 모션그래픽, 준비물 상자 확인, 11단계, 관리법, A4 안내지",
