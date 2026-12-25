@@ -25,7 +25,8 @@ science-toolbox/
 ├── classroom/       ← 학급 운영 도구
 └── play/            ← 놀거리 (게임·놀이)
     ├── tilt-fortress-3d/       ← 틸트 포트리스 3D
-    └── hy-zombie-apocalypse/   ← HY 좀비 아포칼립스
+    ├── hy-zombie-apocalypse/   ← HY 좀비 아포칼립스
+    └── newton-engine/          ← 뉴턴 기관
 ```
 
 각 카테고리 폴더 안에 도구별 하위 폴더를 만들고 그 안에 `index.html`을 두면 됩니다.
@@ -49,12 +50,13 @@ science-toolbox/
 
 ### 2-1. 놀거리 목록
 
-쉬는 시간·학급 행사용 게임입니다. 둘 다 파일 하나(`index.html`)로 돌아가고, 원본은 각자의 저장소에서 따로 관리합니다.
+쉬는 시간·학급 행사용 게임입니다. 모두 파일 하나(`index.html`)로 돌아가고, 뉴턴 기관을 뺀 두 게임은 원본을 각자의 저장소에서 따로 관리합니다.
 
 | 게임 | 폴더 | 이렇게 놀아요 | 준비물 | 원본 저장소 |
 |------|------|---------------|--------|-------------|
 | 틸트 포트리스 3D | `play/tilt-fortress-3d/` | 폰을 기울여 조준하는 1인칭 3D 포격 대전. 바람과 지형을 읽고 각도·힘을 맞춤 | PC·TV(중계) + 학생 폰(QR 참가, 최대 8명) | [tilt-fortress-3d](https://github.com/biscuitbox/tilt-fortress-3d) |
 | HY 좀비 아포칼립스 | `play/hy-zombie-apocalypse/` | 쌍검으로 베고 두 팔 X-가드로 막으며 좀비로 뒤덮인 캠퍼스를 탈출. 웹캠 몸동작·터치·마우스로 플레이, 2인 협동, 갈림길, 보스전, 반 대항 랭킹 | PC + 웹캠, 또는 태블릿·전자칠판(터치), 스피커 | [hy-zombie-apocalypse](https://github.com/biscuitbox/hy-zombie-apocalypse) |
+| 뉴턴 기관 | `play/newton-engine/` | 추·온도·거울·전지 같은 값을 맞춰 동력 코어를 옮기는 물리 퍼즐. 여덟 구역 50단계, 훈장 모으기, 대기관 15단계를 모두 깨면 거대 로봇이 깨어나는 엔딩. 부품 번호를 누르면 법칙과 계산을 볼 수 있음 | 태블릿 또는 PC | 없음 (이 폴더가 원본) |
 
 > HY 좀비 아포칼립스를 만든 과정(수정 기록과 그 까닭)은 메이커 분야의 **HY 좀비 아포칼립스 제작기**(`maker/hy-zombie-devlog/`)에 정리되어 있습니다.
 >
