@@ -676,3 +676,61 @@ td.acc.low { color: var(--bad); }
 
 /* 좁은 화면: 상태 표시줄 글이 길어도 잘리지 않게 */
 #midiStatus { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- 시범 녹음 ---------- */
+#recBtn.recording { background: #c2303b; border-color: #ff5d5d; color: #fff; animation: recBlink 1s steps(2) infinite; }
+@keyframes recBlink { 50% { background: #7a1f2b; } }
+#staffBtn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.rec-box { height: auto; width: min(640px, calc(100vw - 24px)); }
+.rec-body { padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 10px; }
+.rec-body label { display: flex; flex-direction: column; gap: 6px; font-weight: 700; }
+.rec-body input { min-height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); font-size: 18px; }
+.rec-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.rec-body .note { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.rec-body a { color: var(--accent); }
+
+/* ---------- 결과: 오늘 목표 ---------- */
+.goal-note { font-size: 16px !important; color: var(--accent-2) !important; margin-top: -8px !important; }
+.goal-note[hidden] { display: none; }
+
+/* ---------- 연습 달력과 칭찬 도장 ---------- */
+.calendar { margin: 6px 0 14px; }
+.cal-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cal-head h4 { margin: 0 8px 0 0; }
+.cal-head button { min-height: 36px; padding: 0 10px; }
+.cal-head select { min-height: 36px; margin-left: auto; }
+.cal-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.chip { padding: 4px 10px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); font-size: 14px; }
+.chip.hot { color: #ff9b5d; border-color: #6b3a22; }
+.chip.gold { color: #ffd166; border-color: #6b5622; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; max-width: 640px; }
+.cal-wd { text-align: center; font-size: 13px; color: var(--muted); padding: 2px 0; }
+.cal-day { position: relative; min-height: 62px; border-radius: 8px; background: var(--panel-2); border: 1px solid transparent; padding: 4px; overflow: hidden; }
+.cal-day.empty { background: transparent; }
+.cal-day.today { border-color: var(--accent); }
+.cal-num { font-size: 12px; color: var(--muted); }
+.cal-min { position: absolute; right: 5px; bottom: 3px; font-size: 11px; color: var(--muted); }
+.stamp {
+  position: absolute; left: 50%; top: 52%;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  display: grid; place-items: center;
+  width: 44px; height: 44px; border-radius: 50%;
+  border: 2px solid #4f9dff; color: #4f9dff;
+  font-size: 11px; font-weight: 800; line-height: 1.05; text-align: center;
+  opacity: 0.85;
+}
+.stamp.gold { border: 3px double #e5484d; color: #e5484d; font-size: 10px; padding: 0 4px; background: rgba(229, 72, 77, 0.08); }
+
+/* 도구 막대 버튼이 많아져서 1920px 화면에서 한 줄에 들어가도록 여백을 줄인다 */
+#toolbar button { padding: 0 10px; }
+#toolbar select { padding: 0 8px; }
+#songSelect { max-width: 210px; }
+
+@media (max-width: 600px) {
+  .cal-day { min-height: 48px; }
+  .stamp { width: 32px; height: 32px; font-size: 8px; top: 46%; }
+  .stamp.gold { font-size: 7px; }
+  .cal-min { font-size: 10px; }
+  #toolbar button { white-space: nowrap; }
+}
+#staffBtn.full { background: #ffa23a; border-color: #ffa23a; color: #1b1205; }

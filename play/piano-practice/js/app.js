@@ -44,7 +44,10 @@
     midiIn: 'all',
     midiOut: 'none',
     splitMode: 'track',
+    staffMode: 'off', // 악보: off(끄기) | split(떨어지는 음표와 함께) | full(악보 크게)
+    showPedal: true,
   };
+  const PERFECT_WINDOW = 0.08; // 박자 게임: '완벽' 판정 (실제 시간, 초)
 
   // ---------------------------------------------------------------- 설정
   function loadSettings() {
@@ -55,6 +58,9 @@
     }
   }
   const settings = Object.assign({}, DEFAULTS, loadSettings());
+  if (settings.showStaff === true && settings.staffMode === 'off') settings.staffMode = 'split'; // 예전 설정 옮기기
+  delete settings.showStaff;
+  if (!['off', 'split', 'full'].includes(settings.staffMode)) settings.staffMode = 'off';
   function saveSettings() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch (e) { /* 저장 불가 */ }
   }
@@ -94,6 +100,15 @@
     layout: null,
     dpr: 1,
     seeking: false,
+    pedalUser: false, // 건반 페달(CC64) 또는 Shift 키
+    pedalSong: false, // 곡에 적힌 페달
+    rec: null, // 시범 녹음 중이면 { t0, notes, open, pedals, pedalOpen }
+    rhythmIdx: 0,
+    combo: 0,
+    maxCombo: 0,
+    score: 0,
+    perfect: 0,
+    judgeFx: null, // { text, color, born }
   };
 
   // ---------------------------------------------------------------- 도움 함수
@@ -182,7 +197,7 @@
     });
   }
 
-  function setSong(title, notes, source, key) {
+  function setSong(title, notes, source, key, pedals, beats) {
     stop();
     notes.sort((a, b) => a.start - b.start || a.pitch - b.pitch);
     notes.forEach((n, i) => { n.id = i; n.hit = false; n.missed = false; });
@@ -193,7 +208,10 @@
       key: key || source + ':' + title,
       duration: notes.reduce((m, n) => Math.max(m, n.end), 0),
       maxDur: notes.reduce((m, n) => Math.max(m, n.end - n.start), 0),
+      pedals: pedals || [],
+      beats: beats || null,
     };
+    state.sheet = null;
     state.loopA = null;
     state.loopB = null;
     state.layout = null;
@@ -212,7 +230,11 @@
     settings.songId = song.id;
     saveSettings();
     state.selectValue = song.id;
-    setSong(song.title, song.build(), 'builtin', 'builtin:' + song.id);
+    setSong(song.title, song.build(), 'builtin', 'builtin:' + song.id, null, {
+      segs: [{ beat: 0, sec: 0, spb: 60 / (song.bpm || 100) }],
+      timeSigs: [{ beat: 0, num: (song.timeSig || [4, 4])[0], den: (song.timeSig || [4, 4])[1] }],
+      keySigs: [],
+    });
     updateSaveButton();
   }
 
@@ -251,7 +273,7 @@
     const notes = raw.parsed.notes.map((n) => Object.assign({}, n));
     assignHands(notes, settings.splitMode);
     // 저장하기 전·후로 기록이 이어지도록, 공유 곡이 아니면 이름으로 구분한다
-    setSong(raw.name, notes, 'file', raw.origin === 'shared' ? 'shared:' + raw.id : 'file:' + raw.name);
+    setSong(raw.name, notes, 'file', raw.origin === 'shared' ? 'shared:' + raw.id : 'file:' + raw.name, raw.parsed.pedals, raw.parsed.beats);
     updateSaveButton();
   }
 
@@ -407,7 +429,7 @@
     let cur = null;
     state.userNotes.forEach((n) => {
       if (!cur || n.start - cur.start > GROUP_WINDOW) {
-        cur = { start: n.start, notes: [], pending: new Set() };
+        cur = { start: n.start, notes: [], pending: new Set(), done: false };
         groups.push(cur);
       }
       cur.notes.push(n);
@@ -419,6 +441,12 @@
   function resetStats() {
     state.stats = { hit: 0, miss: 0, wrong: 0 };
     state.practiceSec = 0;
+    state.combo = 0;
+    state.maxCombo = 0;
+    state.score = 0;
+    state.perfect = 0;
+    state.judgeFx = null;
+    state.lastRhythmHit = 0;
     updateScore();
   }
 
@@ -444,6 +472,8 @@
       miss: s.miss,
       wrong: s.wrong,
       seconds: Math.round(state.practiceSec),
+      score: settings.mode === 'rhythm' ? state.score : undefined,
+      maxCombo: settings.mode === 'rhythm' ? state.maxCombo : undefined,
     });
   }
 
@@ -462,7 +492,12 @@
     state.autoIdx = lowerBound(notes, t - 1e-6);
     state.groups.forEach((g) => {
       g.pending = g.start >= t - 1e-6 ? new Set(g.notes.map((n) => n.pitch)) : new Set();
+      if (g.start >= t - 1e-6) { g.done = false; g.userHit = false; }
     });
+    state.rhythmIdx = state.groups.findIndex((g) => g.start >= t - 1e-6);
+    if (state.rhythmIdx < 0) state.rhythmIdx = state.groups.length;
+    setSongPedal(false);
+    clearRhythmSound();
     state.waitIdx = state.groups.findIndex((g) => g.start >= t - 1e-6);
     if (state.waitIdx < 0) state.waitIdx = state.groups.length;
     state.judgeIdx = lowerBound(state.userNotes, t - 1e-6);
@@ -487,6 +522,8 @@
   function stop() {
     state.playing = false;
     state.waiting = false;
+    setSongPedal(false);
+    clearRhythmSound();
     releaseAllAuto();
     updatePlayButton();
   }
@@ -527,9 +564,14 @@
     }
     $('resultTitle').textContent = acc >= 90 ? '아주 잘했어요! 🎉' : acc >= 70 ? '잘했어요!' : '연습 완료!';
     $('resultAccuracy').textContent = acc + '%';
-    $('resultDetail').textContent = settings.mode === 'play'
-      ? `맞음 ${s.hit} · 놓침 ${s.miss} · 틀림 ${s.wrong}`
-      : `맞음 ${s.hit} · 틀림 ${s.wrong}`;
+    $('resultDetail').textContent = settings.mode === 'rhythm'
+      ? `점수 ${state.score} · 최대 콤보 ${state.maxCombo} · 완벽 ${state.perfect} · 좋아요 ${s.hit - state.perfect} · 놓침 ${s.miss}`
+      : settings.mode === 'play'
+        ? `맞음 ${s.hit} · 놓침 ${s.miss} · 틀림 ${s.wrong}`
+        : `맞음 ${s.hit} · 틀림 ${s.wrong}`;
+    const goal = window.PracticeRecords && window.PracticeRecords.todayInfo ? window.PracticeRecords.todayInfo() : null;
+    $('resultGoal').textContent = goal ? goal.message : '';
+    $('resultGoal').hidden = !goal;
     $('resultOverlay').hidden = false;
   }
 
@@ -578,6 +620,42 @@
     });
   }
 
+  // ---------------------------------------------------------------- 서스테인 페달
+  function applySustain() {
+    synth.setSustain(state.pedalUser || state.pedalSong);
+  }
+
+  function setUserPedal(down) {
+    if (state.pedalUser === down) return;
+    state.pedalUser = down;
+    applySustain();
+    const r = state.rec;
+    if (r) {
+      const at = (performance.now() - r.t0) / 1000;
+      if (down && r.pedalOpen === null) r.pedalOpen = at;
+      else if (!down && r.pedalOpen !== null) { r.pedals.push({ start: r.pedalOpen, end: at }); r.pedalOpen = null; }
+    }
+  }
+
+  function setSongPedal(down) {
+    if (state.pedalSong === down) return;
+    state.pedalSong = down;
+    applySustain();
+    if (state.midiOut) {
+      try { state.midiOut.send([0xb0, 64, down ? 127 : 0]); } catch (e) { /* 무시 */ }
+    }
+  }
+
+  function songPedalAt(t) {
+    const list = state.song ? state.song.pedals : null;
+    if (!list || !list.length) return false;
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].start > t) return false;
+      if (t < list[i].end) return true;
+    }
+    return false;
+  }
+
   // ---------------------------------------------------------------- 시간 진행
   function advance(dt) {
     const song = state.song;
@@ -609,7 +687,25 @@
     }
 
     state.t = newT;
+    setSongPedal(state.playing && songPedalAt(state.t));
     triggerAuto();
+
+    if (settings.mode === 'rhythm') {
+      const tol = HIT_WINDOW * settings.speed;
+      while (state.rhythmIdx < state.groups.length) {
+        const g = state.groups[state.rhythmIdx];
+        if (g.start + tol >= state.t) break;
+        if (!g.done) {
+          g.done = true;
+          g.notes.forEach((n) => { n.missed = true; });
+          state.stats.miss++;
+          state.combo = 0;
+          state.judgeFx = { text: '놓침', color: '#9aa3b8', born: performance.now() };
+          updateScore();
+        }
+        state.rhythmIdx++;
+      }
+    }
 
     if (settings.mode === 'play') {
       const tol = HIT_WINDOW * settings.speed;
@@ -636,7 +732,15 @@
   }
 
   function handleNoteOn(pitch, velocity, source) {
-    if (soundMineOn(source)) synth.noteOn(pitch, velocity);
+    // 박자 게임에서는 아무 건반이나 쳐도 되니, 앱 소리는 맞힌 음(곡의 음)으로 낸다
+    const rhythmPlaying = settings.mode === 'rhythm' && state.playing && state.song;
+    if (soundMineOn(source) && !rhythmPlaying) synth.noteOn(pitch, velocity);
+    if (state.rec) {
+      const n = { pitch, start: (performance.now() - state.rec.t0) / 1000, end: null, velocity: velocity || 90 };
+      state.rec.notes.push(n);
+      if (state.rec.open.has(pitch)) state.rec.open.get(pitch).end = n.start;
+      state.rec.open.set(pitch, n);
+    }
     let correct = null;
     if (state.song && state.playing && settings.mode !== 'listen') correct = judgePress(pitch);
     state.pressed.set(pitch, { correct });
@@ -646,6 +750,10 @@
 
   function handleNoteOff(pitch, source) {
     if (soundMineOn(source)) synth.noteOff(pitch);
+    if (state.rec && state.rec.open.has(pitch)) {
+      state.rec.open.get(pitch).end = (performance.now() - state.rec.t0) / 1000;
+      state.rec.open.delete(pitch);
+    }
     state.pressed.delete(pitch);
   }
 
@@ -654,6 +762,7 @@
   }
 
   function judgePress(pitch) {
+    if (settings.mode === 'rhythm') return judgeRhythm();
     if (settings.mode === 'wait') {
       const g = state.groups[state.waitIdx];
       const early = g ? (g.start - state.t) / settings.speed : Infinity;
@@ -692,6 +801,65 @@
     return false;
   }
 
+  // 박자 게임에서 낸 소리를 끄는 타이머 (같은 음을 다시 맞히면 이전 타이머는 무시)
+  const rhythmVoice = new Map();
+  let rhythmTimers = [];
+  function clearRhythmSound() {
+    rhythmTimers.forEach(clearTimeout);
+    rhythmTimers = [];
+    rhythmVoice.forEach((_, p) => synth.noteOff(p));
+    rhythmVoice.clear();
+  }
+
+  // 박자 게임: 음 높이와 상관없이 박자만 맞추면 된다. 화음은 한 번에 하나로 센다
+  function judgeRhythm() {
+    if (!state.song || !state.playing) return false;
+    const tol = HIT_WINDOW * settings.speed;
+    const now = performance.now();
+    // 화음을 여러 손가락으로 함께 누른 경우: 방금(80ms 안) 맞힌 묶음의 일부로 본다
+    if (now - state.lastRhythmHit < 80) return true;
+    // 준비 카운트다운 중에 누른 건 세지 않는다
+    const first = state.groups[state.rhythmIdx];
+    if (!first || state.t < first.start - tol) return null;
+    let justHit = false;
+    for (let i = state.rhythmIdx; i < state.groups.length; i++) {
+      const g = state.groups[i];
+      if (g.start - tol > state.t) break;
+      if (g.done) { if (g.userHit) justHit = true; continue; }
+      g.done = true;
+      g.userHit = true;
+      state.lastRhythmHit = now;
+      g.notes.forEach((n) => { n.hit = true; addEffect(n); if (settings.soundMine !== 'off') synth.noteOn(n.pitch, n.velocity); });
+      const late = Math.abs(state.t - g.start) / settings.speed;
+      const perfect = late <= PERFECT_WINDOW;
+      state.stats.hit++;
+      state.combo++;
+      state.maxCombo = Math.max(state.maxCombo, state.combo);
+      if (perfect) state.perfect++;
+      state.score += (perfect ? 100 : 60) + Math.min(50, state.combo * 2);
+      state.judgeFx = perfect
+        ? { text: '완벽!', color: '#3ddc97', born: now }
+        : { text: '좋아요', color: '#8fc1ff', born: now };
+      // 소리는 음 길이만큼 낸 뒤 끈다
+      g.notes.forEach((n) => {
+        const token = (rhythmVoice.get(n.pitch) || 0) + 1;
+        rhythmVoice.set(n.pitch, token);
+        rhythmTimers.push(setTimeout(() => {
+          if (rhythmVoice.get(n.pitch) === token) { rhythmVoice.delete(n.pitch); synth.noteOff(n.pitch); }
+        }, Math.max(120, ((n.end - n.start) / settings.speed) * 1000)));
+      });
+      updateScore();
+      return true;
+    }
+    // 화음을 여러 손가락으로 함께 누른 경우: 방금 맞힌 음 묶음이면 틀림으로 세지 않는다
+    if (justHit) return true;
+    state.stats.wrong++;
+    state.combo = 0;
+    state.judgeFx = { text: '빗나감', color: '#ff5d5d', born: now };
+    updateScore();
+    return false;
+  }
+
   // 화면 건반 (터치·마우스)
   function pitchAt(x, y) {
     const L = state.layout;
@@ -711,8 +879,22 @@
 
   canvas.addEventListener('pointerdown', (e) => {
     const [x, y] = canvasPoint(e);
+    // 박자 게임 중에는 악보 위를 눌러도 이동하지 않고 박자로 친다
+    const tapping = settings.mode === 'rhythm' && state.playing;
+    if (!tapping && settings.staffMode !== 'off' && state.layout && y < (settings.staffMode === 'full' ? state.layout.hitY : staffHeight(state.layout.H, state.layout.hitY))) {
+      if (scoreClick(x, y)) e.preventDefault();
+      return;
+    }
     const p = pitchAt(x, y);
-    if (p === null) return;
+    if (p === null) {
+      // 박자 게임 중에는 화면 아무 곳이나 눌러도 된다
+      if (settings.mode === 'rhythm' && state.playing && state.song) {
+        e.preventDefault();
+        judgeRhythm();
+        window.dispatchEvent(new CustomEvent('piano:note', { detail: { pitch: null, source: 'touch' } }));
+      }
+      return;
+    }
     e.preventDefault();
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* 무시 */ }
     state.pointerNotes.set(e.pointerId, p);
@@ -746,9 +928,11 @@
   }
 
   window.addEventListener('keydown', (e) => {
+    if (!$('recDialog').hidden && e.code === 'Escape') { $('recDialog').hidden = true; return; }
     if (isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
     if (window.PracticeRecords && window.PracticeRecords.isOpen()) return;
     if (window.PianoGuide && window.PianoGuide.blocksKeys(e)) return;
+    if (!$('recDialog').hidden) { if (e.code === 'Escape') $('recDialog').hidden = true; return; }
     if (e.code === 'Space') { e.preventDefault(); togglePlay(); return; }
     if (e.code === 'Home') { e.preventDefault(); restart(); return; }
     if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
@@ -757,7 +941,9 @@
       return;
     }
     if (e.code === 'Escape') { $('settingsPanel').hidden = true; return; }
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { setUserPedal(true); return; }
     if (e.repeat) return;
+    if (e.code === 'KeyN') { toggleStaff(); return; }
     if (e.code === 'KeyZ' || e.code === 'KeyX') {
       state.octave = clamp(state.octave + (e.code === 'KeyZ' ? -1 : 1), 1, 7);
       toast(`컴퓨터 키보드: ${noteName((state.octave + 1) * 12, true, 'solfege')}부터`);
@@ -772,6 +958,7 @@
   });
 
   window.addEventListener('keyup', (e) => {
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { setUserPedal(false); return; }
     if (!state.keyCodes.has(e.code)) return;
     const p = state.keyCodes.get(e.code);
     state.keyCodes.delete(e.code);
@@ -779,6 +966,7 @@
   });
 
   window.addEventListener('blur', () => {
+    setUserPedal(false);
     state.keyCodes.forEach((p) => handleNoteOff(p, 'keyboard'));
     state.keyCodes.clear();
   });
@@ -789,6 +977,7 @@
     const type = status & 0xf0;
     if (type === 0x90 && d2 > 0) handleNoteOn(d1, d2, 'midi');
     else if (type === 0x80 || (type === 0x90 && d2 === 0)) handleNoteOff(d1, 'midi');
+    else if (type === 0xb0 && d1 === 64) setUserPedal(d2 >= 64);
   }
 
   function refreshMidi() {
@@ -944,9 +1133,29 @@
     const song = state.song;
     const t = state.t;
     const look = settings.lookahead;
-    const pps = hitY / look;
+    const topY = settings.staffMode === 'full' ? hitY : settings.staffMode === 'split' ? staffHeight(H, hitY) : 0;
+    // 안내 글자: 악보만 볼 때는 아래에 두되, 맨 아랫줄을 치는 중이면 위로 옮겨 음표를 가리지 않는다
+    const full = settings.staffMode === 'full';
+    const sheetH = full && W < 600 ? hitY - 60 : topY; // 휴대폰은 악보 아래에 안내 글자 자리를 비워 둔다
+    const pillY = !full ? topY + 16 : sheetH < topY || !state.sheet || !state.sheet.lowRow ? hitY - 56 : 8;
+    const pps = (hitY - topY) / look;
+
+    // 페달 구간 (왼쪽 끝 세로 띠)
+    if (song && settings.showPedal && song.pedals.length) {
+      ctx.fillStyle = 'rgba(61,220,151,0.55)';
+      song.pedals.forEach((pd) => {
+        if (pd.end < t || pd.start > t + look) return;
+        const yb = Math.min(hitY, hitY - (pd.start - t) * pps);
+        const yt = Math.max(topY, hitY - (pd.end - t) * pps);
+        if (yb - yt > 1) { roundRect(3, yt, 8, yb - yt - 2, 3); ctx.fill(); }
+      });
+    }
 
     // 떨어지는 음표
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, topY, W, hitY - topY);
+    ctx.clip();
     if (song) {
       const notes = song.notes;
       const listen = settings.mode === 'listen';
@@ -987,6 +1196,12 @@
         }
         ctx.globalAlpha = 1;
       }
+    }
+    ctx.restore();
+
+    if (settings.staffMode !== 'off') {
+      // 악보 그리기에서 문제가 생겨도 연습 화면은 멈추지 않게 한다
+      try { drawScore(W, sheetH); } catch (e) { if (!state.sheetErrorShown) { state.sheetErrorShown = true; console.error(e); toast('이 곡은 악보로 그리지 못했어요.'); } }
     }
 
     // 판정선
@@ -1090,22 +1305,177 @@
       ctx.font = 'bold 22px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      const tw = ctx.measureText(msg).width + 36;
+      let tw = ctx.measureText(msg).width + 36;
+      if (tw > W - 16) { // 좁은 화면에서는 글자를 줄여 한 줄에 넣는다
+        ctx.font = `bold ${Math.max(11, Math.floor(22 * (W - 52) / (tw - 36)))}px sans-serif`;
+        tw = Math.min(W - 16, ctx.measureText(msg).width + 36);
+      }
       ctx.fillStyle = 'rgba(16,18,24,0.85)';
-      roundRect(W / 2 - tw / 2, 16, tw, 44, 22);
+      roundRect(W / 2 - tw / 2, pillY, tw, 44, 22);
       ctx.fill();
       ctx.fillStyle = '#ffffff';
-      ctx.fillText(msg, W / 2, 39);
+      ctx.fillText(msg, W / 2, pillY + 23);
+    }
+
+    // 박자 게임: 판정 글자와 콤보
+    if (settings.mode === 'rhythm' && song) {
+      const fx = state.judgeFx;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      if (fx && now - fx.born < 650) {
+        const a = 1 - (now - fx.born) / 650;
+        ctx.globalAlpha = a;
+        ctx.font = full ? 'bold 30px sans-serif' : 'bold 44px sans-serif';
+        const jy = full ? pillY + 25 : hitY - 70 - (1 - a) * 20;
+        const jw = ctx.measureText(fx.text).width + 40;
+        const jx = full ? W / 2 - jw / 2 - 8 : W / 2; // 악보만 볼 때는 콤보와 나란히
+        ctx.fillStyle = 'rgba(10,12,18,0.75)';
+        roundRect(jx - jw / 2, jy - (full ? 23 : 32), jw, full ? 46 : 64, full ? 23 : 32);
+        ctx.fill();
+        ctx.fillStyle = fx.color;
+        ctx.fillText(fx.text, jx, jy);
+        ctx.globalAlpha = 1;
+      }
+      if (state.combo >= 2) {
+        ctx.font = 'bold 30px sans-serif';
+        const ct = state.combo + ' 콤보';
+        const cw = ctx.measureText(ct).width + 36;
+        ctx.fillStyle = 'rgba(10,12,18,0.75)';
+        const cx = full ? W / 2 + cw / 2 + 8 : W / 2;
+        roundRect(cx - cw / 2, pillY + 2, cw, 46, 23);
+        ctx.fill();
+        ctx.fillStyle = '#ffd166';
+        ctx.fillText(ct, cx, pillY + 25);
+      }
+    }
+
+    // 페달 표시 (밟고 있을 때)
+    if (settings.showPedal && (state.pedalUser || state.pedalSong)) {
+      const label = state.pedalUser ? '페달 ⬇' : '페달 (곡)';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      const tw = ctx.measureText(label).width + 20;
+      ctx.fillStyle = state.pedalUser ? 'rgba(61,220,151,0.9)' : 'rgba(61,220,151,0.55)';
+      roundRect(16, hitY - 40, tw, 28, 14);
+      ctx.fill();
+      ctx.fillStyle = '#06140d';
+      ctx.fillText(label, 26, hitY - 26);
+    }
+
+    // 녹음 중 표시
+    if (state.rec) {
+      const sec = (now - state.rec.t0) / 1000;
+      const on = Math.floor(now / 500) % 2 === 0;
+      ctx.font = 'bold 20px sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(16,18,24,0.85)';
+      roundRect(W - 200, pillY - 2, 184, 40, 20);
+      ctx.fill();
+      ctx.fillStyle = on ? '#ff5d5d' : '#7a2a2a';
+      ctx.beginPath();
+      ctx.arc(W - 178, pillY + 18, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.fillText('녹음 중 ' + fmtTime(sec), W - 30, pillY + 18);
     }
 
     // 준비 카운트다운
     if (state.playing && t < 0) {
+      const cy = full ? hitY / 2 : (topY + hitY) / 2;
+      ctx.fillStyle = 'rgba(16,18,24,0.85)';
+      ctx.beginPath();
+      ctx.arc(W / 2, cy, 60, 0, Math.PI * 2);
+      ctx.fill();
       ctx.font = 'bold 72px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = 'rgba(255,255,255,0.85)';
-      ctx.fillText(String(Math.ceil(-t / settings.speed)), W / 2, hitY / 2);
+      ctx.fillStyle = '#fff';
+      ctx.fillText(String(Math.ceil(-t / settings.speed)), W / 2, cy + 4);
     }
+  }
+
+  // ---------------------------------------------------------------- 펼친 악보 (js/score.js)
+  function staffHeight(H, hitY) {
+    return Math.round(clamp(H * 0.5, 200, hitY * 0.62));
+  }
+
+  // 악보 크기(hs = 오선 반 칸 px) 정하기: 되도록 여러 줄(크게 3줄, 함께 2줄)이 한 쪽에 들어가면서 가장 큰 크기.
+  // 읽기 어려울 만큼 작아지면(휴대폰은 가까이서 보니 조금 작아도 된다) 줄 수를 줄인다.
+  function fitSheet(model, width, h, key) {
+    const View = window.ScoreView;
+    const smallest = width < 560 ? 3.25 : 4.75;
+    const widest = Math.max.apply(null, model.measures.map((m) => m.need + Math.abs(m.sf) * 2.2)) + 15;
+    const biggest = Math.max(3, Math.min(9, Math.floor(Math.min(h / 36, width / widest) * 4) / 4));
+    let fallback = null;
+    for (let rows = settings.staffMode === 'full' ? 3 : 2; rows > 1; rows--) {
+      for (let hs = Math.min(biggest, Math.floor((h / rows / 36) * 4) / 4); hs >= smallest; hs -= 0.25) {
+        const systems = View.layout(model, width, hs);
+        if (systems.some((s) => s.height * hs > h)) continue;
+        const pages = View.paginate(systems, hs, h).slice(0, -1); // 마지막 쪽은 줄이 모자랄 수 있다
+        if (pages.filter((p) => p.systems.length >= rows).length >= pages.length * 0.6) return { key, hs, systems };
+      }
+    }
+    for (let hs = biggest; hs >= 3; hs -= 0.25) {
+      fallback = { key, hs, systems: View.layout(model, width, hs) };
+      if (fallback.systems.every((s) => s.height * hs <= h)) break;
+    }
+    return fallback;
+  }
+
+  let scoreHits = [];
+  function drawScore(W, h) {
+    ctx.fillStyle = '#f7f4ec';
+    ctx.fillRect(0, 0, W, h);
+    const song = state.song;
+    if (!song || !window.ScoreView) return;
+    if (!state.sheet) {
+      try { state.sheet = { model: window.ScoreView.build(song), cache: null }; } catch (e) { state.sheet = { error: e }; }
+    }
+    if (state.sheet.error) return;
+    const key = W + '|' + h + '|' + settings.staffMode;
+    if (!state.sheet.cache || state.sheet.cache.key !== key) state.sheet.cache = fitSheet(state.sheet.model, W - 40, h, key);
+    const { hs, systems } = state.sheet.cache;
+    const listen = settings.mode === 'listen';
+    const waitingGroup = settings.mode === 'wait' && state.waiting ? state.groups[state.waitIdx] : null;
+    const waiting = waitingGroup ? new Set(waitingGroup.notes.filter((n) => waitingGroup.pending.has(n.pitch))) : null;
+    const res = window.ScoreView.drawPage(ctx, state.sheet.model, systems, {
+      x: 10, y: 0, w: W - 20, h, hs,
+      beat: state.sheet.model.map.secToBeat(Math.max(0, state.t)),
+      waiting,
+      missed: (n) => n.missed,
+      colorOf(n) {
+        if (n.missed) return '#6f7686';
+        if (n.hit) return '#0b7a4b';
+        if (!listen && !isUserNote(n)) return 'rgba(29,29,36,0.35)';
+        return '#1d1d24';
+      },
+    });
+    scoreHits = res.hits;
+    state.sheet.lowRow = res.rowBottom > h - 60; // 안내 글자가 지금 치는 줄을 가리는지
+    ctx.fillStyle = '#3a3a44';
+    ctx.fillRect(0, h - 1, W, 1);
+  }
+
+  // 악보의 마디를 누르면 그 마디로 이동
+  function scoreClick(x, y) {
+    const hit = scoreHits.find((r) => x >= r.x0 && x < r.x1 && y >= r.y0 && y < r.y1);
+    if (!hit || !state.song || !state.sheet || !state.sheet.model) return false;
+    const sec = clamp(state.sheet.model.map.beatToSec(hit.beat), 0, state.song.duration);
+    resetStats();
+    seek(sec);
+    return true;
+  }
+
+  // 🎼 버튼: 끄기 → 함께 보기 → 악보 크게 → 끄기
+  function toggleStaff() {
+    settings.staffMode = settings.staffMode === 'off' ? 'split' : settings.staffMode === 'split' ? 'full' : 'off';
+    saveSettings();
+    syncSettingInputs();
+    updateSegs();
+    toast(settings.staffMode === 'split' ? '🎼 악보와 떨어지는 음표를 같이 보여 줘요. 한 번 더 누르면 악보를 크게 보여 줘요.'
+      : settings.staffMode === 'full' ? '🎼 악보를 크게 보여 줘요. 마디를 누르면 그 마디로 이동해요.' : '악보를 숨겼어요.', 3200);
   }
 
   // ---------------------------------------------------------------- 화면 갱신
@@ -1121,6 +1491,10 @@
       return;
     }
     const acc = Math.round((s.hit / total) * 100);
+    if (settings.mode === 'rhythm') {
+      $('scoreLabel').textContent = `점수 ${state.score} · 콤보 ${state.combo} (최대 ${state.maxCombo}) · 놓침 ${s.miss} · 정확도 ${acc}%`;
+      return;
+    }
     $('scoreLabel').textContent = settings.mode === 'play'
       ? `맞음 ${s.hit} · 놓침 ${s.miss} · 틀림 ${s.wrong} · 정확도 ${acc}%`
       : `맞음 ${s.hit} · 틀림 ${s.wrong} · 정확도 ${acc}%`;
@@ -1155,6 +1529,8 @@
     document.querySelectorAll('#fitSeg button').forEach((b) => b.classList.toggle('on', b.dataset.fit === settings.fitMode));
     document.querySelectorAll('[data-fit-panel]').forEach((p) => { p.hidden = p.dataset.fitPanel !== settings.fitMode; });
     $('speedLabel').textContent = '속도 ' + Math.round(settings.speed * 100) + '%';
+    $('staffBtn').classList.toggle('on', settings.staffMode !== 'off');
+    $('staffBtn').classList.toggle('full', settings.staffMode === 'full');
   }
 
   function frame(now) {
@@ -1200,6 +1576,101 @@
     const b = e.target.closest && e.target.closest('button');
     if (b) b.blur();
   });
+
+  // ---------------------------------------------------------------- 선생님 시범 녹음
+  let recorded = null; // 녹음을 끝낸 곡 { notes, pedals, bytes }
+
+  function startRecording() {
+    synth.ensure();
+    state.rec = { t0: performance.now(), notes: [], open: new Map(), pedals: [], pedalOpen: state.pedalUser ? 0 : null };
+    $('recBtn').textContent = '⏹ 녹음 끝';
+    $('recBtn').classList.add('recording');
+    toast('녹음을 시작했어요. 건반으로 시범 연주를 해 주세요.', 3000);
+  }
+
+  function stopRecording() {
+    const r = state.rec;
+    state.rec = null;
+    $('recBtn').textContent = '⏺ 녹음';
+    $('recBtn').classList.remove('recording');
+    if (!r) return;
+    const endAt = (performance.now() - r.t0) / 1000;
+    r.notes.forEach((n) => { if (n.end === null) n.end = endAt; });
+    if (r.pedalOpen !== null) r.pedals.push({ start: r.pedalOpen, end: endAt });
+    const notes = r.notes.filter((n) => n.end - n.start > 0.02);
+    if (!notes.length) { toast('녹음된 음이 없어요. 건반을 친 뒤에 끝내 주세요.'); return; }
+    // 첫 음 0.5초 전부터 시작하도록 앞의 빈 시간을 자른다
+    const shift = Math.max(0, notes[0].start - 0.5);
+    notes.forEach((n) => { n.start -= shift; n.end -= shift; n.hand = n.pitch >= 60 ? 'R' : 'L'; });
+    const pedals = r.pedals
+      .map((p) => ({ start: Math.max(0, p.start - shift), end: p.end - shift }))
+      .filter((p) => p.end > p.start);
+    const len = notes.reduce((m, n) => Math.max(m, n.end), 0);
+    recorded = { notes, pedals };
+    const d = new Date();
+    const pad = (x) => String(x).padStart(2, '0');
+    $('recTitle').value = `시범 연주 ${d.getMonth() + 1}-${d.getDate()} ${pad(d.getHours())}${pad(d.getMinutes())}`;
+    $('recSummary').textContent = `음표 ${notes.length}개 · 길이 ${fmtTime(len)}${pedals.length ? ` · 페달 ${pedals.length}번` : ''} · 가운데 도(C4)부터 오른손, 그 아래는 왼손으로 나눴어요.`;
+    $('recDialog').hidden = false;
+    setTimeout(() => $('recTitle').select(), 30);
+  }
+
+  function recordedBytes() {
+    const title = ($('recTitle').value || '시범 연주').trim().slice(0, 60) || '시범 연주';
+    const bytes = window.writeMidi(recorded.notes, title, recorded.pedals);
+    return { title, buffer: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) };
+  }
+
+  function closeRecDialog() { $('recDialog').hidden = true; }
+
+  $('recBtn').addEventListener('click', () => (state.rec ? stopRecording() : startRecording()));
+  $('recOpenBtn').addEventListener('click', () => {
+    if (!recorded) return;
+    const { title, buffer } = recordedBytes();
+    try {
+      openMidiBytes(title, buffer, 'file');
+      state.selectValue = '__file';
+      renderSongSelect();
+      updateSaveButton();
+      closeRecDialog();
+      toast('녹음한 곡을 열었어요. 💾 이 PC에 저장을 누르면 곡 목록에 남아요.', 3500);
+    } catch (e) { toast(e.message, 3500); }
+  });
+  $('recSaveBtn').addEventListener('click', async () => {
+    if (!recorded) return;
+    const { title, buffer } = recordedBytes();
+    try {
+      const res = await window.SongLibrary.saveLocal(title, buffer);
+      await refreshLocal();
+      await chooseSong('local:' + res.id);
+      closeRecDialog();
+      toast(`'${title}'을(를) 이 PC의 곡 목록에 저장했어요.`, 3500);
+    } catch (e) { toast('저장하지 못했어요: ' + (e.message || e), 4000); }
+  });
+  $('recDownloadBtn').addEventListener('click', () => {
+    if (!recorded) return;
+    const { title, buffer } = recordedBytes();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([buffer], { type: 'audio/midi' }));
+    a.download = title.replace(/[\\/:*?"<>|]+/g, '_') + '.mid';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  });
+  $('recCancelBtn').addEventListener('click', () => {
+    if (confirm('녹음한 연주를 버릴까요?')) { recorded = null; closeRecDialog(); }
+  });
+  // 공유 곡 폴더에 올리는 GitHub 주소 (웹 주소로 열었을 때만)
+  (function setUploadLink() {
+    const link = $('recUploadLink');
+    fetch('songs/index.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((idx) => {
+      const repo = window.SongLibrary.detectRepo(idx && idx.repo);
+      if (repo) link.href = `https://github.com/${repo}/upload/main/songs`;
+      else link.closest('p').hidden = true;
+    });
+  })();
+
+  $('staffBtn').addEventListener('click', toggleStaff);
 
   $('playBtn').addEventListener('click', togglePlay);
   $('restartBtn').addEventListener('click', restart);
@@ -1326,6 +1797,10 @@
         break;
       case 'splitMode':
         if (state.song && state.song.source === 'file') applyMidi();
+        break;
+      case 'staffMode':
+        updateSegs();
+        state.layout = null;
         break;
       case 'soundAuto':
         if (!settings.soundAuto) synth.allOff();

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>피아노 연습</title>
-  <meta name="description" content="떨어지는 음표를 따라 디지털 피아노를 연습하는 웹앱. USB 건반 연결, 기다리기·따라치기, 손 나눠 연습, 구간 반복, 학생별 연습 기록, 전자칠판 맞춤.">
+  <meta name="description" content="떨어지는 음표를 따라 디지털 피아노를 연습하는 웹앱. USB 건반 연결, 기다리기·따라치기·박자 게임, 펼친 악보 보기, 서스테인 페달, 시범 녹음, 손 나눠 연습, 구간 반복, 학생별 연습 기록과 칭찬 도장, 전자칠판 맞춤.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap">
   <link rel="stylesheet" href="style.css">
@@ -17,7 +17,8 @@
 
     <div class="group">
       <select id="songSelect" aria-label="곡 선택"></select>
-      <button id="openFileBtn" title="MIDI 파일(.mid) 불러오기">📂 파일 열기</button>
+      <button id="openFileBtn" title="MIDI 파일(.mid) 불러오기">📂 열기</button>
+      <button id="recBtn" title="건반 연주를 녹음해서 곡으로 만들기 (선생님 시범)">⏺ 녹음</button>
       <button id="saveSongBtn" hidden></button>
       <input type="file" id="fileInput" accept=".mid,.midi,.rmi,audio/midi,audio/x-midi" hidden>
     </div>
@@ -31,6 +32,7 @@
       <button data-mode="wait" title="맞는 건반을 칠 때까지 기다려 줘요">기다리기</button>
       <button data-mode="play" title="음악이 계속 흘러가요. 박자에 맞춰 쳐요">따라치기</button>
       <button data-mode="listen" title="자동으로 연주해 줘요">듣기</button>
+      <button data-mode="rhythm" title="음 높이는 상관없이 박자만 맞추는 게임">박자 게임</button>
     </div>
 
     <div class="group seg" id="handSeg" role="radiogroup" aria-label="연습할 손">
@@ -48,10 +50,11 @@
     <div class="group">
       <button id="loopABtn" title="지금 위치를 반복 시작점으로">A</button>
       <button id="loopBBtn" title="지금 위치를 반복 끝점으로">B</button>
-      <button id="loopClearBtn" title="구간 반복 해제">반복 해제</button>
+      <button id="loopClearBtn" title="구간 반복 해제">✕</button>
     </div>
 
     <div class="group push">
+      <button id="staffBtn" title="악보 보기: 끄기 → 함께 → 크게 (N)" aria-label="오선 악보">🎼</button>
       <button id="helpBtn" title="도움말: 사용법·건반 연결 방법·처음 이야기" aria-label="도움말">❔</button>
       <button id="recordsBtn">📊 기록</button>
       <button id="settingsBtn">⚙ 설정</button>
@@ -77,6 +80,7 @@
         <p id="resultAccuracy" class="big"></p>
         <p id="resultDetail"></p>
         <p id="resultRecord" class="record-note"></p>
+        <p id="resultGoal" class="goal-note" hidden></p>
         <div class="actions">
           <button id="resultRetryBtn" class="primary">다시 하기</button>
           <button id="resultCloseBtn">닫기</button>
@@ -176,6 +180,14 @@
         </label>
         <p class="note">줄자로 전자칠판의 <b>화면이 나오는 부분</b> 가로 길이를 재서 넣으세요. 흰 건반 폭은 보통 23.5mm예요 (건반 끝에서 끝까지 잰 길이 ÷ 흰 건반 수).</p>
       </div>
+      <label>악보 보기 (🎼 버튼, <kbd>N</kbd>)
+        <select data-setting="staffMode">
+          <option value="off">끄기</option>
+          <option value="split">떨어지는 음표와 함께</option>
+          <option value="full">악보 크게</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" data-setting="showPedal"> 페달 표시 (곡의 페달 구간과 밟은 상태)</label>
       <label class="check"><input type="checkbox" data-setting="showGuides"> 위치 맞춤 선 보기 (도 건반마다 세로선)</label>
       <p class="note">선을 켜고, 화면의 세로선이 실제 건반의 '도' 왼쪽 끝과 겹치도록 너비와 위치를 조절하세요.</p>
     </section>
@@ -197,6 +209,8 @@
         <li><kbd>Home</kbd> 처음으로 · <kbd>←</kbd> <kbd>→</kbd> 3초 이동</li>
         <li><kbd>A</kbd>~<kbd>K</kbd> (흰 건반), <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd> (검은 건반) 컴퓨터 키보드로 연주</li>
         <li><kbd>Z</kbd> <kbd>X</kbd> 컴퓨터 키보드 옥타브 내리기 / 올리기</li>
+        <li><kbd>Shift</kbd> 누르고 있는 동안 서스테인 페달</li>
+        <li><kbd>N</kbd> 악보 보기 바꾸기 (끄기 → 함께 → 크게)</li>
       </ul>
     </section>
 
@@ -231,8 +245,28 @@
     </div>
   </div>
 
+  <div id="recDialog" class="modal" hidden>
+    <div class="modal-box rec-box" role="dialog" aria-modal="true" aria-labelledby="recDialogTitle">
+      <div class="modal-head">
+        <h2 id="recDialogTitle">⏺ 녹음한 시범 연주</h2>
+      </div>
+      <div class="rec-body">
+        <label>곡 이름 <input id="recTitle" type="text" maxlength="60" autocomplete="off"></label>
+        <p id="recSummary" class="note"></p>
+        <div class="rec-actions">
+          <button id="recSaveBtn" class="primary">💾 이 PC에 저장하고 연습하기</button>
+          <button id="recOpenBtn">▶ 저장하지 않고 열기</button>
+          <button id="recDownloadBtn">⬇ MIDI 파일로 내려받기</button>
+          <button id="recCancelBtn" class="danger">버리기</button>
+        </div>
+        <p class="note">모든 PC에서 쓰려면 내려받은 .mid 파일을 <a id="recUploadLink" href="#" target="_blank" rel="noopener">GitHub 공유 곡 폴더(songs)</a>에 올리세요. 1~2분 뒤 🌐 공유 곡에 나와요.</p>
+      </div>
+    </div>
+  </div>
+
   <script src="js/midi-file.js"></script>
   <script src="js/songs.js"></script>
+  <script src="js/score.js"></script>
   <script src="js/synth.js"></script>
   <script src="js/song-library.js"></script>
   <script src="js/records.js"></script>

@@ -41,6 +41,8 @@
     return {
       id: def.id,
       title: def.title,
+      bpm: def.bpm,
+      timeSig: def.timeSig || [4, 4],
       build() {
         const spb = 60 / def.bpm;
         const notes = parseLine(def.right, 'R', spb).concat(def.left ? parseLine(def.left, 'L', spb) : []);

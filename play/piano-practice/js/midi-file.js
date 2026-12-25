@@ -35,7 +35,10 @@
     }
 
     const tempos = [];
+    const timeSigsRaw = []; // { tick, num, den }
+    const keySigsRaw = []; // { tick, sf, mi }
     const raw = [];
+    const pedalRaw = []; // { tick, down, channel } 서스테인 페달(CC64)
     let track = 0;
 
     function readTrack(p, end, trackIndex) {
@@ -72,6 +75,10 @@
           const len = readVar();
           if (type === 0x51 && len >= 3) {
             tempos.push({ tick, uspq: (bytes[p] << 16) | (bytes[p + 1] << 8) | bytes[p + 2] });
+          } else if (type === 0x58 && len >= 2) {
+            timeSigsRaw.push({ tick, num: bytes[p], den: Math.pow(2, bytes[p + 1]) });
+          } else if (type === 0x59 && len >= 2) {
+            keySigsRaw.push({ tick, sf: (bytes[p] << 24) >> 24, mi: bytes[p + 1] });
           }
           p += len;
           running = 0;
@@ -95,6 +102,10 @@
         const d2 = (type === 0xc0 || type === 0xd0) ? 0 : bytes[p++];
         if (d1 === undefined || d2 === undefined || p > end) break;
 
+        if (type === 0xb0 && d1 === 64) {
+          pedalRaw.push({ tick, down: d2 >= 64, channel: ch });
+          continue;
+        }
         const key = ch * 128 + d1;
         if (type === 0x90 && d2 > 0) {
           if (!open.has(key)) open.set(key, []);
@@ -170,17 +181,59 @@
       .sort((a, b) => a.start - b.start || a.pitch - b.pitch);
 
     const duration = notes.reduce((m, x) => Math.max(m, x.end), 0);
-    return { notes, trackCount: track, duration };
+
+    // 페달 구간: 드럼을 뺀 모든 채널의 페달을 합쳐서 [시작, 끝] 목록으로 만든다
+    const pedals = [];
+    const downCount = new Map();
+    let openAt = null;
+    pedalRaw
+      .filter((e) => e.channel !== 9)
+      .sort((a, b) => a.tick - b.tick)
+      .forEach((e) => {
+        const was = downCount.get(e.channel) || false;
+        if (was === e.down) return;
+        downCount.set(e.channel, e.down);
+        const anyDown = Array.from(downCount.values()).some(Boolean);
+        if (anyDown && openAt === null) openAt = toSec(e.tick);
+        else if (!anyDown && openAt !== null) {
+          const end = toSec(e.tick);
+          if (end > openAt) pedals.push({ start: openAt, end });
+          openAt = null;
+        }
+      });
+    if (openAt !== null) pedals.push({ start: openAt, end: Math.max(openAt + 0.1, duration) });
+
+    // 악보 그리기용 박자 정보: 박(4분음표) ↔ 초 변환 구간, 박자표, 조표 (박 단위 위치)
+    const dedupe = (list) => {
+      const out = [];
+      list.sort((a, b) => a.tick - b.tick).forEach((x) => {
+        if (out.length && out[out.length - 1].tick === x.tick) out[out.length - 1] = x; else out.push(x);
+      });
+      return out;
+    };
+    const beats = smpteSecPerTick
+      ? { segs: [{ beat: 0, sec: 0, spb: 0.5 }], timeSigs: [{ beat: 0, num: 4, den: 4 }], keySigs: [] }
+      : {
+        segs: segs.map((sg) => ({ beat: sg.tick / tpq, sec: sg.sec, spb: sg.uspq / 1e6 })),
+        timeSigs: dedupe(timeSigsRaw).map((x) => ({ beat: x.tick / tpq, num: x.num, den: x.den })),
+        keySigs: dedupe(keySigsRaw).map((x) => ({ beat: x.tick / tpq, sf: Math.max(-7, Math.min(7, x.sf)), mi: x.mi })),
+      };
+    if (!beats.timeSigs.length || beats.timeSigs[0].beat > 0) beats.timeSigs.unshift({ beat: 0, num: 4, den: 4 });
+
+    return { notes, trackCount: track, duration, pedals, beats };
   }
 
   /*
    * 음표 목록 → 표준 MIDI 파일(형식 1).
    * 오른손(hand 'R')과 왼손(hand 'L')을 서로 다른 트랙에 넣어서, 다시 불러오면 손이 그대로 나뉜다.
-   * 템포는 120 BPM으로 고정 (1초 = 960틱).
+   * meta = { bpm(4분음표 기준, 기본 120), timeSig: [분자, 분모], keySig: 조표(#이면 +, b이면 −) }
    */
-  function writeMidi(notes, title) {
+  function writeMidi(notes, title, pedals, meta) {
     const TPQ = 480;
-    const TICKS_PER_SEC = TPQ * 2;
+    const m = meta || {};
+    const bpm = m.bpm || 120;
+    const TICKS_PER_SEC = TPQ * bpm / 60;
+    const uspq = Math.round(60e6 / bpm);
     const bytes = [];
     const push = (...b) => { for (const x of b) bytes.push(x & 0xff); };
     const u32 = (n) => push(n >>> 24, n >>> 16, n >>> 8, n);
@@ -217,11 +270,21 @@
     const name = text(title || 'piano');
     track([
       { tick: 0, order: 0, bytes: [0xff, 0x03, ...vlq(name.length), ...name] },
-      { tick: 0, order: 1, bytes: [0xff, 0x51, 3, 0x07, 0xa1, 0x20] }, // 500000µs = 120 BPM
-    ]);
-    for (const p of parts) {
+      { tick: 0, order: 1, bytes: [0xff, 0x51, 3, (uspq >> 16) & 0xff, (uspq >> 8) & 0xff, uspq & 0xff] },
+    ].concat(m.timeSig ? [{ tick: 0, order: 2, bytes: [0xff, 0x58, 4, m.timeSig[0], Math.round(Math.log2(m.timeSig[1])), 24, 8] }] : [])
+      .concat(m.keySig !== undefined ? [{ tick: 0, order: 3, bytes: [0xff, 0x59, 2, m.keySig & 0xff, 0] }] : []));
+    parts.forEach((p, pi) => {
       const nm = text(p.name);
       const ev = [{ tick: 0, order: 0, bytes: [0xff, 0x03, ...vlq(nm.length), ...nm] }];
+      // 페달은 첫 트랙에 한 번만 넣는다
+      if (pi === 0 && pedals) {
+        pedals.forEach((pd) => {
+          const a = Math.max(0, Math.round(pd.start * TICKS_PER_SEC));
+          const b = Math.max(a + 1, Math.round(pd.end * TICKS_PER_SEC));
+          ev.push({ tick: a, order: 1, bytes: [0xb0 | p.ch, 64, 127] });
+          ev.push({ tick: b, order: 0, bytes: [0xb0 | p.ch, 64, 0] });
+        });
+      }
       for (const n of p.list) {
         const on = Math.max(0, Math.round(n.start * TICKS_PER_SEC));
         const off = Math.max(on + 1, Math.round(n.end * TICKS_PER_SEC));
@@ -230,7 +293,7 @@
         ev.push({ tick: off, order: 1, bytes: [0x80 | p.ch, n.pitch, 0] }); // 같은 틱이면 끄기를 먼저
       }
       track(ev);
-    }
+    });
     return new Uint8Array(bytes);
   }
 
