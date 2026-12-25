@@ -44,7 +44,7 @@
     midiIn: 'all',
     midiOut: 'none',
     splitMode: 'track',
-    showStaff: false,
+    staffMode: 'off', // 악보: off(끄기) | split(떨어지는 음표와 함께) | full(악보 크게)
     showPedal: true,
   };
   const PERFECT_WINDOW = 0.08; // 박자 게임: '완벽' 판정 (실제 시간, 초)
@@ -58,6 +58,9 @@
     }
   }
   const settings = Object.assign({}, DEFAULTS, loadSettings());
+  if (settings.showStaff === true && settings.staffMode === 'off') settings.staffMode = 'split'; // 예전 설정 옮기기
+  delete settings.showStaff;
+  if (!['off', 'split', 'full'].includes(settings.staffMode)) settings.staffMode = 'off';
   function saveSettings() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch (e) { /* 저장 불가 */ }
   }
@@ -194,7 +197,7 @@
     });
   }
 
-  function setSong(title, notes, source, key, pedals) {
+  function setSong(title, notes, source, key, pedals, beats) {
     stop();
     notes.sort((a, b) => a.start - b.start || a.pitch - b.pitch);
     notes.forEach((n, i) => { n.id = i; n.hit = false; n.missed = false; });
@@ -206,7 +209,9 @@
       duration: notes.reduce((m, n) => Math.max(m, n.end), 0),
       maxDur: notes.reduce((m, n) => Math.max(m, n.end - n.start), 0),
       pedals: pedals || [],
+      beats: beats || null,
     };
+    state.sheet = null;
     state.loopA = null;
     state.loopB = null;
     state.layout = null;
@@ -225,7 +230,11 @@
     settings.songId = song.id;
     saveSettings();
     state.selectValue = song.id;
-    setSong(song.title, song.build(), 'builtin', 'builtin:' + song.id);
+    setSong(song.title, song.build(), 'builtin', 'builtin:' + song.id, null, {
+      segs: [{ beat: 0, sec: 0, spb: 60 / (song.bpm || 100) }],
+      timeSigs: [{ beat: 0, num: (song.timeSig || [4, 4])[0], den: (song.timeSig || [4, 4])[1] }],
+      keySigs: [],
+    });
     updateSaveButton();
   }
 
@@ -264,7 +273,7 @@
     const notes = raw.parsed.notes.map((n) => Object.assign({}, n));
     assignHands(notes, settings.splitMode);
     // 저장하기 전·후로 기록이 이어지도록, 공유 곡이 아니면 이름으로 구분한다
-    setSong(raw.name, notes, 'file', raw.origin === 'shared' ? 'shared:' + raw.id : 'file:' + raw.name, raw.parsed.pedals);
+    setSong(raw.name, notes, 'file', raw.origin === 'shared' ? 'shared:' + raw.id : 'file:' + raw.name, raw.parsed.pedals, raw.parsed.beats);
     updateSaveButton();
   }
 
@@ -870,6 +879,10 @@
 
   canvas.addEventListener('pointerdown', (e) => {
     const [x, y] = canvasPoint(e);
+    if (settings.staffMode !== 'off' && state.layout && y < (settings.staffMode === 'full' ? state.layout.hitY : staffHeight(state.layout.H, state.layout.hitY))) {
+      if (scoreClick(x, y)) e.preventDefault();
+      return;
+    }
     const p = pitchAt(x, y);
     if (p === null) {
       // 박자 게임 중에는 화면 아무 곳이나 눌러도 된다
@@ -1118,7 +1131,8 @@
     const song = state.song;
     const t = state.t;
     const look = settings.lookahead;
-    const topY = settings.showStaff ? staffHeight(H, hitY) : 0;
+    const topY = settings.staffMode === 'full' ? hitY : settings.staffMode === 'split' ? staffHeight(H, hitY) : 0;
+    const pillY = settings.staffMode === 'full' ? hitY - 64 : topY + 16;
     const pps = (hitY - topY) / look;
 
     // 페달 구간 (왼쪽 끝 세로 띠)
@@ -1180,7 +1194,10 @@
     }
     ctx.restore();
 
-    if (settings.showStaff) drawStaff(W, topY, now);
+    if (settings.staffMode !== 'off') {
+      // 악보 그리기에서 문제가 생겨도 연습 화면은 멈추지 않게 한다
+      try { drawScore(W, topY); } catch (e) { if (!state.sheetErrorShown) { state.sheetErrorShown = true; console.error(e); toast('이 곡은 악보로 그리지 못했어요.'); } }
+    }
 
     // 판정선
     const waitingGroup = settings.mode === 'wait' && state.waiting ? state.groups[state.waitIdx] : null;
@@ -1285,10 +1302,10 @@
       ctx.textBaseline = 'middle';
       const tw = ctx.measureText(msg).width + 36;
       ctx.fillStyle = 'rgba(16,18,24,0.85)';
-      roundRect(W / 2 - tw / 2, topY + 16, tw, 44, 22);
+      roundRect(W / 2 - tw / 2, pillY, tw, 44, 22);
       ctx.fill();
       ctx.fillStyle = '#ffffff';
-      ctx.fillText(msg, W / 2, topY + 39);
+      ctx.fillText(msg, W / 2, pillY + 23);
     }
 
     // 박자 게임: 판정 글자와 콤보
@@ -1314,10 +1331,10 @@
         const ct = state.combo + ' 콤보';
         const cw = ctx.measureText(ct).width + 36;
         ctx.fillStyle = 'rgba(10,12,18,0.75)';
-        roundRect(W / 2 - cw / 2, topY + 18, cw, 46, 23);
+        roundRect(W / 2 - cw / 2, pillY + 2, cw, 46, 23);
         ctx.fill();
         ctx.fillStyle = '#ffd166';
-        ctx.fillText(ct, W / 2, topY + 41);
+        ctx.fillText(ct, W / 2, pillY + 25);
       }
     }
 
@@ -1343,14 +1360,14 @@
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = 'rgba(16,18,24,0.85)';
-      roundRect(W - 200, topY + 14, 184, 40, 20);
+      roundRect(W - 200, pillY - 2, 184, 40, 20);
       ctx.fill();
       ctx.fillStyle = on ? '#ff5d5d' : '#7a2a2a';
       ctx.beginPath();
-      ctx.arc(W - 178, topY + 34, 8, 0, Math.PI * 2);
+      ctx.arc(W - 178, pillY + 18, 8, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#fff';
-      ctx.fillText('녹음 중 ' + fmtTime(sec), W - 30, topY + 34);
+      ctx.fillText('녹음 중 ' + fmtTime(sec), W - 30, pillY + 18);
     }
 
     // 준비 카운트다운
@@ -1359,141 +1376,68 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = 'rgba(255,255,255,0.85)';
-      ctx.fillText(String(Math.ceil(-t / settings.speed)), W / 2, (topY + hitY) / 2);
+      ctx.fillText(String(Math.ceil(-t / settings.speed)), W / 2, settings.staffMode === 'full' ? hitY - 120 : (topY + hitY) / 2);
     }
   }
 
-  // ---------------------------------------------------------------- 오선 악보 (큰보표)
-  const STEP_OF_PC = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6]; // 도 도# 레 레# 미 파 파# 솔 솔# 라 라# 시
-  const STAFF_INK = { R: '#1c5fc0', L: '#c2620f' };
-
+  // ---------------------------------------------------------------- 펼친 악보 (js/score.js)
   function staffHeight(H, hitY) {
-    return Math.round(clamp(H * 0.3, 140, Math.min(260, hitY * 0.55)));
+    return Math.round(clamp(H * 0.42, 200, hitY * 0.62));
   }
 
-  // 음 높이 → 오선의 자리 (가운데 도 = 28, 한 칸 오르면 +1)
-  function diatonic(p) {
-    return (Math.floor(p / 12) - 1) * 7 + STEP_OF_PC[p % 12];
-  }
-
-  function drawStaff(W, h, now) {
-    const song = state.song;
-    const t = state.t;
-    ctx.fillStyle = '#f6f3ea';
+  let scoreHits = [];
+  function drawScore(W, h) {
+    ctx.fillStyle = '#f7f4ec';
     ctx.fillRect(0, 0, W, h);
-    const hs = h / 30; // 반 칸 높이
-    const yOf = (d) => h / 2 - (d - 28) * hs;
-    const clefW = Math.max(60, hs * 7);
-    const px = Math.round(clefW + (W - clefW) * 0.12); // 지금 위치 (세로 빨간 선)
-    const ahead = settings.lookahead * 1.6;
-    const pxPerSec = (W - px - 10) / ahead;
-    const behind = (px - clefW) / pxPerSec;
-
-    // 오선
-    ctx.strokeStyle = '#3a3a44';
-    ctx.lineWidth = 1.2;
-    [30, 32, 34, 36, 38, 18, 20, 22, 24, 26].forEach((d) => {
-      const y = Math.round(yOf(d)) + 0.5;
-      ctx.beginPath();
-      ctx.moveTo(8, y);
-      ctx.lineTo(W - 8, y);
-      ctx.stroke();
-    });
-    ctx.beginPath();
-    ctx.moveTo(8.5, yOf(38));
-    ctx.lineTo(8.5, yOf(18));
-    ctx.stroke();
-
-    // 음자리표
-    ctx.fillStyle = '#26262e';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-    ctx.font = `${Math.round(hs * 7.4)}px "Segoe UI Symbol", "Noto Music", "Apple Symbols", serif`;
-    ctx.fillText('\u{1D11E}', 12, yOf(32) + hs * 2.1);
-    ctx.font = `${Math.round(hs * 3.9)}px "Segoe UI Symbol", "Noto Music", "Apple Symbols", serif`;
-    ctx.fillText('\u{1D122}', 14, yOf(24) + hs * 1.9);
-
-    // 지금 위치
-    ctx.fillStyle = 'rgba(200,40,60,0.75)';
-    ctx.fillRect(px - 1, 4, 2, h - 8);
-
-    if (!song) return;
+    const song = state.song;
+    if (!song || !window.ScoreView) return;
+    if (!state.sheet) {
+      try { state.sheet = { model: window.ScoreView.build(song), cache: null }; } catch (e) { state.sheet = { error: e }; }
+    }
+    if (state.sheet.error) return;
+    const rows = settings.staffMode === 'full' ? 3 : 2;
+    const hs = clamp(Math.floor((h / (40 * rows)) * 4) / 4, 3.5, 9);
+    const key = W + '|' + hs;
+    if (!state.sheet.cache || state.sheet.cache.key !== key) {
+      state.sheet.cache = { key, systems: window.ScoreView.layout(state.sheet.model, W - 40, hs) };
+    }
     const listen = settings.mode === 'listen';
     const waitingGroup = settings.mode === 'wait' && state.waiting ? state.groups[state.waitIdx] : null;
-    const pulse = 0.5 + 0.5 * Math.sin(now / 160);
-    const notes = song.notes;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(clefW, 0, W - clefW, h);
-    ctx.clip();
-    for (let i = lowerBound(notes, t - behind - song.maxDur); i < notes.length; i++) {
-      const n = notes[i];
-      if (n.start > t + ahead) break;
-      const x = px + (n.start - t) * pxPerSec;
-      const xe = px + (n.end - t) * pxPerSec;
-      if (xe < clefW) continue;
-      const d = diatonic(n.pitch);
-      const y = yOf(d);
-      const user = listen || isUserNote(n);
-      let ink = STAFF_INK[n.hand] || STAFF_INK.R;
-      if (n.missed) ink = '#9aa0ad';
-      else if (n.hit) ink = '#1f9e6a';
-      ctx.globalAlpha = user ? 1 : 0.3;
-
-      // 음 길이 (꼬리 막대)
-      ctx.fillStyle = ink;
-      ctx.globalAlpha *= 0.28;
-      roundRect(x, y - hs * 0.55, Math.max(0, xe - x), hs * 1.1, hs * 0.5);
-      ctx.fill();
-      ctx.globalAlpha = user ? 1 : 0.3;
-
-      // 덧줄
-      ctx.strokeStyle = '#3a3a44';
-      ctx.lineWidth = 1.2;
-      const ledger = [];
-      if (d >= 40) for (let k = 40; k <= d; k += 2) ledger.push(k);
-      if (d <= 16) for (let k = 16; k >= d; k -= 2) ledger.push(k);
-      if (d === 28) ledger.push(28);
-      ledger.forEach((k) => {
-        const ly = Math.round(yOf(k)) + 0.5;
-        ctx.beginPath();
-        ctx.moveTo(x - hs * 2, ly);
-        ctx.lineTo(x + hs * 2, ly);
-        ctx.stroke();
-      });
-
-      // 기다리는 음은 깜빡이게
-      if (waitingGroup && waitingGroup.notes.includes(n) && waitingGroup.pending.has(n.pitch)) {
-        ctx.fillStyle = `rgba(255,190,60,${0.25 + 0.35 * pulse})`;
-        ctx.beginPath();
-        ctx.arc(x, y, hs * 2.4, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // 음표 머리
-      ctx.fillStyle = ink;
-      ctx.beginPath();
-      ctx.ellipse(x, y, hs * 1.3, hs * 0.95, -0.35, 0, Math.PI * 2);
-      ctx.fill();
-      if (BLACK[n.pitch % 12]) {
-        ctx.font = `bold ${Math.round(hs * 2.6)}px sans-serif`;
-        ctx.textAlign = 'right';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('♯', x - hs * 1.6, y);
-      }
-      ctx.globalAlpha = 1;
-    }
-    ctx.restore();
+    const waiting = waitingGroup ? new Set(waitingGroup.notes.filter((n) => waitingGroup.pending.has(n.pitch))) : null;
+    const res = window.ScoreView.drawPage(ctx, state.sheet.model, state.sheet.cache.systems, {
+      x: 10, y: 0, w: W - 20, h, hs,
+      beat: state.sheet.model.map.secToBeat(Math.max(0, state.t)),
+      waiting,
+      colorOf(notes) {
+        if (notes.some((n) => n.missed)) return '#9aa0ad';
+        if (notes.every((n) => n.hit)) return '#1f9e6a';
+        if (!listen && !notes.some(isUserNote)) return 'rgba(29,29,36,0.35)';
+        return '#1d1d24';
+      },
+    });
+    scoreHits = res.hits;
     ctx.fillStyle = '#3a3a44';
     ctx.fillRect(0, h - 1, W, 1);
   }
 
+  // 악보의 마디를 누르면 그 마디로 이동
+  function scoreClick(x, y) {
+    const hit = scoreHits.find((r) => x >= r.x0 && x < r.x1 && y >= r.y0 && y < r.y1);
+    if (!hit || !state.song || !state.sheet || !state.sheet.model) return false;
+    const sec = clamp(state.sheet.model.map.beatToSec(hit.beat), 0, state.song.duration);
+    resetStats();
+    seek(sec);
+    return true;
+  }
+
+  // 🎼 버튼: 끄기 → 함께 보기 → 악보 크게 → 끄기
   function toggleStaff() {
-    settings.showStaff = !settings.showStaff;
+    settings.staffMode = settings.staffMode === 'off' ? 'split' : settings.staffMode === 'split' ? 'full' : 'off';
     saveSettings();
     syncSettingInputs();
     updateSegs();
-    toast(settings.showStaff ? '🎼 오선 악보를 같이 보여 줘요.' : '오선 악보를 숨겼어요.');
+    toast(settings.staffMode === 'split' ? '🎼 악보와 떨어지는 음표를 같이 보여 줘요. 한 번 더 누르면 악보를 크게 보여 줘요.'
+      : settings.staffMode === 'full' ? '🎼 악보를 크게 보여 줘요. 마디를 누르면 그 마디로 이동해요.' : '악보를 숨겼어요.', 3200);
   }
 
   // ---------------------------------------------------------------- 화면 갱신
@@ -1547,7 +1491,8 @@
     document.querySelectorAll('#fitSeg button').forEach((b) => b.classList.toggle('on', b.dataset.fit === settings.fitMode));
     document.querySelectorAll('[data-fit-panel]').forEach((p) => { p.hidden = p.dataset.fitPanel !== settings.fitMode; });
     $('speedLabel').textContent = '속도 ' + Math.round(settings.speed * 100) + '%';
-    $('staffBtn').classList.toggle('on', !!settings.showStaff);
+    $('staffBtn').classList.toggle('on', settings.staffMode !== 'off');
+    $('staffBtn').classList.toggle('full', settings.staffMode === 'full');
   }
 
   function frame(now) {
@@ -1814,6 +1759,10 @@
         break;
       case 'splitMode':
         if (state.song && state.song.source === 'file') applyMidi();
+        break;
+      case 'staffMode':
+        updateSegs();
+        state.layout = null;
         break;
       case 'soundAuto':
         if (!settings.soundAuto) synth.allOff();

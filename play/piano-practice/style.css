@@ -733,3 +733,4 @@ td.acc.low { color: var(--bad); }
   .cal-min { font-size: 10px; }
   #toolbar button { white-space: nowrap; }
 }
+#staffBtn.full { background: #ffa23a; border-color: #ffa23a; color: #1b1205; }
