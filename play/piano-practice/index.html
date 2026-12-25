@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>피아노 연습</title>
-  <meta name="description" content="떨어지는 음표를 따라 디지털 피아노를 연습하는 웹앱. USB 건반 연결, 기다리기·따라치기·박자 게임, 펼친 악보 보기, 서스테인 페달, 시범 녹음, 손 나눠 연습, 구간 반복, 학생별 연습 기록과 칭찬 도장, 전자칠판 맞춤.">
+  <meta name="description" content="떨어지는 음표를 따라 디지털 피아노를 연습하는 웹앱. 자세부터 양손 연주까지 13레벨 초보자 레슨과 시험, USB 건반 연결, 기다리기·따라치기·박자 게임, 펼친 악보 보기, 서스테인 페달, 시범 녹음, 손 나눠 연습, 구간 반복, 학생별 연습 기록과 칭찬 도장, 전자칠판 맞춤.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap">
   <link rel="stylesheet" href="style.css">
@@ -12,6 +12,7 @@
 <body>
   <header id="toolbar">
     <div class="group">
+      <button id="lessonBtn" title="초보자 레슨: 자세부터 양손 연주까지 한 레벨씩">🎓 레슨</button>
       <select id="studentSelect" aria-label="연습하는 학생"></select>
     </div>
 
@@ -271,6 +272,8 @@
   <script src="js/song-library.js"></script>
   <script src="js/records.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/lessons-data.js"></script>
+  <script src="js/lesson.js"></script>
   <script src="js/guide.js"></script>
   <!-- 과학 도구상자: 돌아가기 링크를 아래 상태 표시줄 오른쪽 끝에 둔다 (도구 막대를 가리지 않게) -->
   <style>#statusbar .toolbox-back-link { position: static !important; margin-left: auto; flex: none; }</style>

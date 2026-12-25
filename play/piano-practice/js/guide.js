@@ -455,6 +455,7 @@
       <h2>이제 당신의 첫 곡을 시작해 볼까요?</h2>
       <div class="intro-actions">
         <button class="primary big" data-act="to-tour">사용법 알아보기</button>
+        <button class="lesson" data-act="to-lesson">🎓 피아노가 처음이에요 (레슨)</button>
         <button data-act="to-app">바로 연습하기</button>
       </div>
     </div>
@@ -600,6 +601,7 @@
         if (!soundOn) clearMusic();
       }
       else if (a === 'to-tour') closeIntro('tour');
+      else if (a === 'to-lesson') { closeIntro(null); window.PianoLesson.openMap(); }
       else if (a === 'to-app') closeIntro(null);
       return;
     }
@@ -699,6 +701,11 @@
       target: () => $('studentSelect'),
       title: '누가 연습하나요?',
       body: '연습하는 사람을 고르면 정확도와 연습 시간이 기록돼요. <b>손님</b>으로 두면 기록하지 않아요. 학생 추가는 이 목록에서 할 수 있어요.',
+    },
+    {
+      target: () => $('lessonBtn'),
+      title: '피아노가 처음이라면 레슨부터',
+      body: '<b>🎓 레슨</b>을 누르면 앉는 자세와 손가락 번호부터 양손 연주까지 13개 레벨을 차례로 배워요. 레벨마다 시험을 보고, 통과하면 다음 레벨이 열려요.',
     },
     {
       target: groupOf('songSelect'),
@@ -915,6 +922,7 @@
   menu.hidden = true;
   menu.innerHTML = `
     <button data-h="tour">🧭 사용법 둘러보기</button>
+    <button data-h="lesson">🎓 초보자 레슨</button>
     <button data-h="connect">🎹 건반 연결 방법</button>
     <button data-h="intro">📖 처음 이야기 다시 보기</button>`;
   document.body.appendChild(menu);
@@ -935,6 +943,7 @@
     if (!b) return;
     menu.hidden = true;
     if (b.dataset.h === 'tour') startTour(0);
+    else if (b.dataset.h === 'lesson') window.PianoLesson.openMap();
     else if (b.dataset.h === 'connect') openConnect();
     else if (b.dataset.h === 'intro') showIntro();
   });

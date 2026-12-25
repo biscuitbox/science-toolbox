@@ -442,7 +442,7 @@
   const NOW_FAINT = 'rgba(214, 21, 47, 0.35)'; // 지금 울리지만 연습하지 않는 손
 
   // ---------------------------------------------------------------- 한 쪽 그리기
-  // opts: { x, y, w, h, hs, beat, colorOf(note) → 색, hit/missed/faint(note) → 맞힌·놓친·연습하지 않는 손의 음인지, waiting: Set(note) }
+  // opts: { x, y, w, h, hs, beat, colorOf(note) → 색, hit/missed/faint(note) → 맞힌·놓친·연습하지 않는 손의 음인지, waiting: Set(note), fingerOf(note) → 손가락 번호(없으면 안 그림) }
   function drawPage(ctx, score, systems, opts) {
     ctx.save();
     ctx.beginPath();
@@ -688,6 +688,18 @@
                   ctx.fill();
                 }
               });
+              // 손가락 번호 (레슨): 두 손 모두 오선 위쪽에 (화음은 왼쪽부터 낮은 음)
+              if (opts.fingerOf && pi === 0 && !ev.tied) {
+                const nums = heads.map((h) => opts.fingerOf(h.it.n)).filter(Boolean);
+                if (nums.length) {
+                  const edge = Math.max(stKey === 'R' ? 41.5 : 29, heads[heads.length - 1].d + (up ? 9 : 3));
+                  ctx.font = `bold ${Math.round(Math.max(11, hs * 2.5))}px sans-serif`;
+                  ctx.fillStyle = '#4a4a56';
+                  ctx.textAlign = 'center';
+                  ctx.textBaseline = 'middle';
+                  ctx.fillText(nums.join(' '), x, yOf(edge));
+                }
+              }
               // 기둥과 꼬리
               if (v < 4) {
                 ctx.strokeStyle = color;
@@ -736,7 +748,7 @@
     });
 
     // 쪽 번호
-    if (pages.length > 1) {
+    if (pages.length > 1 && !opts.fingerOf) {
       ctx.font = `${Math.round(Math.max(15, hs * 2.5))}px sans-serif`;
       ctx.fillStyle = '#4a4a56';
       ctx.textAlign = 'right';
@@ -746,5 +758,5 @@
     return { hits, page, pages: pages.length, rows: pages[page].systems.length, rowBottom: now.offset + now.height * hs };
   }
 
-  global.ScoreView = { build, layout, paginate, drawPage, makeBeatMap, spell };
+  global.ScoreView = { GLYPHS, build, layout, paginate, drawPage, makeBeatMap, spell };
 })(typeof window !== 'undefined' ? window : globalThis);

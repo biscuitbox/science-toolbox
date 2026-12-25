@@ -102,6 +102,22 @@
     });
   };
 
+  // 박자 소리 (똑딱). 첫 박은 조금 높고 크게
+  PianoSynth.prototype.click = function (strong) {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = 'square';
+    o.frequency.value = strong ? 1760 : 1175;
+    g.gain.setValueAtTime(strong ? 0.14 : 0.08, now);
+    g.gain.exponentialRampToValueAtTime(0.0005, now + 0.05);
+    o.connect(g).connect(this.out);
+    o.start(now);
+    o.stop(now + 0.06);
+  };
+
   PianoSynth.prototype.allOff = function () {
     this.held.clear();
     Array.from(this.voices.keys()).forEach((p) => this.noteOff(p, 0.05));
