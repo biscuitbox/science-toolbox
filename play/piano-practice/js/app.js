@@ -879,7 +879,9 @@
 
   canvas.addEventListener('pointerdown', (e) => {
     const [x, y] = canvasPoint(e);
-    if (settings.staffMode !== 'off' && state.layout && y < (settings.staffMode === 'full' ? state.layout.hitY : staffHeight(state.layout.H, state.layout.hitY))) {
+    // 박자 게임 중에는 악보 위를 눌러도 이동하지 않고 박자로 친다
+    const tapping = settings.mode === 'rhythm' && state.playing;
+    if (!tapping && settings.staffMode !== 'off' && state.layout && y < (settings.staffMode === 'full' ? state.layout.hitY : staffHeight(state.layout.H, state.layout.hitY))) {
       if (scoreClick(x, y)) e.preventDefault();
       return;
     }
@@ -1132,7 +1134,10 @@
     const t = state.t;
     const look = settings.lookahead;
     const topY = settings.staffMode === 'full' ? hitY : settings.staffMode === 'split' ? staffHeight(H, hitY) : 0;
-    const pillY = settings.staffMode === 'full' ? hitY - 64 : topY + 16;
+    // 안내 글자: 악보만 볼 때는 아래에 두되, 맨 아랫줄을 치는 중이면 위로 옮겨 음표를 가리지 않는다
+    const full = settings.staffMode === 'full';
+    const sheetH = full && W < 600 ? hitY - 60 : topY; // 휴대폰은 악보 아래에 안내 글자 자리를 비워 둔다
+    const pillY = !full ? topY + 16 : sheetH < topY || !state.sheet || !state.sheet.lowRow ? hitY - 56 : 8;
     const pps = (hitY - topY) / look;
 
     // 페달 구간 (왼쪽 끝 세로 띠)
@@ -1196,7 +1201,7 @@
 
     if (settings.staffMode !== 'off') {
       // 악보 그리기에서 문제가 생겨도 연습 화면은 멈추지 않게 한다
-      try { drawScore(W, topY); } catch (e) { if (!state.sheetErrorShown) { state.sheetErrorShown = true; console.error(e); toast('이 곡은 악보로 그리지 못했어요.'); } }
+      try { drawScore(W, sheetH); } catch (e) { if (!state.sheetErrorShown) { state.sheetErrorShown = true; console.error(e); toast('이 곡은 악보로 그리지 못했어요.'); } }
     }
 
     // 판정선
@@ -1300,7 +1305,11 @@
       ctx.font = 'bold 22px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      const tw = ctx.measureText(msg).width + 36;
+      let tw = ctx.measureText(msg).width + 36;
+      if (tw > W - 16) { // 좁은 화면에서는 글자를 줄여 한 줄에 넣는다
+        ctx.font = `bold ${Math.max(11, Math.floor(22 * (W - 52) / (tw - 36)))}px sans-serif`;
+        tw = Math.min(W - 16, ctx.measureText(msg).width + 36);
+      }
       ctx.fillStyle = 'rgba(16,18,24,0.85)';
       roundRect(W / 2 - tw / 2, pillY, tw, 44, 22);
       ctx.fill();
@@ -1316,14 +1325,15 @@
       if (fx && now - fx.born < 650) {
         const a = 1 - (now - fx.born) / 650;
         ctx.globalAlpha = a;
-        ctx.font = 'bold 44px sans-serif';
-        const jy = hitY - 70 - (1 - a) * 20;
+        ctx.font = full ? 'bold 30px sans-serif' : 'bold 44px sans-serif';
+        const jy = full ? pillY + 25 : hitY - 70 - (1 - a) * 20;
         const jw = ctx.measureText(fx.text).width + 40;
+        const jx = full ? W / 2 - jw / 2 - 8 : W / 2; // 악보만 볼 때는 콤보와 나란히
         ctx.fillStyle = 'rgba(10,12,18,0.75)';
-        roundRect(W / 2 - jw / 2, jy - 32, jw, 64, 32);
+        roundRect(jx - jw / 2, jy - (full ? 23 : 32), jw, full ? 46 : 64, full ? 23 : 32);
         ctx.fill();
         ctx.fillStyle = fx.color;
-        ctx.fillText(fx.text, W / 2, jy);
+        ctx.fillText(fx.text, jx, jy);
         ctx.globalAlpha = 1;
       }
       if (state.combo >= 2) {
@@ -1331,10 +1341,11 @@
         const ct = state.combo + ' 콤보';
         const cw = ctx.measureText(ct).width + 36;
         ctx.fillStyle = 'rgba(10,12,18,0.75)';
-        roundRect(W / 2 - cw / 2, pillY + 2, cw, 46, 23);
+        const cx = full ? W / 2 + cw / 2 + 8 : W / 2;
+        roundRect(cx - cw / 2, pillY + 2, cw, 46, 23);
         ctx.fill();
         ctx.fillStyle = '#ffd166';
-        ctx.fillText(ct, W / 2, pillY + 25);
+        ctx.fillText(ct, cx, pillY + 25);
       }
     }
 
@@ -1372,17 +1383,45 @@
 
     // 준비 카운트다운
     if (state.playing && t < 0) {
+      const cy = full ? hitY / 2 : (topY + hitY) / 2;
+      ctx.fillStyle = 'rgba(16,18,24,0.85)';
+      ctx.beginPath();
+      ctx.arc(W / 2, cy, 60, 0, Math.PI * 2);
+      ctx.fill();
       ctx.font = 'bold 72px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = 'rgba(255,255,255,0.85)';
-      ctx.fillText(String(Math.ceil(-t / settings.speed)), W / 2, settings.staffMode === 'full' ? hitY - 120 : (topY + hitY) / 2);
+      ctx.fillStyle = '#fff';
+      ctx.fillText(String(Math.ceil(-t / settings.speed)), W / 2, cy + 4);
     }
   }
 
   // ---------------------------------------------------------------- 펼친 악보 (js/score.js)
   function staffHeight(H, hitY) {
-    return Math.round(clamp(H * 0.42, 200, hitY * 0.62));
+    return Math.round(clamp(H * 0.5, 200, hitY * 0.62));
+  }
+
+  // 악보 크기(hs = 오선 반 칸 px) 정하기: 되도록 여러 줄(크게 3줄, 함께 2줄)이 한 쪽에 들어가면서 가장 큰 크기.
+  // 읽기 어려울 만큼 작아지면(휴대폰은 가까이서 보니 조금 작아도 된다) 줄 수를 줄인다.
+  function fitSheet(model, width, h, key) {
+    const View = window.ScoreView;
+    const smallest = width < 560 ? 3.25 : 4.75;
+    const widest = Math.max.apply(null, model.measures.map((m) => m.need + Math.abs(m.sf) * 2.2)) + 15;
+    const biggest = Math.max(3, Math.min(9, Math.floor(Math.min(h / 36, width / widest) * 4) / 4));
+    let fallback = null;
+    for (let rows = settings.staffMode === 'full' ? 3 : 2; rows > 1; rows--) {
+      for (let hs = Math.min(biggest, Math.floor((h / rows / 36) * 4) / 4); hs >= smallest; hs -= 0.25) {
+        const systems = View.layout(model, width, hs);
+        if (systems.some((s) => s.height * hs > h)) continue;
+        const pages = View.paginate(systems, hs, h).slice(0, -1); // 마지막 쪽은 줄이 모자랄 수 있다
+        if (pages.filter((p) => p.systems.length >= rows).length >= pages.length * 0.6) return { key, hs, systems };
+      }
+    }
+    for (let hs = biggest; hs >= 3; hs -= 0.25) {
+      fallback = { key, hs, systems: View.layout(model, width, hs) };
+      if (fallback.systems.every((s) => s.height * hs <= h)) break;
+    }
+    return fallback;
   }
 
   let scoreHits = [];
@@ -1395,27 +1434,26 @@
       try { state.sheet = { model: window.ScoreView.build(song), cache: null }; } catch (e) { state.sheet = { error: e }; }
     }
     if (state.sheet.error) return;
-    const rows = settings.staffMode === 'full' ? 3 : 2;
-    const hs = clamp(Math.floor((h / (40 * rows)) * 4) / 4, 3.5, 9);
-    const key = W + '|' + hs;
-    if (!state.sheet.cache || state.sheet.cache.key !== key) {
-      state.sheet.cache = { key, systems: window.ScoreView.layout(state.sheet.model, W - 40, hs) };
-    }
+    const key = W + '|' + h + '|' + settings.staffMode;
+    if (!state.sheet.cache || state.sheet.cache.key !== key) state.sheet.cache = fitSheet(state.sheet.model, W - 40, h, key);
+    const { hs, systems } = state.sheet.cache;
     const listen = settings.mode === 'listen';
     const waitingGroup = settings.mode === 'wait' && state.waiting ? state.groups[state.waitIdx] : null;
     const waiting = waitingGroup ? new Set(waitingGroup.notes.filter((n) => waitingGroup.pending.has(n.pitch))) : null;
-    const res = window.ScoreView.drawPage(ctx, state.sheet.model, state.sheet.cache.systems, {
+    const res = window.ScoreView.drawPage(ctx, state.sheet.model, systems, {
       x: 10, y: 0, w: W - 20, h, hs,
       beat: state.sheet.model.map.secToBeat(Math.max(0, state.t)),
       waiting,
-      colorOf(notes) {
-        if (notes.some((n) => n.missed)) return '#9aa0ad';
-        if (notes.every((n) => n.hit)) return '#1f9e6a';
-        if (!listen && !notes.some(isUserNote)) return 'rgba(29,29,36,0.35)';
+      missed: (n) => n.missed,
+      colorOf(n) {
+        if (n.missed) return '#6f7686';
+        if (n.hit) return '#0b7a4b';
+        if (!listen && !isUserNote(n)) return 'rgba(29,29,36,0.35)';
         return '#1d1d24';
       },
     });
     scoreHits = res.hits;
+    state.sheet.lowRow = res.rowBottom > h - 60; // 안내 글자가 지금 치는 줄을 가리는지
     ctx.fillStyle = '#3a3a44';
     ctx.fillRect(0, h - 1, W, 1);
   }
