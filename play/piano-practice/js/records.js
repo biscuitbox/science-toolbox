@@ -7,13 +7,13 @@
 
   const KEY = 'piano-practice:records:v1';
   const MAX_RECORDS = 20000;
-  const MODE_LABEL = { wait: '기다리기', play: '따라치기', listen: '듣기', rhythm: '박자 게임' };
+  const MODE_LABEL = { wait: '기다리기', play: '따라치기', listen: '듣기', rhythm: '박자 게임', lesson: '레슨' };
   const GOAL_CHOICES = [5, 10, 15, 20, 30, 45, 60];
   const HAND_LABEL = { both: '양손', right: '오른손', left: '왼손' };
 
   // ---------------------------------------------------------------- 저장소
   function emptyDb() {
-    return { students: [], records: [], currentId: null };
+    return { students: [], records: [], currentId: null, lessons: {} };
   }
 
   function load() {
@@ -76,11 +76,25 @@
     deleteStudent(id) {
       db.students = db.students.filter((s) => s.id !== id);
       db.records = db.records.filter((r) => r.studentId !== id);
+      if (db.lessons) delete db.lessons[id];
       if (db.currentId === id) db.currentId = null;
       persist();
     },
     clearRecords(id) {
       db.records = db.records.filter((r) => r.studentId !== id);
+      persist();
+    },
+    // 레슨 진도 { unlockAll, levels: { 레벨id: { step, best, stars, passedAt, tries, fails } } }. 손님은 'guest'
+    lessonsOf(id) {
+      if (!db.lessons || typeof db.lessons !== 'object') db.lessons = {};
+      const key = id || 'guest';
+      const p = db.lessons[key];
+      if (!p || typeof p !== 'object' || !p.levels) db.lessons[key] = { levels: {} };
+      return db.lessons[key];
+    },
+    saveLessons() { return persist(); },
+    resetLessons(id) {
+      if (db.lessons) delete db.lessons[id || 'guest'];
       persist();
     },
     goalMin() {
@@ -117,7 +131,7 @@
       return { record: rec, student: s, prevBest, saved };
     },
     exportJson() {
-      return JSON.stringify({ app: 'piano-practice', version: 1, exportedAt: new Date().toISOString(), goalMin: db.goalMin, students: db.students, records: db.records }, null, 1);
+      return JSON.stringify({ app: 'piano-practice', version: 1, exportedAt: new Date().toISOString(), goalMin: db.goalMin, students: db.students, records: db.records, lessons: db.lessons || {} }, null, 1);
     },
     // 백업 파일을 합친다 (같은 id는 건너뛰고, 같은 이름의 학생은 한 명으로 합친다)
     importJson(text) {
@@ -147,6 +161,25 @@
         addedRecords++;
       });
       db.records.sort((a, b) => a.at - b.at);
+      // 레슨 진도는 더 잘한 쪽을 남긴다 (손님 진도는 옮기지 않는다)
+      Object.keys(d.lessons || {}).forEach((sid) => {
+        const from = d.lessons[sid];
+        if (!idMap.has(sid) || !from || !from.levels) return;
+        const to = store.lessonsOf(idMap.get(sid));
+        Object.keys(from.levels).forEach((lv) => {
+          const a = from.levels[lv] || {};
+          const b = to.levels[lv] || {};
+          const cap = (x, max) => Math.min(max, Math.max(0, Math.round(Number(x)) || 0));
+          to.levels[lv] = {
+            step: Math.max(Number(a.step) || 0, Number(b.step) || 0),
+            best: Math.max(cap(a.best, 100), cap(b.best, 100)),
+            stars: Math.max(cap(a.stars, 3), cap(b.stars, 3)),
+            tries: Math.max(Number(a.tries) || 0, Number(b.tries) || 0),
+            fails: b.tries ? cap(b.fails, 99) : cap(a.fails, 99),
+            passedAt: b.passedAt || Number(a.passedAt) || null,
+          };
+        });
+      });
       if (!persist()) throw new Error('저장 공간이 부족해요.');
       return { addedStudents, addedRecords };
     },
@@ -259,6 +292,7 @@
   function selectStudent(id) {
     store.setCurrent(id);
     fillStudentSelect();
+    window.dispatchEvent(new CustomEvent('piano:student'));
     hooks.onStudentChange(store.current());
   }
 
@@ -376,6 +410,11 @@
       stat('총 연습 시간', fmtDuration(sum.total)),
       stat('평균 정확도', sum.avg === null ? '–' : sum.avg + '%'),
     ]));
+
+    if (window.PianoLesson) {
+      const info = window.PianoLesson.summary(s.id);
+      if (info.tried) detail.appendChild(el('p', { class: 'lesson-line', text: info.text }));
+    }
 
     detail.appendChild(renderCalendar(s));
 
@@ -558,6 +597,8 @@
     current: () => store.current(),
     isOpen: () => !$('recordsPanel').hidden,
     todayInfo,
+    selectStudent,
+    openPanel,
     MODE_LABEL,
     HAND_LABEL,
   };
