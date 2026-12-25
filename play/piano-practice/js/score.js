@@ -3,7 +3,7 @@
  *  - 곡의 박자 정보(박 ↔ 초, 박자표, 조표)로 마디를 나누고, 음 길이를 16분음표 단위로 맞춰
  *    온·2분·4분·8분·16분음표(점음표 포함)와 쉼표로 그린다.
  *  - 오른손은 높은음자리표, 왼손은 낮은음자리표 줄에 그린다.
- *  - 여러 줄을 한 쪽에 펼쳐 놓고, 지금 치는 곳을 세로선이 지나간다. 쪽이 끝나면 다음 쪽으로 넘긴다.
+ *  - 여러 줄을 한 쪽에 펼쳐 놓고, 지금 치는 음표는 크고 빨갛게 바뀐다. 쪽이 끝나면 다음 쪽으로 넘긴다.
  *  - 마디를 넘는 음은 붙임줄로 다음 마디에 이어 그리고, 한 박 안의 8분·16분음표는 꼬리를 묶는다.
  *    셋잇단음표는 그리지 않는다.
  *  - 음자리표·쉼표·임시표는 컴퓨터에 깔린 글꼴과 상관없이 같은 모양이 나오도록 외곽선으로 그린다.
@@ -273,7 +273,8 @@
       m.need = Math.max(26, (m.len / Math.max(0.25, shortest)) * (accInside ? 5.4 : 4.2), count * 2.2) + m.accFirst * 2.2; // 반 칸(hs) 단위
     });
 
-    return { measures, map, endBeat };
+    const beatOf = new Map(items.map((it) => [it.n, it.beat])); // 음 → 악보에 적힌 박
+    return { measures, map, endBeat, beatOf };
   }
 
   function stemUp(ev) {
@@ -436,8 +437,12 @@
     }
   }
 
+  const NOW = '#d6152f'; // 지금 치는 음표
+  const EARLY = 0.03; // 반올림 오차로 음이 늦게 켜지지 않게 살짝 앞당겨 본다 (박)
+  const NOW_FAINT = 'rgba(214, 21, 47, 0.35)'; // 지금 울리지만 연습하지 않는 손
+
   // ---------------------------------------------------------------- 한 쪽 그리기
-  // opts: { x, y, w, h, hs, beat, colorOf(note) → 색, missed(note) → 놓친 음인지, waiting: Set(note) }
+  // opts: { x, y, w, h, hs, beat, colorOf(note) → 색, hit/missed/faint(note) → 맞힌·놓친·연습하지 않는 손의 음인지, waiting: Set(note) }
   function drawPage(ctx, score, systems, opts) {
     ctx.save();
     ctx.beginPath();
@@ -454,7 +459,10 @@
     }
     const pages = systems.pages;
     const beat = opts.beat;
-    let curSys = systems.findIndex((s) => beat < s.endBeat - 1e-6);
+    // 기다리는 음이 있으면 그 음이 적힌 줄을 보여 준다 (박보다 조금 일찍 친 녹음에서도 화면에 보이게)
+    const waitBeats = opts.waiting ? Array.from(opts.waiting, (n) => score.beatOf.get(n)).filter((b) => b !== undefined) : [];
+    const at = Math.max(beat + EARLY, ...waitBeats);
+    let curSys = systems.findIndex((s) => at < s.endBeat - 1e-6);
     if (curSys < 0) curSys = systems.length - 1;
     const now = systems[curSys];
     const page = now.page;
@@ -551,17 +559,21 @@
         inner += m.accFirst * hs * 2.2;
         const innerW = mx + mw - hs * 1.6 - inner;
         const xOfBeat = (b) => inner + (b / m.len) * innerW;
-        // 지금 위치 선: 음표가 가려지지 않게 먼저 그린다
-        if (sys === now && beat >= m.start - 1e-6 && beat < m.start + m.len) {
-          const cx = xOfBeat(Math.max(0, beat - m.start)) + hs * 1.3;
-          const cy = yT(38) - hs * 5;
-          const ch = yB(18) - yT(38) + hs * 10;
-          const cw = Math.max(4, hs * 0.7);
-          ctx.fillStyle = 'rgba(220, 40, 60, 0.16)';
-          ctx.fillRect(cx - hs * 1.8, cy, hs * 3.6, ch);
-          ctx.fillStyle = '#dc283c';
-          ctx.fillRect(cx - cw / 2, cy, cw, ch);
-        }
+        // 지금 치는 음표(마디를 넘어 이어지는 음 포함)인지. 음이 끝날 때까지 색을 유지한다
+        const here = sys === now ? beat - m.start + EARLY : -1;
+        const waits = (ev) => !!(opts.waiting && ev.heads && !ev.tied && ev.heads.some((h) => opts.waiting.has(h.it.n)));
+        // 같은 오선의 다음 음 때문에 짧게 적힌 음도 실제로 울리는 동안은 색을 유지한다
+        const headNow = (ev, h) => here >= ev.beat && here < ev.beat + Math.max(ev.dur, h.it.dur);
+        const isNow = (ev) => waits(ev) || (ev.heads ? ev.heads.some((h) => headNow(ev, h)) : here >= ev.beat && here < ev.beat + ev.dur);
+        const sounding = here < 0 ? [] : [].concat(m.staves.R, m.staves.L).filter((ev) => ev.heads && isNow(ev));
+        const noteNow = sounding.length > 0;
+        // 바탕은 가장 최근에 시작한 음(과 기다리는 음)에만 깔아, 눈이 갈 곳을 하나로 만든다
+        const newest = Math.max(-1, ...sounding.filter((ev) => ev.heads.some((h) => !opts.faint(h.it.n))).map((ev) => ev.beat));
+        const headColor = (ev, h) => {
+          const n = h.it.n;
+          if (!(headNow(ev, h) || waits(ev)) || opts.hit(n)) return opts.colorOf(n);
+          return opts.faint(n) ? NOW_FAINT : NOW;
+        };
 
         hits.push({ x0: mx, x1: mx + mw, y0: yT(38) - 5 * hs, y1: yB(18) + 5 * hs, beat: m.start });
 
@@ -582,12 +594,13 @@
             const pieces = splitValue(ev.dur);
             let b = ev.beat;
             if (ev.type === 'rest') {
-              if (ev.whole) { drawRest(ctx, 4, mx + mw / 2, yOf, staff, hs, ink); return; }
-              pieces.forEach((v) => { drawRest(ctx, v, xOfBeat(b) + hs, yOf, staff, hs, ink); b += v; });
+              const restInk = isNow(ev) && !noteNow ? NOW : ink; // 두 손 다 쉴 때는 쉼표를 칠해 자리를 알려 준다
+              if (ev.whole) { drawRest(ctx, 4, mx + mw / 2, yOf, staff, hs, restInk); return; }
+              pieces.forEach((v) => { drawRest(ctx, v, xOfBeat(b) + hs, yOf, staff, hs, restInk); b += v; });
               return;
             }
             const heads = ev.heads;
-            const colors = heads.map((h) => opts.colorOf(h.it.n)); // 음마다 맞힘·놓침을 따로 칠한다
+            const colors = heads.map((h) => headColor(ev, h)); // 음마다 맞힘·놓침을 따로 칠한다
             const color = colors.every((c) => c === colors[0]) ? colors[0] : ink; // 기둥·꼬리
             const up = stemUp(ev);
             let prevX = null;
@@ -597,6 +610,11 @@
               const hollow = v >= 2;
               const rx = hs * 1.18;
               const ry = hs * 0.86;
+              // 붙임줄로 나뉜 음은 지금 지나가는 조각만 키운다
+              const inPiece = here >= b && (here < b + v || pi === pieces.length - 1);
+              const current = isNow(ev) && (waits(ev) ? pi === 0 : inPiece);
+              const halo = current && (waits(ev) || ev.beat === newest);
+              const grow = current ? 1.25 : 1; // 색을 구분하기 어려워도 알아보게 머리도 키운다
               // 2도 화음은 머리를 옆으로 비킨다
               const offs = heads.map(() => 0);
               if (up) { // 위 음을 오른쪽으로
@@ -605,6 +623,21 @@
                 for (let i = heads.length - 2; i >= 0; i--) if (heads[i + 1].d - heads[i].d === 1 && !offs[i + 1]) offs[i] = -rx * 2;
               }
               const ys = heads.map((h) => yOf(h.d));
+              // 지금 치는 음표 뒤의 은은한 바탕 (머리보다 먼저 그린다)
+              if (halo) {
+                ctx.globalAlpha = 0.34;
+                new Set(colors).forEach((c) => { // 화음은 한 덩어리로 칠해 겹친 곳이 진해지지 않게
+                  ctx.fillStyle = c;
+                  ctx.beginPath();
+                  heads.forEach((h, i) => {
+                    if (colors[i] !== c || opts.faint(h.it.n)) return;
+                    ctx.moveTo(x + offs[i] + hs * 2.8, ys[i]);
+                    ctx.arc(x + offs[i], ys[i], hs * 2.8, 0, Math.PI * 2);
+                  });
+                  ctx.fill();
+                });
+                ctx.globalAlpha = 1;
+              }
               heads.forEach((h, i) => {
                 const hx = x + offs[i];
                 const y = ys[i];
@@ -623,7 +656,7 @@
                 ctx.translate(hx, y);
                 ctx.rotate(-0.33);
                 ctx.beginPath();
-                ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+                ctx.ellipse(0, 0, rx * grow, ry * grow, 0, 0, Math.PI * 2);
                 if (hollow) {
                   ctx.strokeStyle = colors[i];
                   ctx.lineWidth = Math.max(1.4, hs * 0.38);
@@ -634,9 +667,9 @@
                 }
                 ctx.restore();
                 // 놓친 음은 색만으로 구분하기 어려우니 ×를 겹쳐 그린다
-                if (pi === 0 && !ev.tied && opts.missed && opts.missed(h.it.n)) {
+                if (pi === 0 && !ev.tied && !isNow(ev) && opts.missed(h.it.n)) {
                   const a = hs * 1.35;
-                  ctx.strokeStyle = '#b3261e';
+                  ctx.strokeStyle = '#4a5060';
                   ctx.lineWidth = Math.max(2, hs * 0.42);
                   ctx.beginPath();
                   ctx.moveTo(hx - a, y - a); ctx.lineTo(hx + a, y + a);
@@ -671,7 +704,7 @@
                 if (ev.beam) y1 = beamLine(ev.beam, yOf, xOfBeat, hs)(sx);
                 ctx.beginPath(); ctx.moveTo(sx, y0); ctx.lineTo(sx, y1); ctx.stroke();
                 if (ev.beam && ev.beam.evs[0] === ev) {
-                  const bc = ev.beam.evs.flatMap((o) => o.heads.map((h) => opts.colorOf(h.it.n)));
+                  const bc = ev.beam.evs.flatMap((o) => o.heads.map((h) => headColor(o, h)));
                   drawBeam(ctx, ev.beam, yOf, xOfBeat, hs, bc.every((c) => c === bc[0]) ? bc[0] : ink);
                 }
                 const flags = ev.beam ? 0 : v <= 0.25 ? 2 : v <= 0.75 ? 1 : 0;
@@ -692,22 +725,6 @@
                 if (ei === sys.measures.length - 1) { // 다음 줄로 넘어가는 붙임줄
                   heads.forEach((h, i) => { if (ev.tieOut.has(h.it.n)) drawTie(ctx, x + rx, ys[i], mx + mw - hs * 0.5, ys[i], dir, hs, color); });
                 }
-              }
-              // 기다리는 음 표시
-              if (opts.waiting && pi === 0 && !ev.tied && heads.some((h) => opts.waiting.has(h.it.n))) {
-                const y0 = Math.min(...ys) - hs * 2.2;
-                const y1 = Math.max(...ys) + hs * 2.2;
-                const x0 = x + Math.min(0, ...offs) - hs * 2.4;
-                const x1 = x + Math.max(0, ...offs) + hs * (v === 3 || v === 1.5 || v === 0.75 ? 3.6 : 2.4);
-                const rr = hs * 2.2;
-                ctx.strokeStyle = '#d95f00';
-                ctx.lineWidth = Math.max(2.5, hs * 0.5);
-                ctx.beginPath();
-                ctx.moveTo(x0 + rr, y0);
-                ctx.arcTo(x1, y0, x1, y1, rr); ctx.arcTo(x1, y1, x0, y1, rr);
-                ctx.arcTo(x0, y1, x0, y0, rr); ctx.arcTo(x0, y0, x1, y0, rr);
-                ctx.closePath();
-                ctx.stroke();
               }
               prevX = x;
               prevYs = ys;
