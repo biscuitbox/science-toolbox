@@ -432,6 +432,9 @@
   const intro = document.createElement('div');
   intro.id = 'introOverlay';
   intro.hidden = true;
+  intro.setAttribute('role', 'dialog');
+  intro.setAttribute('aria-modal', 'true');
+  intro.setAttribute('aria-label', '처음 이야기');
   intro.innerHTML = `
     <canvas class="intro-canvas" aria-hidden="true"></canvas>
     <div class="intro-start">
@@ -479,6 +482,7 @@
 
   function showIntro() {
     closeTour();
+    if (app().state && app().state.playing && app().stop) app().stop();
     mode = 'intro';
     phase = 'start';
     intro.hidden = false;
@@ -539,7 +543,8 @@
     cancelAnimationFrame(raf);
     intro.hidden = true;
     mode = null;
-    saveState({ introSeen: true });
+    // '바로 연습하기'를 고르면 다음 접속 때 사용법 안내를 다시 띄우지 않는다 (❔에서 언제든 볼 수 있음)
+    saveState(next === 'tour' ? { introSeen: true } : { introSeen: true, tourDone: true });
     if (next === 'tour') startTour();
   }
 
@@ -631,8 +636,8 @@
       <details class="connect-trouble">
         <summary>그래도 안 될 때</summary>
         <ul>
-          <li>건반 전원이 켜져 있는지, 케이블이 <b>충전 전용</b>이 아닌지 확인하세요 (USB-C 케이블에 많아요).</li>
-          <li>Synthesia, DAW 같은 <b>다른 음악 프로그램을 닫아 주세요.</b> Windows에서는 한 번에 한 프로그램만 건반을 쓸 수 있는 경우가 많아요.</li>
+          <li>건반 전원이 켜져 있는지, 케이블이 <b>충전 전용</b>이 아닌지 확인하세요.</li>
+          <li>Synthesia, DAW 같은 <b>다른 음악 프로그램을 닫아 주세요.</b> Windows에서는 한 번에 한 프로그램만 건반을 쓸 수 있는 경우가 많아요 (최신 Windows 11은 개선되는 중이에요).</li>
           <li>주소창 왼쪽 아이콘(자물쇠) → 사이트 설정에서 <b>MIDI 장치</b>가 '허용'인지 확인하세요.</li>
           <li>다른 USB 단자에 꽂아 보고, 컴퓨터를 다시 시작해 보세요.</li>
           <li>건반이 없어도 괜찮아요. 화면 건반을 누르거나 컴퓨터 키보드 <kbd>A</kbd>~<kbd>K</kbd>로 칠 수 있어요.</li>
@@ -826,10 +831,12 @@
     const pad = 6;
     spot.hidden = false;
     spot.className = '';
-    spot.style.left = r.left - pad + 'px';
-    spot.style.top = r.top - pad + 'px';
-    spot.style.width = r.width + pad * 2 + 'px';
-    spot.style.height = r.height + pad * 2 + 'px';
+    const sl = Math.max(2, r.left - pad), st2 = Math.max(2, r.top - pad);
+    const sr = Math.min(vw - 2, r.left + r.width + pad), sb = Math.min(vh - 2, r.top + r.height + pad);
+    spot.style.left = sl + 'px';
+    spot.style.top = st2 + 'px';
+    spot.style.width = sr - sl + 'px';
+    spot.style.height = sb - st2 + 'px';
     const tw = tip.offsetWidth, th = tip.offsetHeight;
     let left = r.left + r.width / 2 - tw / 2;
     left = Math.max(12, Math.min(vw - tw - 12, left));
@@ -934,6 +941,7 @@
   // ================================================================ 키보드
   window.addEventListener('keydown', (e) => {
     if (mode === 'intro' && !intro.hidden) {
+      if ((e.code === 'Space' || e.code === 'Enter') && e.target.closest && e.target.closest('button')) return;
       if (e.code === 'Escape') { e.preventDefault(); if (phase === 'story') { clearMusic(); showEnd(); } else closeIntro(null); }
       else if ((e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowRight') && phase === 'story') { e.preventDefault(); advance(); }
     } else if (mode === 'tour' && e.code === 'Escape') {
@@ -946,14 +954,19 @@
   // ================================================================ 시작
   const st = loadState();
   const q = new URLSearchParams(location.search);
-  if (q.has('intro') || !st.introSeen) showIntro();
-  else if (q.has('tour') || !st.tourDone) startTour(0);
+  if (q.has('tour')) startTour(0);
+  else if (q.has('intro') || !st.introSeen) showIntro();
+  else if (!st.tourDone) startTour(0);
 
   window.PianoGuide = {
     isOpen: () => mode !== null,
-    blocksKeys() {
+    blocksKeys(e) {
       if (mode === null) return false;
-      if (mode === 'tour') return !(TOUR[tourStep] && TOUR[tourStep].allowKeys);
+      if (mode === 'tour') {
+        if (!(TOUR[tourStep] && TOUR[tourStep].allowKeys)) return true;
+        // 건반 눌러 보기 단계: 음 내는 키만 통과 (스페이스 등으로 곡이 시작되지 않게)
+        return !!(e && /^(Space|Home|End|ArrowLeft|ArrowRight|Escape)$/.test(e.code));
+      }
       return true;
     },
     showIntro,

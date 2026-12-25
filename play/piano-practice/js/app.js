@@ -748,7 +748,7 @@
   window.addEventListener('keydown', (e) => {
     if (isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
     if (window.PracticeRecords && window.PracticeRecords.isOpen()) return;
-    if (window.PianoGuide && window.PianoGuide.blocksKeys()) return;
+    if (window.PianoGuide && window.PianoGuide.blocksKeys(e)) return;
     if (e.code === 'Space') { e.preventDefault(); togglePlay(); return; }
     if (e.code === 'Home') { e.preventDefault(); restart(); return; }
     if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {

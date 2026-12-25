@@ -630,7 +630,7 @@ td.acc.low { color: var(--bad); }
 .tour-body { color: var(--text); font-size: 16px; line-height: 1.6; }
 .tour-ok { margin: 10px 0 0; color: var(--good); font-weight: 700; font-size: 17px; }
 .tour-ok[hidden] { display: none; }
-.tour-actions { display: flex; gap: 8px; align-items: center; margin-top: 14px; }
+.tour-actions { display: flex; gap: 8px; align-items: center; margin-top: 14px; position: sticky; bottom: -14px; padding: 8px 0 14px; background: var(--panel); }
 .tour-gap { flex: 1; }
 .tour-actions button { padding: 0 16px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); cursor: pointer; }
 .tour-actions button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
@@ -673,3 +673,6 @@ td.acc.low { color: var(--bad); }
 @media (prefers-reduced-motion: reduce) {
   #tourSpot { transition: none; }
 }
+
+/* 좁은 화면: 상태 표시줄 글이 길어도 잘리지 않게 */
+#midiStatus { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
