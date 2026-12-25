@@ -7,7 +7,8 @@
 
   const KEY = 'piano-practice:records:v1';
   const MAX_RECORDS = 20000;
-  const MODE_LABEL = { wait: '기다리기', play: '따라치기', listen: '듣기' };
+  const MODE_LABEL = { wait: '기다리기', play: '따라치기', listen: '듣기', rhythm: '박자 게임' };
+  const GOAL_CHOICES = [5, 10, 15, 20, 30, 45, 60];
   const HAND_LABEL = { both: '양손', right: '오른손', left: '왼손' };
 
   // ---------------------------------------------------------------- 저장소
@@ -81,6 +82,23 @@
     clearRecords(id) {
       db.records = db.records.filter((r) => r.studentId !== id);
       persist();
+    },
+    goalMin() {
+      return GOAL_CHOICES.includes(db.goalMin) ? db.goalMin : 10;
+    },
+    setGoalMin(m) {
+      db.goalMin = Number(m) || 10;
+      persist();
+    },
+    // 날짜(YYYY-MM-DD)별 연습 시간(초)
+    daily(id) {
+      const map = new Map();
+      db.records.forEach((r) => {
+        if (r.studentId !== id) return;
+        const k = fmtDate(new Date(r.at));
+        map.set(k, (map.get(k) || 0) + (r.seconds || 0));
+      });
+      return map;
     },
     recordsOf(id) {
       return db.records.filter((r) => r.studentId === id).sort((a, b) => b.at - a.at);
@@ -157,6 +175,28 @@
   // ---------------------------------------------------------------- 형식
   function pad(n) { return String(n).padStart(2, '0'); }
   function fmtDate(d) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+  function addDays(d, n) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() + n); return x; }
+
+  // 연속 연습 일수: 오늘(아직 안 했으면 어제)부터 거꾸로 센다. 최장 기록도 함께
+  function streaks(daily) {
+    let cur = 0;
+    let d = new Date();
+    if (!daily.has(fmtDate(d))) d = addDays(d, -1);
+    while (daily.has(fmtDate(d))) { cur++; d = addDays(d, -1); }
+    const days = Array.from(daily.keys()).sort();
+    let best = 0;
+    let run = 0;
+    let prev = null;
+    days.forEach((k) => {
+      const [y, m, dd] = k.split('-').map(Number);
+      const day = new Date(y, m - 1, dd);
+      run = prev && fmtDate(addDays(prev, 1)) === k ? run + 1 : 1;
+      best = Math.max(best, run);
+      prev = day;
+    });
+    return { cur, best };
+  }
+
   function fmtClock(d) { return `${pad(d.getHours())}:${pad(d.getMinutes())}`; }
   function fmtTime(sec) {
     const s = Math.max(0, Math.floor(sec));
@@ -336,6 +376,8 @@
       stat('평균 정확도', sum.avg === null ? '–' : sum.avg + '%'),
     ]));
 
+    detail.appendChild(renderCalendar(s));
+
     if (!recs.length) {
       detail.appendChild(el('p', { class: 'empty', text: '아직 기록이 없어요. 곡을 끝까지 연습하거나 구간 반복을 한 바퀴 돌면 기록이 저장돼요.' }));
       return;
@@ -375,6 +417,82 @@
     });
     table.appendChild(body);
     detail.appendChild(el('div', { class: 'table-wrap' }, [table]));
+  }
+
+  // ---------------------------------------------------------------- 연습 달력과 칭찬 도장
+  let calMonth = null; // 보고 있는 달의 1일
+
+  function renderCalendar(s) {
+    const daily = store.daily(s.id);
+    const goalSec = store.goalMin() * 60;
+    const st = streaks(daily);
+    if (!calMonth) { const n = new Date(); calMonth = new Date(n.getFullYear(), n.getMonth(), 1); }
+    const y = calMonth.getFullYear();
+    const m = calMonth.getMonth();
+    const today = fmtDate(new Date());
+    let monthDays = 0;
+    let monthGoal = 0;
+
+    const grid = el('div', { class: 'cal-grid' });
+    ['일', '월', '화', '수', '목', '금', '토'].forEach((w) => grid.appendChild(el('div', { class: 'cal-wd', text: w })));
+    const first = new Date(y, m, 1).getDay();
+    const last = new Date(y, m + 1, 0).getDate();
+    for (let i = 0; i < first; i++) grid.appendChild(el('div', { class: 'cal-day empty' }));
+    for (let d = 1; d <= last; d++) {
+      const key = `${y}-${pad(m + 1)}-${pad(d)}`;
+      const sec = daily.get(key) || 0;
+      const cell = el('div', { class: 'cal-day' + (key === today ? ' today' : '') }, [el('span', { class: 'cal-num', text: String(d) })]);
+      if (sec > 0) {
+        monthDays++;
+        const met = sec >= goalSec;
+        if (met) monthGoal++;
+        cell.appendChild(el('span', {
+          class: 'stamp' + (met ? ' gold' : ''),
+          title: `${fmtDuration(sec)} 연습` + (met ? ' · 목표 달성' : ''),
+          text: met ? '참 잘했어요' : '연습',
+        }));
+        cell.appendChild(el('span', { class: 'cal-min', text: Math.max(1, Math.round(sec / 60)) + '분' }));
+      }
+      grid.appendChild(cell);
+    }
+
+    const goalSel = el('select', { 'aria-label': '하루 연습 목표', onchange: (e) => { store.setGoalMin(e.target.value); render(); } });
+    GOAL_CHOICES.forEach((g) => goalSel.add(new Option(`하루 목표 ${g}분`, String(g))));
+    goalSel.value = String(store.goalMin());
+
+    return el('section', { class: 'calendar' }, [
+      el('div', { class: 'cal-head' }, [
+        el('h4', { text: '🗓 연습 달력' }),
+        el('button', { text: '◀', 'aria-label': '이전 달', onclick: () => { calMonth = new Date(y, m - 1, 1); render(); } }),
+        el('strong', { text: `${y}년 ${m + 1}월` }),
+        el('button', { text: '▶', 'aria-label': '다음 달', onclick: () => { calMonth = new Date(y, m + 1, 1); render(); } }),
+        goalSel,
+      ]),
+      el('div', { class: 'cal-chips' }, [
+        el('span', { class: 'chip hot', text: `🔥 연속 ${st.cur}일` }),
+        el('span', { class: 'chip', text: `최장 연속 ${st.best}일` }),
+        el('span', { class: 'chip', text: `이번 달 연습 ${monthDays}일` }),
+        el('span', { class: 'chip gold', text: `🎖 도장 ${monthGoal}개` }),
+      ]),
+      grid,
+      el('p', { class: 'note', text: '하루 목표 시간을 채운 날에는 "참 잘했어요" 도장이 찍혀요. 목표는 모든 학생에게 똑같이 적용돼요.' }),
+    ]);
+  }
+
+  // 연습을 마친 뒤 결과 화면에 보여 줄 오늘의 목표·연속 기록
+  function todayInfo() {
+    const s = store.current();
+    if (!s) return null;
+    const daily = store.daily(s.id);
+    const goal = store.goalMin();
+    const sec = daily.get(fmtDate(new Date())) || 0;
+    const st = streaks(daily);
+    const min = Math.floor(sec / 60);
+    const left = Math.max(0, Math.ceil((goal * 60 - sec) / 60));
+    const msg = sec >= goal * 60
+      ? `오늘 ${min}분 연습 · 목표 ${goal}분 달성! 🎖 '참 잘했어요' 도장을 받았어요`
+      : `오늘 ${min}분 연습 · 목표 ${goal}분까지 ${left}분 남았어요`;
+    return { seconds: sec, goalMin: goal, streak: st.cur, met: sec >= goal * 60, message: msg + (st.cur >= 2 ? ` · 🔥 ${st.cur}일 연속` : '') };
   }
 
   function stat(label, value) {
@@ -438,6 +556,7 @@
     add: (entry) => store.add(entry),
     current: () => store.current(),
     isOpen: () => !$('recordsPanel').hidden,
+    todayInfo,
     MODE_LABEL,
     HAND_LABEL,
   };

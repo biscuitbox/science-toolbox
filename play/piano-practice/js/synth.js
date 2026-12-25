@@ -9,6 +9,8 @@
     this.ctx = null;
     this.out = null;
     this.voices = new Map();
+    this.sustain = false; // 서스테인 페달
+    this.held = new Set(); // 페달 때문에 소리가 남아 있는 음
   }
 
   PianoSynth.prototype.ensure = function () {
@@ -75,6 +77,12 @@
   };
 
   PianoSynth.prototype.noteOff = function (pitch, release) {
+    // 페달을 밟고 있으면 손을 떼도 소리를 남겨 둔다 (release 를 직접 준 경우는 바로 끈다)
+    if (this.sustain && release === undefined) {
+      if (this.voices.has(pitch)) this.held.add(pitch);
+      return;
+    }
+    this.held.delete(pitch);
     const voice = this.voices.get(pitch);
     if (!voice || !this.ctx) return;
     this.voices.delete(pitch);
@@ -95,7 +103,20 @@
   };
 
   PianoSynth.prototype.allOff = function () {
+    this.held.clear();
     Array.from(this.voices.keys()).forEach((p) => this.noteOff(p, 0.05));
+  };
+
+  // 서스테인 페달 밟기/떼기. 떼면 페달로 남아 있던 음을 끈다
+  PianoSynth.prototype.setSustain = function (on) {
+    on = !!on;
+    if (on === this.sustain) return;
+    this.sustain = on;
+    if (!on) {
+      const list = Array.from(this.held);
+      this.held.clear();
+      list.forEach((p) => this.noteOff(p, 0.25));
+    }
   };
 
   global.PianoSynth = PianoSynth;
