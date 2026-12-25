@@ -1444,7 +1444,9 @@
       x: 10, y: 0, w: W - 20, h, hs,
       beat: state.sheet.model.map.secToBeat(Math.max(0, state.t)),
       waiting,
+      hit: (n) => n.hit,
       missed: (n) => n.missed,
+      faint: (n) => !listen && !isUserNote(n),
       colorOf(n) {
         if (n.missed) return '#6f7686';
         if (n.hit) return '#0b7a4b';
