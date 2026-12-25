@@ -235,6 +235,12 @@ input[type=range]{height:34px}input[type=range]::-webkit-slider-thumb{height:32p
 @media(max-width:619px){.opt button{padding:0 5px!important}#scap{padding:2px 7px;border-width:1px;max-width:40%;line-height:1.3}#skip{font-size:13px;min-height:32px;padding:2px 10px}#skip::before{content:"";position:absolute;inset:-6px}}
 @media print{#scap,#skip{display:none!important}}
 </style>
+<style>
+@media screen{#dial{aspect-ratio:2.5;max-height:150px}
+@media(min-width:620px){.desk{grid-template-columns:repeat(20,minmax(0,1fr));column-gap:0}.fa{grid-column:span 9;padding-right:14px}.fb2{grid-column:span 11}.desk .g{grid-column:span 14;padding-right:10px}.fire{grid-column:span 6}}
+@media(min-width:620px) and (min-aspect-ratio:1171/1000) and (max-aspect-ratio:187/100){.desk{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1.2fr) auto;column-gap:14px}.fa,.fb2,.desk .g,.fire{grid-column:auto;padding-right:0}}
+@media(min-width:620px) and (max-width:760px){#go{width:92px;height:92px;font-size:23px}}}
+</style>
 <div id="fin" hidden role="dialog" aria-modal="true" aria-label="엔딩, 거인이 깨어난다">
 <div id="fst0"><canvas id="fc" role="img" aria-label="멈춘 대기관을 심장으로 가진 거대 로봇이 깨어나 일어서는 장면"></canvas>
 <div id="fcard" hidden><h2>뉴턴 기관, 가동</h2><p id="fst"></p><p>거인을 깨운 법칙: 중력, 마찰력, 탄성력, 부력, 열평형, 비열, 기체의 압력과 부피, 빛의 반사와 합성, 소리, 전류와 자기장, 에너지 전환</p><div><button class="coin" id="fbk">게임으로 돌아가기</button><button class="coin b" id="fre">다시 보기</button></div></div></div>
@@ -318,9 +324,12 @@ if(st.v>.05&&!st.gone)tag(c,f1(st.v)+' m/s',st.x+(st.a?34:0),st.y-72,'#8CF5D2');
 if(st.dim){const x=X0+st.dim*S;line(c,[[X0,424],[X0,498]],2,'#fff','butt');line(c,[[x,424],[x,446]],2,'#fff','butt');arrow(c,X0+20,432,x-X0-24,0,'잰 거리 '+st.dim.toFixed(2)+' m',(X0+x)/2,414,'#fff')}
 parts(dt)}
 function parts(dt){pt=pt.filter(p=>(p.l-=dt)>0);pt.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.s){p.r+=22*dt;const g=c.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r),o=.42*p.l/p.m;g.addColorStop(0,`rgba(232,236,226,${o})`);g.addColorStop(1,'rgba(232,236,226,0)');c.fillStyle=g;c.beginPath();c.arc(p.x,p.y,p.r,0,TAU);c.fill()}else{p.vy+=520*dt;line(c,[[p.x,p.y],[p.x-p.vx*.03,p.y-p.vy*.03]],3,p.col)}})}
-function dials(){const d=$('dial'),q=d.getContext('2d'),W=d.width/3,r=Math.min(W,d.height)*.46;q.clearRect(0,0,d.width,d.height);(zone>1?Z().dial():zone?[['압력',pg(),5,'기압',f1(pg())],['온도',sg.T+73,400,'℃',Math.round(sg.T)],['충돌',rate,50,'번/초',Math.round(rate)]]:[['속력',st.v,6,'m/s'],['마찰력',st.f||0,6,'N'],['추의 힘',m*G,30,'N']]).forEach(([n,v,mx,u,sv],i)=>{const x=W*(i+.5),y=d.height/2,an=t=>Math.PI*(.78+1.44*t);q.fillStyle=lin(q,x-r,y-r,x+r,y+r,'#FBE9B4','#C9983A','#6E4A12');q.beginPath();q.arc(x,y,r,0,TAU);q.fill();q.fillStyle='#F1EDE0';q.beginPath();q.arc(x,y,r*.86,0,TAU);q.fill();
-for(let j=0;j<=12;j++){const b=an(j/12),l=j%4?.75:.68;line(q,[[x+Math.cos(b)*r*.81,y+Math.sin(b)*r*.81],[x+Math.cos(b)*r*l,y+Math.sin(b)*r*l]],r*(j%4?.02:.045),j>9?'#C22A1C':'#1C2223','butt')}
-txt(q,n,x,y-r*.2,r*.29,'#1C2223');txt(q,(sv??f1(v))+' '+u,x,y+r*.62,r*.31,'#8E130E');const b=an(Math.min(1.03,v/mx));line(q,[[x-Math.cos(b)*r*.15,y-Math.sin(b)*r*.15],[x+Math.cos(b)*r*.66,y+Math.sin(b)*r*.66]],r*.055,'#C22A1C');q.fillStyle='#1C2223';q.beginPath();q.arc(x,y,r*.09,0,TAU);q.fill()})}
+function dials(){const d=$('dial'),q=d.getContext('2d'),W=d.width/3,H=d.height;q.clearRect(0,0,d.width,H);if(W<20)return;const zl=clamp(W*.17,26,44),zv=clamp(W*.225,30,60),fit=(s,z,col,x,y)=>{q.font=`${z}px "Black Han Sans","IBM Plex Sans KR",sans-serif`;const w=q.measureText(s).width;txt(q,s,x,y,Math.min(z,z*(W*.95)/w),col)},r=Math.min(W*.46,(H-zl-zv-10)/1.36),an=t=>Math.PI*(.93+1.14*t);
+(zone>1?Z().dial():zone?[['압력',pg(),5,'기압',f1(pg())],['온도',sg.T+73,400,'℃',Math.round(sg.T)],['충돌',rate,50,'번/초',Math.round(rate)]]:[['속력',st.v,6,'m/s'],['마찰력',st.f||0,6,'N'],['추의 힘',m*G,30,'N']]).forEach(([n,v,mx,u,sv],i)=>{const x=W*(i+.5),y=(H-(r*1.36+zl+zv+8))/2+r+2;
+q.save();q.beginPath();q.rect(x-r-2,y-r-2,r*2+4,r*1.32);q.clip();q.fillStyle=lin(q,x-r,y-r,x+r,y+r*.3,'#FBE9B4','#C9983A','#6E4A12');q.beginPath();q.arc(x,y,r,0,TAU);q.fill();q.fillStyle='#F1EDE0';q.beginPath();q.arc(x,y,r*.87,0,TAU);q.fill();q.restore();q.fillStyle='#8C6320';q.fillRect(x-r*.95,y+r*.27,r*1.9,r*.07);
+for(let j=0;j<=10;j++){const b=an(j/10),l=j%5?.7:.6;line(q,[[x+Math.cos(b)*r*.8,y+Math.sin(b)*r*.8],[x+Math.cos(b)*r*l,y+Math.sin(b)*r*l]],r*(j%5?.035:.06),j>8?'#C22A1C':'#1C2223','butt')}
+const b=an(clamp(v/mx,0,1.03));line(q,[[x-Math.cos(b)*r*.14,y-Math.sin(b)*r*.14],[x+Math.cos(b)*r*.68,y+Math.sin(b)*r*.68]],r*.085,'#C22A1C');q.fillStyle='#1C2223';q.beginPath();q.arc(x,y,r*.13,0,TAU);q.fill();
+fit(n,zl,'#F3D58A',x,y+r*.36+zl);fit((sv??f1(v))+' '+u,zv,'#FFB067',x,y+r*.36+zl+zv+2)})}
 /* ---------- 설계도 ---------- */
 const L=(d,w=2)=>`<path d="${d}" fill="none" stroke="#fff" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`,X=(x,y,s,a='middle')=>`<text x="${x}" y="${y}" fill="#fff" font-size="15" font-weight="600" text-anchor="${a}">${s}</text>`;
 const V=(x,y,dx,dy)=>{const l=Math.hypot(dx,dy),u=dx/l,v=dy/l,ex=x+dx,ey=y+dy;return L(`M${x} ${y}L${ex} ${ey}M${ex-u*11-v*7} ${ey-v*11+u*7}L${ex} ${ey}L${ex-u*11+v*7} ${ey-v*11-u*7}`,3.5)};
@@ -561,7 +570,7 @@ ZN[6]={n:'낙하 시험장',u:'운동과 에너지',goal:'질량과 출발 높�
 def:{a:1,b:1.5,c:0},rd:[{g:20,e:1,a:1,c:0,hill:1},{g:30,e:1,b:1.5,c:0,hill:1},{g:25,e:1,hill:2.2},{g:22.5,e:1,c:2,hill:1.2},{g:15.7,e:.8,hill:1.5,moon:1}],
 brief:()=>`${ri+1}단계. ${R().moon?'여기는 달 중력 시험실입니다. ':''}${f1(R().hill)} m 언덕을 넘어 막대를 ${R().g} cm 박으세요.`,
 ctl:()=>({a:{l:'코어의 질량',min:.5,max:3,st:.5,f:v=>f1(v)+' kg'},b:{l:'출발 높이',min:.5,max:3,st:.1,f:v=>f1(v)+' m'},c:{l:'막대가 박힐 재료',it:GM.map((m,i)=>[m[0],m[1]+' N',swatch(m[2],'#2B2018',q=>{for(let j=0;j<16;j++){q.globalAlpha=.6;q.beginPath();q.arc(6+j*6.7,14+(j*7)%20,[1.2,.1,3.4][i],0,TAU);q.fill()}q.globalAlpha=1})])}}),
-dial:()=>{const m=U.a,g=gv();return[['속력',sz.v||0,8,'m/s',f1(sz.v||0)],['위치E',m*g*(sz.y??U.b),90,'J',f1(m*g*(sz.y??U.b))],['운동E',m*(sz.v||0)**2/2,90,'J',f1(m*(sz.v||0)**2/2)]]},
+dial:()=>{const m=U.a,g=gv();return[['속력',sz.v||0,8,'m/s',f1(sz.v||0)],['위치 에너지',m*g*(sz.y??U.b),90,'J',f1(m*g*(sz.y??U.b))],['운동 에너지',m*(sz.v||0)**2/2,90,'J',f1(m*(sz.v||0)**2/2)]]},
 reset(){Object.assign(sz,{x:startX(),v:0,y:U.b,d:0,tr:[],w:0})},
 front(q){floorBase(q);plate(q,900,474,300,136,['#3D494A','#1F2728','#101516']);q.fillStyle=lin(q,0,574,0,602,'#FBE9B4','#D3A548','#8C6320');q.fillRect(912,574,276,28);for(let i=0;i<=40;i++){q.fillStyle='#2A1A05';q.fillRect(916+i*6.4,574,2,i%10?i%5?6:10:14);if(i%10===0)txt(q,i,917+i*6.4,600,13,'#2A1A05','center','"Saira Stencil One"')}},
 draw(dt){const r=R();base(dt,[[560,150,92,19,1],[560+140*Math.cos(2.7),150+140*Math.sin(2.7),52,11,-19/11,1]]);if(r.moon){c.fillStyle='rgba(8,12,30,.45)';c.fillRect(0,0,1280,610);tag(c,'달 중력: 1 kg에 1.6 N',470,60,'#CFE3F5',19)}c.drawImage(fz(),0,0,1280,640);
