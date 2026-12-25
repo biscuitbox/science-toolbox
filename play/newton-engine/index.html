@@ -43,11 +43,11 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-he
 .coin.b{background:var(--iron);color:var(--hi);border-color:var(--brass)}
 </style>
 <main class="cab">
-<style>.sign{padding-top:50px}body .toolbox-back-link{position:absolute}body:has(#fin:not([hidden])) .toolbox-back-link{display:none}@media print{.sign{padding-top:0}}</style>
+<style>@media screen{body .sign .toolbox-back-link{position:static;flex:none;z-index:auto}}@media screen and (max-width:619px){.sign .toolbox-back-link+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0;border:0}}</style>
 <header class="sign"><h1>뉴턴 기관</h1>
-<dl class="hud"><div><dt id="dt1">점수</dt><dd id="sc">00000</dd></div><div><dt id="dt2">최고 기록</dt><dd id="best">00000</dd></div><div><dt>단계</dt><dd id="rd">1/5</dd></div><div><dt>시간</dt><dd id="tm">60</dd></div><div><dt>퓨즈</dt><dd id="fuse"></dd></div></dl></header>
-<div class="main">
-<div>
+<dl class="hud"><div><dt id="dt1">점수</dt><dd id="sc">00000</dd></div><div><dt id="dt2">최고 기록</dt><dd id="best">00000</dd></div><div><dt>단계</dt><dd id="rd">1/5</dd></div><div><dt>시간</dt><dd id="tm">60</dd></div><div><dt>퓨즈</dt><dd id="fuse"></dd></div></dl><div class="opt"><button id="slow" aria-pressed="false">느리게</button><button id="arw" aria-pressed="true">힘 화살표</button><button id="snd" aria-pressed="false">소리</button><button id="lim" aria-label="제한 시간 바꾸기"><span>제한 시간 </span>60초</button><button id="zb">공장 지도</button></div></header>
+<div class="fit"><div class="main">
+<div class="left">
 <div class="crt" id="crt"><canvas id="cv" role="img" aria-label="증기 공장 시험대"></canvas>
 <div id="res" hidden><h2 id="rh" aria-live="polite"></h2><div id="re"></div><ul id="rm"></ul><p id="rp"></p><div><button class="coin" id="rn">다음 단계</button><button class="coin b" id="rr">다시 하기</button></div></div>
 <div id="ov"><h2 id="ovh">동력 코어를 도킹시켜라</h2><p id="ovp">추로 문을 열고, 높이와 바닥판을 맞춰 표적에 멈추세요.</p><div class="zs"><button id="zp" aria-label="이전 구역">◀</button><p id="zn" aria-live="polite"><b></b><span></span></p><button id="zq" aria-label="다음 구역">▶</button></div><div><button class="coin" id="arc">아케이드 시작</button><button class="coin b" id="prac">연습 모드</button></div></div></div>
@@ -90,15 +90,14 @@ input[type=range]::-moz-range-thumb{width:24px;height:40px;border-radius:5px;bor
 @media(max-width:900px){.desk{grid-template-columns:repeat(2,minmax(0,1fr))}.desk .g{order:5}.fire{order:4}}
 @media(max-width:560px){#ovp{display:none}.hud{gap:6px}.hud div{flex:1 1 auto}.desk{grid-template-columns:minmax(0,1fr)}.crt{border-width:6px}.hud div{min-width:0;padding-inline:8px}.hud dd{font-size:21px}#go{width:112px;height:112px}}
 </style>
-<p class="log" id="msg" aria-live="polite" aria-atomic="true">시험대 준비 완료.</p>
-<div class="goals" id="goals"></div>
+<div class="bar"><p class="log" id="msg" aria-live="polite" aria-atomic="true">시험대 준비 완료.</p>
+<div class="goals" id="goals"></div></div>
 <div class="desk">
 <div class="g"><p class="t">계기판</p><canvas id="dial" role="img" aria-label="속력계, 마찰력계, 추의 힘"></canvas></div>
-<fieldset><legend id="la">추</legend><div class="step"><button id="wm" aria-label="추 0.5 kg 빼기">−</button><output id="wo">1.0 kg</output><button id="wp" aria-label="추 0.5 kg 더하기">+</button></div><div class="hv"><label class="t" for="hh" id="hl">출발 높이</label><output id="ho">1.0 m</output></div><input type="range" id="hh" min="0.5" max="1.5" step="0.1" value="1"></fieldset>
-<fieldset><legend id="fl2">바닥판</legend><div class="pl" id="pl"></div></fieldset>
+<div class="f fa" role="group" aria-labelledby="la"><p class="t" id="la">추</p><div class="step"><button id="wm" aria-label="추 0.5 kg 빼기">−</button><output id="wo">1.0 kg</output><button id="wp" aria-label="추 0.5 kg 더하기">+</button></div><div class="hv"><label class="t" for="hh" id="hl">출발 높이</label><output id="ho">1.0 m</output></div><input type="range" id="hh" min="0.5" max="1.5" step="0.1" value="1"></div>
+<div class="f fb2" role="group" aria-labelledby="fl2"><p class="t" id="fl2">바닥판</p><div class="pl" id="pl"></div></div>
 <div class="fire"><button id="go">발사</button></div>
 </div>
-<div class="opt"><button id="slow" aria-pressed="false">느리게</button><button id="arw" aria-pressed="true">힘 화살표</button><button id="snd" aria-pressed="false">소리</button><button id="lim">제한 시간 60초</button><button id="zb">구역 선택</button></div>
 </div>
 <style>
 .bp{background:linear-gradient(rgba(255,255,255,.13) 1px,transparent 1px) 0 0/100% 100px,linear-gradient(90deg,rgba(255,255,255,.13) 1px,transparent 1px) 0 0/100px 100%,linear-gradient(rgba(255,255,255,.055) 1px,transparent 1px) 0 0/100% 20px,linear-gradient(90deg,rgba(255,255,255,.055) 1px,transparent 1px) 0 0/20px 100%,var(--blue);color:#fff;padding:12px;border:3px solid #7FA9CF;border-radius:4px}
@@ -128,7 +127,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:40px;border-radius:5px;bor
 <div class="tb"><div><span id="ta1"></span><b id="tb1"></b></div><div><span id="ta2"></span><b id="tb2"></b></div></div>
 <button id="teach" aria-expanded="false">교사용 정보 보기</button><p id="std"></p><button id="eview" hidden>엔딩 미리 보기(교사용)</button>
 </div></aside>
-</div>
+</div></div>
 </main>
 <style>
 #eng{background:var(--ox2);border-top:10px solid var(--brass);padding:28px max(16px,2.4vw) 34px}#eng[hidden]{display:none}
@@ -138,7 +137,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:40px;border-radius:5px;bor
 #map .ok{border-color:var(--brass)}#map .ok b{color:#FFB067}#map .lk{border-style:dashed}#map .lk span{color:#AEB9B5}#map button[aria-pressed=true]{background:var(--blue);border-color:#fff}
 @media(max-width:820px){#map{grid-template-columns:minmax(0,1fr)}}
 </style>
-<section id="eng" hidden><h2>멈춘 대기관을 되살려라</h2><p id="engt" style="font-weight:700;color:#FFB067"></p><div id="engs"></div><button class="coin" id="erep" hidden style="margin-top:16px">거인이 깨어나는 장면 다시 보기</button><div id="map"></div></section>
+
 <style>
 #rank{display:flex;align-items:center;gap:12px;margin:0 0 24px;background:#0D1112;border:3px solid var(--brass);border-radius:8px;padding:10px 18px;width:fit-content;max-width:100%}#rank b{display:block;font:400 25px/1.2 var(--big);color:var(--hi)}
 .rooms .mc svg{width:24px;flex:none}@media(max-width:700px){#res:not([hidden])~.pin{display:none}}.rooms .mc{display:flex;justify-content:center;align-items:center;gap:5px;font-weight:700;color:var(--hi);margin-top:4px}#wipe{margin-top:26px;border:2px solid #59676A;border-radius:6px;padding:4px 14px;font-size:15px}
@@ -149,7 +148,8 @@ input[type=range]::-moz-range-thumb{width:24px;height:40px;border-radius:5px;bor
 .rooms button{background:linear-gradient(#FBE9B4,var(--brass));color:var(--ox2);font:400 17px/1 var(--big);padding:8px 16px;border-radius:6px;margin-top:8px}.rooms i{display:block;font-style:normal;font-size:14px;color:#AEB9B5;margin-top:10px}
 .rooms h3{font-size:21px;margin-top:6px}.rooms b{color:#FFB067}.rooms p{font-size:15px}
 </style>
-<section class="fac"><h2>공장 여덟 구역</h2><p>단원에 맞는 구역으로 바로 들어갈 수 있습니다. 일곱 구역은 다섯 단계씩, 대기관은 열다섯 단계입니다. 훈장은 이 기기의 브라우저에만 저장됩니다.</p><div id="rank"></div><div class="rooms" id="rooms"></div><button id="wipe">훈장 기록 지우기</button></section>
+<div id="mapw" hidden role="dialog" aria-modal="true" aria-label="공장 지도"><button class="coin" id="mapx">닫기</button><section class="fac"><h2>공장 여덟 구역</h2><p>단원에 맞는 구역으로 바로 들어갈 수 있습니다. 일곱 구역은 다섯 단계씩, 대기관은 열다섯 단계입니다. 훈장은 이 기기의 브라우저에만 저장됩니다.</p><div id="rank"></div><div class="rooms" id="rooms"></div><button id="wipe">훈장 기록 지우기</button></section>
+<section id="eng"><h2>멈춘 대기관을 되살려라</h2><p id="engt" style="font-weight:700;color:#FFB067"></p><div id="engs"></div><button class="coin" id="erep" hidden style="margin-top:16px">거인이 깨어나는 장면 다시 보기</button><div id="map"></div></section></div>
 <style>
 #fin{position:fixed;inset:0;z-index:20;background:#07090A;display:grid;align-content:center;justify-items:center;gap:14px;padding:12px;overflow:auto}#fin[hidden]{display:none}
 #fst0{position:relative;width:min(100%,calc((100vh - 130px)*16/9))}#fc{display:block;width:100%;aspect-ratio:16/9;border:6px solid;border-color:#E2BB62 #A87A28 #7A5316 #C9983A;border-radius:8px}
@@ -162,6 +162,71 @@ input[type=range]::-moz-range-thumb{width:24px;height:40px;border-radius:5px;bor
 <style>
 .pshot{display:none}
 @media print{@page{margin:10mm}*{print-color-adjust:exact!important;-webkit-print-color-adjust:exact!important;animation:none!important}:root{color-scheme:light}html,body,.cab{background:#fff!important}.goals,.goals b{color:#222!important}.cab~*,.opt{display:none!important}.pshot{display:block;width:100%}.pshot+canvas{display:none!important}#ov,.main~*,.pin span{display:none!important}.main{display:block!important}.crt,.desk,.bp,aside{break-inside:avoid}#go{box-shadow:none}}
+</style>
+<style>
+/* ===== 한 화면 배치 ===== */
+@media screen{
+.cab{height:max(100vh,560px);height:max(100dvh,560px);display:flex;flex-direction:column;gap:8px;padding:8px max(10px,.8vw) 10px;overflow-x:clip}
+.sign{padding:0;gap:6px 14px;flex:none}.sign h1{font-size:clamp(22px,2.3vw,34px);padding:6px 18px 4px;outline-width:1px;outline-offset:-5px;white-space:nowrap}
+.hud{gap:6px;flex-wrap:nowrap}.hud div{padding:2px 10px 3px;min-width:66px;border-width:2px}.hud dt{font-size:12px;line-height:1.3;white-space:nowrap}.hud dd{font-size:20px}#fuse{height:20px;gap:4px}#fuse i{width:9px;height:18px}
+.opt{margin:0;gap:6px;flex-wrap:nowrap}.opt button{padding:0 11px;font-size:15px;min-height:40px;white-space:nowrap}
+.fit{flex:1;min-height:0;container-type:size}
+.main{height:100%;display:grid;gap:8px 10px}.left{display:contents}
+.crt{grid-area:crt;justify-self:center;align-self:start;width:var(--w);border-width:7px;container-type:inline-size}
+.bar{grid-area:bar}.desk{grid-area:desk;margin:0}.bp{grid-area:bp;padding:7px;min-height:0;container-type:size}
+.pin{width:clamp(24px,3.5cqw,40px);font-size:clamp(13px,1.75cqw,20px)}
+.log{margin:0;border-top:3px solid var(--brass);border-width:2px;border-radius:6px;padding:0 14px;min-height:0;height:46px;line-height:1.3;font-size:16px;overflow:hidden}
+.goals{margin:5px 4px 0;font-size:14px;gap:2px 16px;height:24px;overflow:hidden;flex-wrap:nowrap;white-space:nowrap}.goals b{font-size:16px}.goals svg{width:20px;height:20px}
+#ov h2{font-size:clamp(19px,4.4cqw,46px)}#ov p{font-size:clamp(13px,1.8cqw,18px)}#zn{min-width:min(46cqw,330px)}#zn b{font-size:clamp(17px,2.5cqw,26px)}#zn span{font-size:clamp(12px,1.6cqw,15px)}.crt .coin{font-size:clamp(16px,2.4cqw,24px);padding:9px 20px}
+#res{position:absolute;inset:0 0 auto;padding:8px;min-height:100%;background:radial-gradient(ellipse at center,rgba(8,12,12,.94) 45%,rgba(8,12,12,.66) 95%);gap:clamp(4px,1cqw,12px)}#res h2{font-size:clamp(22px,4cqw,44px)}#re svg{width:min(50cqw,640px)}#rm svg{width:clamp(28px,5.4cqw,52px);height:auto}#rm li{font-size:clamp(13px,1.6cqw,15px)}#res>p{font-size:clamp(14px,1.8cqw,17px)}
+/* 조작판 */
+.desk{padding:10px;gap:8px 14px;align-items:stretch;align-content:center;border-width:2px}.desk .t{font-size:16px;line-height:1.25}.f{display:flex;flex-direction:column;justify-content:center;gap:4px}.g{display:flex;flex-direction:column;justify-content:center}
+.step{grid-template-columns:44px 1fr 44px}.step button{height:42px;min-height:42px;font-size:25px}.step output,.hv output{font-size:21px;white-space:nowrap}
+input[type=range]{height:34px}input[type=range]::-webkit-slider-thumb{height:32px;width:24px}input[type=range]::-moz-range-thumb{height:30px;width:22px}
+.pl{gap:6px;flex:0 1 96px}.pl button{padding:32px 2px 4px;background-size:100% 28px;font-size:15px;border-width:2px}.pl small{font-size:13px}
+#go{width:96px;height:96px;font-size:25px;border-width:7px;box-shadow:0 5px 0 var(--dk)}
+/* 설계도 */
+.bp .in{display:grid;grid-template-columns:84px calc(42% - 84px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto auto auto auto auto auto;grid-template-areas:"hd tabs tabs" "fig fig fig" "what what what" "law law law" "lv lv lv" "calc calc calc" "tb tb tb" "te te ev" "std std std"}
+.bp .in>*{padding-inline:12px}.bp header{grid-area:hd;padding:0!important;justify-content:center;border-right:1px solid #fff}.bp header h2{font-size:19px}.bp header span{display:none}
+.tabs{grid-area:tabs}.tabs button{min-height:36px;font-size:18px}#fig{grid-area:fig;height:100%;max-width:560px;justify-self:center}#what{grid-area:what;font-size:14px;line-height:1.35;padding-top:2px}#law{grid-area:law;font-size:20px}
+.lv{grid-area:lv;margin:6px 12px}.lv button{min-height:34px;font-size:15px;white-space:nowrap;padding:0}#calc{grid-area:calc;min-height:0;overflow:auto;font-size:15px;line-height:1.4}#calc p{padding:5px 0}#calc p:last-child{font-size:16px}
+.tb{grid-area:tb;font-size:12px;line-height:1.35}.tb div{padding:3px 12px}.tb b{font-size:14px}#teach{border:0;grid-area:te;min-height:30px;font-size:14px;white-space:nowrap}#eview{grid-area:ev;min-height:30px;font-size:14px;text-align:right}#std{grid-area:std;font-size:13px;line-height:1.4;padding-bottom:5px;border-top:0;max-height:96px;overflow:auto}
+@container (max-height:430px){.bp .in{grid-template-rows:auto auto auto auto minmax(0,1fr) auto auto auto;grid-template-areas:"hd tabs tabs" "fig fig what" "fig fig law" "fig fig lv" "calc calc calc" "tb tb tb" "te te ev" "std std std"}#fig{height:clamp(84px,26cqh,150px)}#what{align-self:end;padding-left:4px}#law{padding-left:4px;font-size:18px}.lv{margin:4px 10px 6px 4px}.lv button{font-size:14px}#std{max-height:62px}}
+/* 1) 가로로 긴 화면: 왼쪽 게임판, 오른쪽 설계도와 조작판 */
+.main{--w:min(100cqw - 390px,(100cqh - 90px)*2);grid-template-columns:var(--w) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;grid-template-areas:"crt bp" "crt desk" "bar desk"}
+.desk{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}.desk .g{order:3}.fire{order:4}
+#dial{aspect-ratio:2.75;max-height:150px}.desk .g>.t{display:none}
+/* 2) 보통 가로 화면: 조작판을 게임판 아래로 */
+@media(max-aspect-ratio:187/100){.main{--w:min(100cqw - max(330px,25cqw),(100cqh - 246px)*2);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"crt bp" "bar bp" "desk bp"}.desk{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1.2fr) auto;max-height:230px}.desk .g,.fire{order:0}}
+/* 교실 TV 같은 큰 화면은 글씨도 크게 */
+@media(min-width:1600px) and (min-height:860px){.main{--w:min(100cqw - 480px,(100cqh - 110px)*2)}.log{font-size:20px;height:58px}.goals{font-size:17px;height:30px}.hud dd{font-size:24px}.hud dt{font-size:14px}.hud div{min-width:88px}.opt button{font-size:17px;min-height:46px}#fuse{height:24px}
+.desk .t{font-size:20px}.step output,.hv output{font-size:26px}.pl button{font-size:18px}.pl small{font-size:15px}.pl{flex-basis:110px}#go{width:124px;height:124px;font-size:31px}.bp .in{grid-template-columns:110px calc(42% - 110px) minmax(0,1fr)}.bp header h2{font-size:25px}.tabs button{min-height:46px;font-size:23px}#law{font-size:27px}#what{font-size:17px}.lv button{font-size:18px;min-height:42px}#calc{font-size:19px}#calc p:last-child{font-size:21px}.tb{font-size:15px}.tb b{font-size:18px}#teach,#eview{font-size:16px}#std{font-size:15px;max-height:150px}}
+@media(min-width:1600px) and (min-height:860px) and (max-aspect-ratio:187/100){.main{--w:min(100cqw - 480px,(100cqh - 292px)*2)}.desk{max-height:270px}}
+/* 3) 정사각형에 가깝거나 세로로 긴 화면: 아래쪽을 조작판과 설계도로 나눔 */
+@media(max-aspect-ratio:117/100){.main{--w:min(100cqw,(100cqh - 376px)*2);grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"crt crt" "bar bar" "desk bp"}.desk{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);max-height:none}.desk .g{order:3}.fire{order:4}.opt #lim span{display:none}.opt button{padding:0 9px}.hud div{min-width:58px;padding-inline:7px}#go{width:104px;height:104px}}
+@media(min-width:620px) and (max-width:760px){.step{grid-template-columns:34px 1fr 34px}.step output,.hv output{font-size:18px}.desk{gap:8px 10px}#res{background:rgba(8,12,12,.95)}}
+@container (max-height:335px){.tb{display:none}#calc p{padding:4px 0}#calc p:last-child{font-size:15px}}
+/* 4) 휴대폰 */
+@media(max-width:619px){.cab{gap:6px;padding:6px 8px 8px}.sign{gap:5px 8px}.sign h1{font-size:21px;padding:4px 12px 2px}.hud{width:100%;gap:4px;order:2}.hud div{flex:1 1 0;min-width:0;padding:1px 2px 2px}.hud dt{font-size:11px;letter-spacing:-.04em}.hud dd{font-size:17px}
+.opt{order:1;gap:4px}.opt button{padding:0 7px;font-size:13px;min-height:36px}.opt #lim span{display:none}#arw,#slow{display:none}
+.main{--w:100cqw;gap:6px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr);grid-template-areas:"crt" "bar" "desk" "bp"}.crt{border-width:5px}
+.log{font-size:14px;height:42px;padding:0 9px}.goals{font-size:12.5px;gap:2px 9px;justify-content:space-between;height:20px;margin-top:4px}.goals b{display:none}.goals span{gap:3px}.goals svg{width:16px;height:16px}
+.desk{padding:7px 8px;gap:6px 8px;grid-template-columns:minmax(0,1fr) auto}.desk .g{display:none}.fa{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px;grid-template-areas:"a b" "c d"}.fa .t#la{grid-area:a}.fa .hv{grid-area:b}.fa .step{grid-area:c}.fa input{grid-area:d;align-self:center}.desk .t{font-size:14px}.step button{height:38px;min-height:38px}.step output,.hv output{font-size:18px}
+#fl2{display:none}.pl{flex:none}.pl button{padding:22px 1px 2px;background-size:100% 18px;font-size:13px;min-height:58px}.pl small{font-size:11.5px}#go{width:66px;height:66px;font-size:18px;border-width:5px}
+.bp{padding:4px}.bp .in{grid-template-columns:64px calc(38% - 64px) minmax(0,1fr)}.bp header h2{font-size:16px}#calc{font-size:14px}#calc p{padding:3px 0}#calc p:last-child{font-size:14px}
+#res{background:#0B1011;border-bottom:3px solid var(--brass)}#ov{gap:5px}#ovp{display:none}.zs{border-width:2px}.zs button{min-height:38px}#zn{line-height:1.25}.crt .coin{padding:7px 13px;min-height:38px}.pin{width:20px;font-size:12px;box-shadow:0 0 0 2px var(--blue);border-width:1px}.tabs button{min-height:32px}.pl button{min-height:54px}}
+@media(max-width:619px) and (max-height:700px){.goals{display:none}#calc p{padding:2px 0}}
+@container (max-height:250px){#fig,#what,.tb,#teach{display:none}.bp .in{grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"hd tabs tabs" "law law lv" "calc calc calc"}#law{align-self:center;font-size:15px;padding-inline:8px 2px}.lv{margin:3px 8px 0 2px}.lv button{min-height:30px;font-size:13px}#std,#eview{display:none}}
+}
+/* 공장 지도 창 */
+#mapw{position:fixed;inset:0;z-index:15;overflow:auto;background:linear-gradient(#20282A,#0F1415);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:safe center}#mapw[hidden]{display:none}#mapx{position:fixed;right:16px;top:12px;z-index:1;padding:8px 22px}
+.fac,#eng{border:0!important;background:none!important;padding:16px clamp(12px,1.6vw,28px)!important}.fac h2,#eng h2{font-size:clamp(22px,2.4vw,32px)!important}.fac>p{margin:4px 0 10px!important;font-size:14px;line-height:1.45}#rank{margin:0 0 12px!important;padding:5px 14px!important}#rank svg{width:34px;height:auto}#rank b{font-size:20px!important}
+#mapw .rooms{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 10px}.rooms svg{height:clamp(52px,11vh,120px);width:auto!important;max-width:100%!important}.rooms i{margin-top:0!important;font-size:13px!important}.rooms h3{font-size:18px!important;margin-top:2px!important}.rooms p{font-size:13px!important;line-height:1.35}.rooms .mc{margin-top:2px!important;font-size:14px}.rooms .mc svg{width:20px!important;height:20px}.rooms button{margin-top:4px!important;min-height:38px;font-size:16px!important}#wipe{margin-top:12px!important;min-height:36px}
+#eng{padding-top:16px!important}#eng>p{margin:2px 0 8px!important}#erep{margin-top:8px!important;font-size:18px}#map{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important;margin-top:12px!important}#map h3{font-size:16px!important;margin-bottom:5px!important}#map button{grid-template-columns:24px 1fr!important;gap:0 4px!important;padding:3px 7px!important;font-size:14px;line-height:1.25}#map button i{grid-column:2}#map b{font-size:18px!important;grid-row:1/3}
+.fac{display:grid;grid-template-columns:auto 1fr;gap:0 14px;align-content:start}.fac>*{grid-column:1/-1}.fac h2,.fac>p,#eng h2{padding-right:96px}#rank{grid-column:1!important;grid-row:3}#wipe{grid-column:2!important;grid-row:3;justify-self:start;align-self:center;margin:0 0 12px!important}#mapw .rooms{grid-row:4}#mapw article{display:grid;justify-items:center;grid-template-rows:auto auto 1fr auto auto}
+@media(max-width:859px){#mapw{grid-template-columns:minmax(0,1fr);align-content:start}.rooms svg{height:clamp(44px,7vh,90px)}#eng{padding:4px 12px 14px!important}#eng h2{font-size:19px!important}.rooms p{display:none}#engs{display:none}.rooms svg{height:clamp(40px,6vh,76px)}.fac>p{display:none}#rank{margin-top:8px!important}}
+@media(max-width:619px){#rank{grid-column:1/-1!important}#rank span{font-size:14px}#wipe{grid-row:5!important;grid-column:1/-1!important;margin:12px 0 0!important}.rooms p{display:none}.rooms h3{font-size:15px!important}.rooms i{font-size:11px!important}.rooms button{padding:6px 8px!important;font-size:14px!important}#mapw .rooms{gap:10px 6px}#mapx{top:8px;right:8px;font-size:16px;padding:6px 14px}}
+@media print{.cab,.fit,.main{display:block!important;height:auto!important}.crt{width:100%}#mapw{display:none!important}.main>*,.left>*{margin-bottom:10px}}
 </style>
 <div id="fin" hidden role="dialog" aria-modal="true" aria-label="엔딩, 거인이 깨어난다">
 <div id="fst0"><canvas id="fc" role="img" aria-label="멈춘 대기관을 심장으로 가진 거대 로봇이 깨어나 일어서는 장면"></canvas>
@@ -659,11 +724,12 @@ function setZone(z){zone=z;info=z>1?ZN[z].info:z?info1:info0;sel=0;const e=$('hh
 $('ovp').textContent=o.goal;$('zn').firstChild.textContent=o.n;$('zn').lastChild.textContent=o.u;pt=[];rec=[];loadBest();if(z<2)plates();else{U={...o.def}}}
 const ORD=[0,2,3,1,4,5,6,7];
 const menu=z=>{mode='';jobs=null;clearTimeout(cardT);$('res').hidden=true;score=0;fuse=3;cleared=false;$('go').textContent='발사';ri=z===7?q7:0;setZone(z);time=tl();if(z>1)Z().enter?.(R());$('ovh').textContent=z===7?`${q7+1}단계 ${NM[q7]}`:'동력 코어를 도킹시켜라';if(z===7)$('ovp').textContent='단계를 깰 때마다 멈춘 대기관의 부품이 하나씩 복원됩니다.';$('arc').textContent='아케이드 시작';$('ov').hidden=false;home();hud();say('시험대 준비 완료.')};
-const turn=d=>menu(ORD[(ORD.indexOf(zone)+d+8)%8]);$('zp').onclick=()=>turn(-1);$('zq').onclick=()=>turn(1);let limit=60;try{limit=+localStorage.newtonLimit||60}catch(e){}const limT=()=>$('lim').textContent=`제한 시간 ${limit}초`;$('lim').onclick=()=>{limit=limit===60?90:limit===90?120:60;try{localStorage.newtonLimit=limit}catch(e){}limT();if(!mode||(!busy&&!cleared)){time=tl();hud()}};
-$('zb').onclick=()=>menu(zone);
+const turn=d=>menu(ORD[(ORD.indexOf(zone)+d+8)%8]);$('zp').onclick=()=>turn(-1);$('zq').onclick=()=>turn(1);let limit=60;try{limit=+localStorage.newtonLimit||60}catch(e){}const limT=()=>$('lim').innerHTML=`<span>제한 시간 </span>${limit}초`;$('lim').onclick=()=>{limit=limit===60?90:limit===90?120:60;try{localStorage.newtonLimit=limit}catch(e){}limT();if(!mode||(!busy&&!cleared)){time=tl();hud()}};
+const mapOpen=()=>{menu(zone);$('mapw').hidden=false;board();$('mapx').focus({preventScroll:true})},mapClose=()=>{$('mapw').hidden=true;$('arc').focus({preventScroll:true})};$('zb').onclick=mapOpen;$('mapx').onclick=mapClose;
+$('mapw').onkeydown=e=>{if(e.key==='Escape')mapClose();if(e.key==='Tab'){const b=[...$('mapw').querySelectorAll('button')].filter(x=>x.offsetParent),i=b.indexOf(document.activeElement);if(e.shiftKey?i<=0:i===b.length-1){e.preventDefault();b[e.shiftKey?b.length-1:0].focus()}}};
 $('wm').onclick=()=>wt(-.5);$('wp').onclick=()=>wt(.5);$('hh').oninput=e=>{if(busy||cleared)e.target.value=zone>1?U.b:zone?gt:h;else ht(+e.target.value)};
 const onward=()=>{if(wakeUp){wakeUp=false;playEnd()}else next()};$('go').onclick=()=>cleared?onward():fire();$('rn').onclick=onward;$('rr').onclick=()=>{clearTimeout(cardT);$('res').hidden=true;if(mode==='a'&&zone!==7)score=Math.max(0,score-lastSum);cleared=false;tries=0;time=tl();$('go').textContent='발사';home();hud();say(brief())};
-$('map').onclick=e=>{const b=e.target.closest('button');if(!b)return;q7=+b.dataset.i;menu(7);scrollTo({top:0,behavior:still?'auto':'smooth'})};let wipe=0;$('wipe').onclick=e=>{const b=e.currentTarget;if(!wipe){wipe=1;b.textContent='한 번 더 누르면 모두 지워집니다';setTimeout(()=>{wipe=0;b.textContent='훈장 기록 지우기'},4000);return}wipe=0;MEM={m:{},b:{}};try{localStorage.newtonMedals=JSON.stringify(MEM)}catch(e){}b.textContent='훈장 기록 지우기';q7=0;menu(zone)};
+$('map').onclick=e=>{const b=e.target.closest('button');if(!b)return;q7=+b.dataset.i;menu(7);mapClose()};let wipe=0;$('wipe').onclick=e=>{const b=e.currentTarget;if(!wipe){wipe=1;b.textContent='한 번 더 누르면 모두 지워집니다';setTimeout(()=>{wipe=0;b.textContent='훈장 기록 지우기'},4000);return}wipe=0;MEM={m:{},b:{}};try{localStorage.newtonMedals=JSON.stringify(MEM)}catch(e){}b.textContent='훈장 기록 지우기';q7=0;menu(zone)};
 $('arc').onclick=()=>begin('a');$('prac').onclick=()=>begin('p');
 const tog=(i,f)=>$(i).onclick=e=>e.currentTarget.setAttribute('aria-pressed',f());tog('slow',()=>slow=!slow);tog('arw',()=>arr=!arr);tog('snd',()=>sound=!sound);
 $('lv').onclick=e=>{const b=e.target.closest('button');if(!b)return;lev=+b.dataset.l;[...$('lv').children].forEach(q=>q.setAttribute('aria-pressed',q===b));panel()};
@@ -695,7 +761,7 @@ const EP=[['받침대','<path d="M40 288h1120v22H40zM80 310h60v14H80zM1060 310h6
 ['중앙 계기','<circle cx="1064" cy="58" r="44" fill="#C9983A" stroke="#F3D58A" stroke-width="4"/><circle cx="1064" cy="58" r="35" fill="#F1EDE0"/><path d="M1064 58l22-20M1036 70l5-2M1064 28v6M1092 70l-5-2" stroke="#C22A1C" stroke-width="5"/>']];
 const engine=(nw=-1)=>{const all=restored()===15;return `<svg viewBox="0 0 1200 330" class="eng${all?' run':''}" role="img" aria-label="대기관 복원도, 부품 15개 중 ${restored()}개 복원">${EP.map((p,i)=>`<g class="${med(7,i)[0]?i===nw?'new':'':'off'}"><title>${p[0]}</title>${p[1]}</g>`).join('')}</svg>`};
 function board(){const n=total(),r=rankOf(n),nx=RANK.find(a=>a[0]>n);$('rank').innerHTML=`${cogI(1,46)}<div><b>${r[1]}</b><span>톱니 훈장 ${n}개 / ${TMAX()}개${nx?`, ${nx[1]}까지 ${nx[0]-n}개`:', 모든 칭호 달성'}</span></div>`;document.querySelectorAll('#rooms article').forEach((a,i)=>{const z=ORD[i],p=a.querySelector('.mc');p.innerHTML=`${cogI(zsum(z)===rlen(z)*3,22)} ${zsum(z)} / ${rlen(z)*3}`});
-$('eng').hidden=zone!==7;$('erep').hidden=restored()<15;$('eview').hidden=!(teach&&zone===7);if(zone===7){$('engs').innerHTML=engine();$('engt').textContent=restored()===15?'대기관이 다시 움직입니다':`부품 ${restored()} / 15 복원`;$('map').innerHTML=[0,5,10].map(s=>`<div><h3>${chap(s)}</h3>${[0,1,2,3,4].map(j=>{const i=s+j,m=med(7,i),o=open7(i);return`<button data-i="${i}" class="${m[0]?'ok':''}${o?'':' lk'}" aria-pressed="${i===ri}" aria-label="${i+1}단계 ${NM[i]}, 훈장 ${msum(m)}개${o?'':', 아케이드 잠김'}"><b>${i+1}</b><span>${NM[i]}</span><i>${[0,1,2].map(q=>cogI(m[q],18)).join('')}</i></button>`}).join('')}</div>`).join('')}}
+$('erep').hidden=restored()<15;$('eview').hidden=!(teach&&zone===7);if(zone===7||!$('mapw').hidden){$('engs').innerHTML=engine();$('engt').textContent=restored()===15?'대기관이 다시 움직입니다':`부품 ${restored()} / 15 복원`;$('map').innerHTML=[0,5,10].map(s=>`<div><h3>${chap(s)}</h3>${[0,1,2,3,4].map(j=>{const i=s+j,m=med(7,i),o=open7(i);return`<button data-i="${i}" class="${m[0]?'ok':''}${o?'':' lk'}" aria-pressed="${zone===7&&i===ri}" aria-label="${i+1}단계 ${NM[i]}, 훈장 ${msum(m)}개${o?'':', 아케이드 잠김'}"><b>${i+1}</b><span>${NM[i]}</span><i>${[0,1,2].map(q=>cogI(m[q],18)).join('')}</i></button>`}).join('')}</div>`).join('')}}
 function award(acc,sum){lastSum=sum;wakeUp=false;const g=[1,acc>=400?1:0,zone===7&&R().g3==='time'?(time>tl()/2?1:0):tries===0?1:0],k9=mkey(),old=med(zone,ri),r0=rankOf(total())[1],had=old[0];if(mode==='a'){MEM.m[k9]=old.map((v,i)=>v||g[i]?1:0);MEM.b[k9]=Math.max(MEM.b[k9]||0,sum);try{localStorage.newtonMedals=JSON.stringify(MEM)}catch(e){}}
 const r1=rankOf(total())[1],L9=goalList(),nw=mode==='a'?g.map((v,i)=>v&&!old[i]):[0,0,0],part=zone===7&&mode==='a'&&!had;goals();board();if(zone===7){score=total7();best=MEM.b[k9]||0;hud()}
 const show=()=>{if(!cleared)return;$('rh').textContent=zone===7&&restored()===15&&part?'대기관 완전 복원!':part?`${EP[ri][0]} 복원!`:zone===7?'가동 성공!':'도킹 성공!';$('rm').innerHTML=L9.map((t,i)=>`<li class="${g[i]?'on':''}" style="animation-delay:${.15+i*.28}s">${cogI(g[i],52)}<span>${t}</span>${nw[i]?'<em>새 훈장</em>':''}</li>`).join('');$('rp').textContent=mode==='a'?`${sum}점${r1!==r0?`. 새 칭호: ${r1}!`:`. 훈장 ${total()}개, ${r1}`}`:'연습에서는 훈장이 기록되지 않습니다. 아케이드로 도전해 보세요.';$('re').innerHTML=zone===7?engine(part?ri:-1):'';wakeUp=zone===7&&part&&restored()===15;$('rn').textContent=wakeUp?'거인 깨우기':ri<rlen()-1?'다음 단계':'결과 보기';if(wakeUp)$('go').textContent='깨우기';$('res').hidden=false;$('rn').focus({preventScroll:true});[523,659,784,1047].slice(0,1+msum(g)).forEach((f,i)=>setTimeout(()=>snd(f,.3),150+i*280))};clearTimeout(cardT);cardT=setTimeout(show,still?50:1500)}
@@ -710,7 +776,7 @@ const RM=[['기중기실','힘의 작용','중력, 탄성력, 마찰력, 부력'
 RM.splice(1,0,['부양실','힘의 작용','탄성력, 부력, 힘의 평형',['#5FB9C4','#123243'],'<path d="M100 10l-18 8l36 10l-36 10l36 10l-36 10l36 10l-18 8" fill="none" stroke="#D5DEDA" stroke-width="6"/><path d="M58 78h84v12H58z" fill="#C9983A"/><path d="M97 90h7v34h-7z" fill="#8A9896"/><path d="M10 116h180v90H10z" fill="#2F8FB0" opacity=".75"/><rect x="78" y="124" width="44" height="42" rx="8" fill="#B45A33" stroke="#4A1B0D" stroke-width="3"/>']);
 RM.forEach((r,i)=>r[5]=ORD[i]);RM[0][2]='중력, 마찰력, 힘의 평형';
 $('rooms').innerHTML=RM.map((r,i)=>`<article><svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="g${i}" x2="0" y2="1"><stop stop-color="${r[3][0]}"/><stop offset="1" stop-color="${r[3][1]}"/></linearGradient><clipPath id="k${i}"><circle cx="100" cy="100" r="78"/></clipPath></defs><circle cx="100" cy="100" r="97" fill="#6E4A12"/><circle cx="99" cy="98" r="94" fill="#C9983A"/><circle cx="100" cy="100" r="81" fill="#14191A"/><g clip-path="url(#k${i})"><rect width="200" height="200" fill="url(#g${i})"/>${r[4]}<path d="M30 70L90 14L120 14L36 100z" fill="#fff" opacity=".13"/></g>${Array.from({length:8},(_,j)=>`<circle cx="${100+88*Math.cos(j*TAU/8+.39)}" cy="${99+88*Math.sin(j*TAU/8+.39)}" r="4.5" fill="#FBE9B4" stroke="#6E4A12" stroke-width="2"/>`).join('')}</svg><h3>${r[0]}</h3><p><b>${r[1]}</b><br>${r[2]}</p><p class="mc"></p>${r[5]!=null?`<button data-z="${r[5]}">들어가기</button>`:''}</article>`).join('');
-$('rooms').onclick=e=>{const b=e.target.closest('button');if(b){menu(+b.dataset.z);scrollTo({top:0,behavior:still?'auto':'smooth'})}};
+$('rooms').onclick=e=>{const b=e.target.closest('button');if(b){menu(+b.dataset.z);mapClose()}};
 /* ========== 엔딩: 거인이 깨어난다 ========== */
 let cine=false,ft=0,fa=0,fs=[],fcapN=-1,fback=null,fk=1;const FC=$('fc'),fq=FC.getContext('2d'),FEND=36,ramp=(a,b)=>ease(clamp((ft-a)/(b-a),0,1));
 const CAPS=[[0,'마지막 부품이 제자리에 들어갔습니다.'],[2.6,'불이 기체를 데우고, 기체가 피스톤을 밀어 올립니다.'],[6,'바퀴가 돌자 전기가 관을 따라 흘러갑니다.'],[9.6,'그런데 이 기관은 방을 채운 기계가 아니었습니다.'],[13,'거인의 심장이었습니다.'],[16.2,'오래 잠들었던 눈에 빛이 들어옵니다.'],[20.4,'거대한 몸이 천천히 일어섭니다.'],[27.2,'거인이 손을 내밉니다. 당신이 옮겨 온 그 동력 코어입니다.'],[32,'당신이 이은 힘을, 거인은 기억합니다.']],
@@ -764,7 +830,7 @@ function endClose(){cine=false;humOff();$('fin').hidden=true;document.body.style
 $('fskip').onclick=()=>{ft=FEND;fs=[];finCard()};$('fbk').onclick=endClose;$('fre').onclick=()=>{humOff();playEnd()};$('fsnd').onclick=()=>{sound=!sound;$('fsnd').setAttribute('aria-pressed',sound);$('snd').setAttribute('aria-pressed',sound);sound?humOn():humOff()};
 $('fin').onkeydown=e=>{if(e.key==='Escape')endClose();if(e.key==='Tab'){const b=[...$('fin').querySelectorAll('button')].filter(x=>x.offsetParent);const i=b.indexOf(document.activeElement);e.preventDefault();b[(i+(e.shiftKey?b.length-1:1))%b.length].focus()}};
 const fro=new ResizeObserver(()=>{if(cine)finSize()});fro.observe(FC);const shots=()=>[$('cv'),$('dial')];addEventListener('beforeprint',()=>shots().forEach(a=>{if(a?.tagName!=='CANVAS'||a.previousElementSibling?.className==='pshot')return;const m=new Image();m.className='pshot';m.alt='';m.src=a.toDataURL();a.before(m)}));addEventListener('afterprint',()=>document.querySelectorAll('.pshot').forEach(m=>m.remove()));
-$('eview').onclick=playEnd;$('erep').onclick=playEnd;
+$('eview').onclick=playEnd;$('erep').onclick=()=>{mapClose();playEnd()};
 /* ---------- 반복 ---------- */
 let last=0,puff=0,dt0=0;
 function loop(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;if(jobs){const j=jobs;j.t=Math.min(j.dur,j.t+dt*(slow?.28:.9));j.fn(j.t);if(j.t>=j.dur){if(jobs===j)jobs=null;j.res()}}
@@ -773,11 +839,12 @@ puff+=dt;if(puff>.5){puff=0;steam(1130,356,0,-26,7);if(!zone)steam(20,196,16,-34
 cine?finStep(dt):zone>1?Z().draw(dt):zone?drawG(dt):drawA(dt);if((dt0+=dt)>.06||still){dt0=0;if(busy||zone)dials()}requestAnimationFrame(loop)}
 function save(){window.claude?.hot?.snapshot?.(()=>({mode,ri,score,fuse,time,m,h,fl,zone,gm,gt,U}))}
 const start=d=>{size();limT();time=limit;setZone(d&&ZN[d.zone]?d.zone:0);if(d&&d.U&&zone>1&&d.mode)U=d.U;if(d&&d.mode){({mode,ri,score,fuse,time,m,h,fl}=d);gm=d.gm||0;gt=d.gt??27;$('ov').hidden=true;if(zone===7)q7=ri}home();hud();requestAnimationFrame(loop)};
-const ro=new ResizeObserver(()=>{size();dials()});ro.observe(cv);
+const ro=new ResizeObserver(()=>{size();dials()});ro.observe(cv);ro.observe($('dial'));
 document.fonts?.load('20px "Black Han Sans"','도킹').then(()=>document.fonts.load('20px "Saira Stencil One"','1 m')).then(()=>{size();dials()}).catch(()=>{});
 const hot=window.claude?.hot;hot?.ready?hot.ready(start):start(hot?.data??{});
 }
 </script>
 <script src="../../toolbox-nav.js"></script>
+<script>/* 복귀 링크를 제목 줄 안으로 옮겨 게임을 가리지 않게 함 */addEventListener("DOMContentLoaded",()=>{const a=document.querySelector(".toolbox-back-link");if(a)document.querySelector(".sign").prepend(a)})</script>
 </body>
 </html>
