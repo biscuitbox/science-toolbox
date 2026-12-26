@@ -25,9 +25,10 @@ export function say(text, level = 'main') {
 export const hush = () => synth?.cancel();
 
 export function unlockAudio() { try { audio ??= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch { /* 소리 없이 진행 */ } }
+export const audioContext = () => { unlockAudio(); return audio; };
 export function beep(kind = 'rep') {
   if (!audio || !store.settings.voice) return;
-  const notes = { rep: [[880, 0, 0.09]], tick: [[520, 0, 0.08]], go: [[784, 0, 0.12], [1047, 0.12, 0.22]], miss: [[300, 0, 0.12]], done: [[659, 0, 0.12], [784, 0.12, 0.12], [1047, 0.24, 0.3]] }[kind];
+  const notes = { rep: [[880, 0, 0.09]], tick: [[520, 0, 0.08]], go: [[784, 0, 0.12], [1047, 0.12, 0.22]], miss: [[300, 0, 0.12]], shot: [[660, 0, 0.05], [990, 0.05, 0.06]], bump: [[180, 0, 0.2], [140, 0.12, 0.22]], build: [[523, 0, 0.09], [659, 0.09, 0.09], [784, 0.18, 0.18]], win: [[523, 0, 0.12], [659, 0.12, 0.12], [784, 0.24, 0.12], [1047, 0.36, 0.4]], done: [[659, 0, 0.12], [784, 0.12, 0.12], [1047, 0.24, 0.3]] }[kind];
   for (const [f, at, len] of notes) {
     const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + at;
     o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + len);

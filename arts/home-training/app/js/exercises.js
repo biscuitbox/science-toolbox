@@ -361,7 +361,7 @@ export const EXERCISES = [
 export const byId = Object.assign(Object.create(null), Object.fromEntries(EXERCISES.map(e => [e.id, e])));
 export const CATS = {
   stretch: { name: '스트레칭', note: '몸을 풀고 긴장을 덜어요' },
-  cardio: { name: '유산소·다이어트', note: '숨이 차게 움직여요. 체중 관리에도 도움이 돼요' },
+  cardio: { name: '유산소·다이어트', note: '숨이 차게 움직여요. 심장과 폐를 튼튼하게 해요' },
   strength: { name: '근력', note: '근육에 힘을 길러요' },
 };
 

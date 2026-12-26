@@ -6,14 +6,21 @@ import { lineChart, weekBars } from './charts.js';
 import { unlockAudio, say } from './voice.js';
 import { listCameras } from './camera.js';
 import { Workout } from './workout.js';
+import { gameView, stageOf, settle, defenseResult, endingView, habitCard, habitTable, codeFor, useCode, paintGame } from './game/view.js';
+import { Defense } from './game/defense.js';
+import { fitAmount, levelOf } from './game/rules.js';
+import { GEAR } from './game/data.js';
+import { openLink, linked } from './linkbox.js';
+import { remote } from './camera.js';
+import { TRACKS, loadSong, songName, startMusic, stopMusic, hasBeat } from './music.js';
 import { esc, icon, dateText, minutesText, fmt, signed } from './ui.js';
 
 const main = document.getElementById('main'), stage = document.getElementById('stage'), nav = document.getElementById('nav'), who = document.getElementById('who');
-const TABS = { today: '오늘', workout: '운동', body: '기록', test: '측정', settings: '설정' };
+const TABS = { game: '모험', today: '오늘', workout: '운동', body: '기록', test: '측정', settings: '설정' };
 const LIGHT = { near: '#15272F', far: '#7B9099', work: '#17597D', floor: '#C5D1D6', halo: '#FFFFFF' };
 const catOf = id => byId[id]?.cat;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-let tab = 'today', view = {}, result = null, busy = false;
+let tab = 'game', view = {}, result = null, busy = false;
 
 // ── 인형 그림: data-fig="동작"이면 정지 자세, data-live면 움직임 ──
 const exOf = id => byId[id] ?? TESTS.find(t => t.ex.id === id)?.ex;
@@ -32,26 +39,30 @@ function figures() {
   cancelAnimationFrame(live);
   const all = [...document.querySelectorAll('canvas[data-fig]')], moving = all.filter(c => c.dataset.live !== undefined && !calm.matches);
   all.filter(c => !moving.includes(c)).forEach(c => paint(c, null));
-  const loop = now => { moving.forEach(c => paint(c, now / 1000)); live = moving.length && moving[0].isConnected ? requestAnimationFrame(loop) : 0; };
-  if (moving.length) live = requestAnimationFrame(loop);
+  const loop = now => { if (busy) return; moving.forEach(c => paint(c, now / 1000)); const n = paintGame(main, now); live = (moving.length || (n && !calm.matches)) && !document.hidden ? requestAnimationFrame(loop) : 0; };
+  live = requestAnimationFrame(loop);
 }
 addEventListener('resize', () => figures());
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !busy) figures(); });
 const fig = (id, cls = '', live = false, alt = '') => `<canvas class="fig ${cls}" data-fig="${id}" ${live ? 'data-live' : ''} role="img" aria-label="${esc(alt || exOf(id).name + ' 자세 그림')}"></canvas>`;
 
 const amountText = (ex, n) => `${n}${ex.unit === 'reps' ? '회' : ex.sides === 'each' ? '초씩 좌우' : '초'}`;
 const planOf = id => ROUTINES.find(r => r.id === id) ?? store.routines.find(r => r.id === id);
+/** 지난 기록에 맞춘 루틴: 항목이 [동작, 맞춘 양, 세트, 원래 양]이 된다 */
+const fitPlan = p => (store.settings.auto && !p.single ? { ...p, items: p.items.filter(i => byId[i[0]]).map(([id, n, s = 1]) => [id, fitAmount(id, store.sessions, n).amount, s, n]) } : p);
 const planTime = p => minutesText(estimate(p.items.filter(i => byId[i[0]]), p.rest));
 
 // ── 뼈대 ──
 function render() {
   who.innerHTML = `<label class="sr" for="whoSel">사용할 사람</label><select id="whoSel">${store.profiles.map(p => `<option value="${esc(p.id)}" ${p.id === store.profile.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}<option value="+">+ 사람 추가</option></select>`;
   nav.innerHTML = Object.entries(TABS).map(([k, n]) => `<a href="#${k}" ${k === tab ? 'aria-current="page"' : ''}>${icon(k === 'settings' ? 'gear' : k)}<span>${n}</span></a>`).join('');
-  main.innerHTML = (store.saveFailed ? '<p class="alert">이 브라우저에 기록을 저장하지 못했어요. 시크릿 창이거나 저장 공간이 꽉 찼을 수 있어요.</p>' : '') + (result ? resultView() : { today: todayView, workout: workoutView, body: bodyView, test: testView, settings: settingsView }[tab]());
+  main.innerHTML = (store.saveFailed ? '<p class="alert">이 브라우저에 기록을 저장하지 못했어요. 시크릿 창이거나 저장 공간이 꽉 찼을 수 있어요.</p>' : '') + (view.ending ? endingView() : result ? (result.stage ? defenseResult(result) : resultView()) : { game: () => gameView(view), today: todayView, workout: workoutView, body: bodyView, test: testView, settings: settingsView }[tab]());
   main.querySelectorAll('[data-chart]').forEach(drawChart);
   figures();
 }
+const quietTest = () => { stopMusic(); const b = main.querySelector('[data-musictest]'); if (b) b.textContent = '들어 보기'; };
 const go = t => { if (location.hash === '#' + t) { tab = t; render(); } else location.hash = t; };
-addEventListener('hashchange', () => { if (busy) return; const t = location.hash.slice(1); tab = t in TABS ? t : 'today'; result = null; view = {}; render(); scrollTo(0, 0); main.focus({ preventScroll: true }); });
+addEventListener('hashchange', () => { if (busy) return; stopMusic(); const t = location.hash.slice(1); tab = t in TABS ? t : 'game'; result = null; view = {}; render(); scrollTo(0, 0); main.focus({ preventScroll: true }); });
 
 // ── 오늘 ──
 function suggest() {
@@ -63,18 +74,18 @@ function suggest() {
   return ['morning', '근력과 유산소를 고르게 했어요. 오늘은 풀어 주는 날로 해도 좋아요.'];
 }
 function todayView() {
-  const [auto, why] = suggest(), id = view.plan ?? auto, p = planOf(id), week = weekly(store.sessions, catOf, 1)[0], goal = store.settings.goalMin;
+  const [auto, why] = suggest(), id = view.plan ?? auto, p = fitPlan(planOf(id)), fitted = p.items.some(i => i[3] && i[3] !== i[1]), week = weekly(store.sessions, catOf, 1)[0], goal = store.settings.goalMin;
   const need = !store.profile.birthYear || store.latest('weight') === null;
   return `<div class="two">
     <section class="sheet lead-sheet">
       <p class="over">오늘의 루틴</p><h1>${esc(p.name)}</h1>
-      <p class="muted">${view.plan ? esc(p.note ?? '내가 만든 루틴이에요.') : esc(why)} 약 ${planTime(p)} 걸려요.</p>
+      <p class="muted">${view.plan ? esc(p.note ?? '내가 만든 루틴이에요.') : esc(why)} 약 ${planTime(p)} 걸려요.${fitted ? ' 횟수는 지난 기록에 맞춰 바꿨어요.' : ''}</p>
       ${routineSteps(p)}
       <div class="row start-row"><button class="big" data-start="${p.id}">${icon('camera')}카메라로 시작</button><button class="big ghost" data-try="${p.id}">카메라 없이 체험</button></div>
       <label class="field inline">다른 루틴 <select data-plan>${[...ROUTINES, ...store.routines].map(r => `<option value="${r.id}" ${r.id === id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></label>
     </section>
     <div class="stack">
-      <section class="sheet"><h2>이번 주</h2>
+      ${habitCard()}<section class="sheet"><h2>이번 주</h2>
         <p class="stat"><b>${week.minutes}</b>분 <span>/ 목표 ${goal}분</span></p>
         <div class="meter" role="img" aria-label="목표의 ${Math.min(100, Math.round(week.minutes / goal * 100))}%"><i style="width:${Math.min(100, week.minutes / goal * 100)}%"></i></div>
         <p class="muted">운동 ${week.times}번, 근력 운동을 한 날 ${week.strengthDays}일</p></section>
@@ -83,7 +94,7 @@ function todayView() {
     </div></div>`;
 }
 function routineSteps(p) {
-  return `<ol class="steps">${p.items.filter(i => byId[i[0]]).map(([id, n, s = 1]) => `<li>${fig(id)}<span><b>${byId[id].name}</b><small>${amountText(byId[id], n)}${s > 1 ? ` × ${s}세트` : ''}</small></span></li>`).join('')}</ol>`;
+  return `<ol class="steps">${p.items.filter(i => byId[i[0]]).map(([id, n, s = 1, base = n]) => `<li>${fig(id)}<span><b>${byId[id].name}</b><small>${amountText(byId[id], n)}${n !== base ? ` (${n > base ? '+' : '−'}${Math.abs(n - base)})` : ''}${s > 1 ? ` × ${s}세트` : ''}</small></span></li>`).join('')}</ol>`;
 }
 function calendar() {
   const now = new Date(), y = now.getFullYear(), mo = now.getMonth() + (view.month ?? 0), first = new Date(y, mo, 1), days = new Date(y, mo + 1, 0).getDate();
@@ -120,7 +131,7 @@ function workoutView() {
 }
 const planRow = (r, mine) => `<div class="plan"><div class="grow"><b>${esc(r.name)}</b><small>${esc(r.note ?? r.items.map(i => byId[i[0]]?.name).filter(Boolean).slice(0, 3).join(', '))} · 약 ${planTime(r)}</small></div>${mine === true ? `<button class="small" data-editplan="${r.id}">고치기</button>` : ''}<button class="small" data-open="${r.id}">열기</button></div>`;
 function detail(e) {
-  const n = view.amount ?? e.amount;
+  const n = view.amount ?? (store.settings.auto ? fitAmount(e.id, store.sessions).amount : e.amount);
   return `${fig(e.id, 'large', true, e.name + ' 시범')}<h2>${e.name}</h2><p class="muted">${e.part}${e.prop ? ` · 준비물 ${e.prop}` : ''} · ${e.view === 'side' ? '옆모습이 보이게' : '카메라를 보고'}${e.frame === 'upper' ? ' · 상체만 보여도 돼요' : ''}</p>
     <ol class="how">${e.how.map(t => `<li>${t}</li>`).join('')}</ol><p class="care">${e.care}</p>
     <div class="row"><label class="field inline">${e.unit === 'reps' ? '횟수' : '시간(초)'} <input type="number" data-amount min="${e.unit === 'reps' ? 1 : 5}" max="${e.unit === 'reps' ? 200 : 300}" value="${n}" inputmode="numeric"></label></div>
@@ -190,7 +201,7 @@ function bodyView() {
       ${store.body.length ? `<div class="tabs" role="group" aria-label="그래프 기간">${RANGES.map(([d, n]) => `<button data-range="${d}" aria-pressed="${d === view.range}">${n}</button>`).join('')}</div>` : ''}
       ${hide ? '' : chartBox('weight', '몸무게', 'kg')}${chartBox('waist', '허리둘레', 'cm')}
       <section class="sheet"><h2>주별 운동 시간</h2><div data-chart="weeks"></div><p class="muted small-text">${adult === false ? '어린이·청소년은 매일 60분 이상 몸을 움직이는 것이 권장돼요(세계보건기구).' : '성인은 일주일에 중간 세기 유산소 150분 이상, 근력 운동 2일 이상이 권장돼요(세계보건기구).'}</p></section>
-      ${sessionTable()}${bodyTable(hide)}
+      ${sessionTable()}${habitTable()}${bodyTable(hide)}
       <p class="muted small-text">이 화면의 값은 건강을 살피는 참고 자료이고 의학적 진단이 아니에요. 걱정되는 점이 있으면 병원이나 보건 선생님과 상담해요.</p>
     </div></div>`;
 }
@@ -250,6 +261,11 @@ function settingsView() {
     <section class="sheet"><h2>카메라와 인식</h2><label class="field">카메라 <select data-camera><option value="">기본 카메라</option></select></label><p class="muted small-text">카메라 이름은 한 번 허용한 뒤에 보여요.</p>
       <h3>인식 모델</h3>${radio('model', { auto: '자동', full: '정확하게', lite: '빠르게' })}<p class="muted small-text">자동은 정확한 모델로 시작하고, 컴퓨터가 느리면 빠른 모델로 바꿔요. 빠른 모델은 옆모습에서 겹친 다리를 헷갈릴 수 있어요.</p>
       <h3>동작 기준</h3>${radio('level', { easy: '쉬움', normal: '보통', hard: '어려움' })}<p class="muted small-text">한 번으로 세는 데 필요한 깊이와 각도가 달라져요.</p></section>
+    <section class="sheet"><h2>자동 난이도와 디펜스</h2>${check('auto', '지난 기록에 맞춰 목표 횟수 바꾸기')}<p class="muted small-text">두 번 이어서 목표를 다 하고 정확도가 85% 이상이면 조금 올리고, 힘들었으면 조금 내려요. 기본의 절반에서 두 배 사이에서만 바뀌어요.</p>
+      ${check('gameFloor', '디펜스에 바닥 동작도 쓰기 (매트가 있을 때)')}${check('gameBottle', '디펜스에 물병 동작도 쓰기')}${check('quietOnly', '뛰지 않는 동작만')}<h3>물결 사이 쉬는 시간</h3>${radio('gameRest', { 10: '10초', 15: '15초', 30: '30초', 45: '45초' })}</section>
+    <section class="sheet"><h2>박자 음악</h2><p>디펜스할 때 나오는 음악이에요. 박자에 맞춰 움직이면 공격이 조금 세져요.</p>${radio('music', Object.fromEntries(Object.entries(TRACKS).map(([k, t]) => [k, t.name])))}
+      ${s.music === 'mine' ? `<div class="row"><label class="btn ghost filebtn">노래 파일 고르기<input type="file" accept="audio/*" data-song></label><span>${esc(songName() || '아직 고르지 않았어요. 고르기 전에는 수비대 행진이 나와요')}</span></div><label class="field inline">빠르기(1분에 몇 박) <input type="number" data-bpm min="60" max="180" value="${s.bpm}"></label><p class="muted small-text">노래는 이 창을 닫을 때까지만 기억하고 어디에도 보내지 않아요.</p>` : ''}<p class="formnote" role="status" data-songnote></p>${s.music === 'off' ? '' : '<button class="btn ghost" data-musictest>들어 보기</button>'}</section>
+    <section class="sheet"><h2>휴대폰을 카메라나 리모컨으로</h2><p>${linked() ? `휴대폰이 이어져 있어요. ${remote.stream ? '휴대폰 카메라로 동작을 봐요.' : '리모컨으로 쓰고 있어요.'}` : '웹캠이 없거나 멀리서 조작하고 싶을 때, QR 두 번으로 휴대폰을 이어요. 앱을 깔지 않아도 돼요.'}</p><button class="btn ${linked() ? 'danger' : ''}" data-link>${linked() ? '연결 끊기' : '휴대폰 연결하기'}</button></section>
     <section class="sheet"><h2>소리</h2>${check('voice', '음성과 효과음')}${check('countVoice', '횟수를 소리 내어 세기')}<button class="btn ghost" data-saytest>소리 들어 보기</button></section>
     <section class="sheet"><h2>일주일 목표</h2><label class="field inline">운동 시간(분) <input type="number" data-goal min="10" max="1000" step="10" value="${s.goalMin}"></label></section>
     <section class="sheet"><h2>개인정보</h2><p>카메라 영상은 이 컴퓨터 안에서 관절 위치를 찾는 데만 쓰고, 저장하거나 인터넷으로 보내지 않아요. 몸 기록과 운동 기록은 이 브라우저에만 저장돼요. 여럿이 쓰는 컴퓨터라면 다 쓴 뒤 '모든 기록 지우기'를 눌러요.</p>
@@ -262,22 +278,34 @@ async function fillCameras() {
 }
 
 // ── 실행 ──
-async function perform(options) {
-  unlockAudio(); busy = true; cancelAnimationFrame(live);
+async function perform(options, Screen = Workout) {
+  unlockAudio(); stopMusic(); busy = true; cancelAnimationFrame(live);
   document.body.classList.add('working'); stage.hidden = false; behind(true);
   history.pushState({ w: 1 }, '');
-  const w = new Workout(stage, options); addEventListener('popstate', () => w.finish(true), { once: true, signal: (perform.stop = new AbortController()).signal });
+  const w = (perform.now = new Screen(stage, options)); addEventListener('popstate', () => w.finish(true), { once: true, signal: (perform.stop = new AbortController()).signal });
   const res = await w.run();
   close();
   return res;
 }
 async function start(plan, virtual) {
   if (busy) return;
-  plan = { ...plan, items: plan.items.filter(i => byId[i[0]]) };        // 불러온 루틴에 모르는 동작이 있으면 뺀다
+  plan = fitPlan({ ...plan, items: plan.items.filter(i => byId[i[0]]) });        // 불러온 루틴에 모르는 동작이 있으면 뺀다
   if (!plan.items.length) { alert('이 루틴에는 할 수 있는 동작이 없어요.'); return; }
   const res = await perform({ plan, virtual });
   if (!res.virtual && res.results.length) store.addSession({ ts: Date.now(), name: plan.name, total: res.total, active: res.active, kcal: res.kcal, items: res.results });
   result = res.quit && !res.results.length ? null : { res, plan }; render(); scrollTo(0, 0); main.focus({ preventScroll: true });
+}
+/** 휴대폰 리모컨: 운동 중이면 운동 화면에, 아니면 지금 화면의 가장 큰 시작 단추에 */
+function remoteCommand(name) { if (perform.now) perform.now.command(name); else if (name === 'now' && !document.querySelector('dialog[open]')) main.querySelector('[data-play]:not(:disabled), [data-duogo], [data-start], [data-one], [data-close]')?.click(); }
+const remoteStatus = () => (perform.now ? { title: [...stage.querySelectorAll('.w-where > *')].map(e => e.textContent).join(' '), say: stage.querySelector('.w-say p')?.textContent ?? '' } : { title: '각도기 홈트', say: '컴퓨터에서 단계를 고르고 시작을 눌러요.' });
+async function startDefense(id, virtual, mode = 'solo') {
+  if (busy) return;
+  const st = stageOf(id), one = p => ({ id: p.id, name: p.name, level: levelOf(store.gameOf(p.id).xp).level, sessions: store.sessionsOf(p.id), wear: store.gameOf(p.id).wear });
+  const mate = store.profiles.find(p => p.id === view.mate), players = [one(store.profile)];
+  if (mode !== 'solo') players.push(mate ? one(mate) : { id: 'guest', name: '손님', level: 3, sessions: [], wear: { hat: 'hat-cap', suit: 'suit-green' } });
+  const res = await perform({ stage: st, mode, players, virtual }, Defense);
+  result = res.players.some(p => p.items.length) ? { res, stage: st, prize: settle(res, st) } : null;
+  render(); scrollTo(0, 0); main.focus({ preventScroll: true });
 }
 async function startTest(t, virtual) {
   if (busy) return;
@@ -288,10 +316,10 @@ async function startTest(t, virtual) {
 /** 운동 화면이 떠 있는 동안 뒤에 가려진 화면은 누를 수 없게 한다 */
 const behind = on => { for (const el of [main, document.querySelector('.top'), document.querySelector('.skip')]) el.inert = on; };
 function close() {
-  perform.stop.abort(); behind(false); if (history.state?.w) history.back();
+  perform.stop.abort(); perform.now = null; behind(false); if (history.state?.w) history.back();
   stage.hidden = true; document.body.classList.remove('working'); setTimeout(() => { busy = false; }, 100);
 }
-const single = id => { const e = byId[id], n = +main.querySelector('[data-amount]')?.value || e.amount; return { id: 'one', name: e.name, rest: 20, items: [[id, Math.max(1, Math.min(300, n))]], single: true }; };
+const single = id => { const e = byId[id], n = +main.querySelector('[data-amount]')?.value || e.amount; return { id: 'one', name: e.name, rest: 20, items: [[id, Math.max(1, Math.min(300, n)), 1, e.amount]], single: true }; };
 
 main.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -299,7 +327,27 @@ main.addEventListener('click', e => {
   if (has('start')) start(planOf(d.start)); else if (has('try')) start(planOf(d.try), true);
   else if (has('one')) start(single(d.one)); else if (has('onetry')) start(single(d.onetry), true);
   else if (has('test')) startTest(TESTS.find(t => t.id === d.test)); else if (has('testtry')) startTest(TESTS.find(t => t.id === d.testtry), true);
-  else if (has('close')) { result = null; go('today'); }
+  else if (has('close')) { const t = result?.stage ? 'game' : 'today'; result = null; go(t); }
+  else if (has('storyok')) { view.ending = false; store.play(g => { g.story = true; }); result = null; go('game'); }
+  else if (has('ending')) { view.ending = true; render(); scrollTo(0, 0); }
+  else if (has('mode')) { view = { mode: d.mode }; render(); }
+  else if (has('stage')) { view.stage = d.stage; const y = scrollY; render(); scrollTo(0, y); if (innerWidth <= 900) main.querySelector('.stagecard').scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); }
+  else if (has('nextstage')) { result = null; view = { stage: d.nextstage }; tab = 'game'; history.replaceState(null, '', '#game'); render(); scrollTo(0, 0); }
+  else if (has('play')) startDefense(d.play); else if (has('playtry')) startDefense(d.playtry, true);
+  else if (has('duogo')) startDefense(d.duogo, false, view.duo ?? 'duo'); else if (has('duotry')) startDefense(d.duotry, true, view.duo ?? 'duo');
+  else if (has('duo')) { view.duo = d.duo; render(); }
+  else if (has('claim')) { store.play(g => { if (!g.claimed.includes(d.claim)) { g.claimed.push(d.claim); g.coins += +d.prize; g.xp += 10; } }); const y = scrollY; render(); scrollTo(0, y); }
+  else if (has('water')) { store.setHabit({ water: Math.max(0, Math.min(30, (store.habit()?.water ?? 0) + +d.water)) }); const y = scrollY; render(); scrollTo(0, y); }
+  else if (has('meal')) { store.setHabit({ meals: { [d.meal]: store.habit()?.meals[d.meal] === +d.v ? null : +d.v } }); const y = scrollY; render(); scrollTo(0, y); }
+  else if (has('wear')) { store.play(g => { g.wear[d.wear.split('-')[0]] = d.wear; }); const y = scrollY; render(); scrollTo(0, y); }
+  else if (has('buy')) { const x = GEAR.find(g => g.id === d.buy); store.play(g => { if (g.coins >= x.price && !g.owned.includes(x.id)) { g.coins -= x.price; g.owned.push(x.id); g.wear[x.kind] = x.id; } }); const y = scrollY; render(); scrollTo(0, y); }
+  else if (has('foepick')) { view.foe = d.foepick; const y = scrollY; render(); scrollTo(0, y); if (innerWidth <= 900) main.querySelector('.stagecard')?.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); }
+  else if (has('raidadd')) { if (!result.added) { result.added = store.addRaid(result.prize.reduce((a, p) => a + p.points, 0)); render(); } }
+  else if (has('raidsmall')) document.exitFullscreen?.();
+  else if (has('raidfull')) document.getElementById('raid').requestFullscreen?.().catch(() => {});
+  else if (has('raidend')) { if (confirm('우리 반 토벌을 끝내고 모은 힘을 지울까요? 되돌릴 수 없어요.')) { store.endRaid(); view = { mode: 'raid' }; render(); } }
+  else if (has('link')) openLink({ command: remoteCommand, status: remoteStatus, changed: () => { if (!busy) { const y = scrollY; render(); fillCameras(); scrollTo(0, y); } } });
+  else if (has('musictest')) { if (hasBeat()) stopMusic(); else { unlockAudio(); startMusic(); } b.textContent = hasBeat() ? '멈추기' : '들어 보기'; }
   else if (has('again')) start(result.plan, result.res.virtual);
   else if (has('month')) { view.month = Math.min(0, (view.month ?? 0) + +d.month); render(); }
   else if (has('cat')) { view = { cat: d.cat }; render(); }
@@ -314,7 +362,7 @@ main.addEventListener('click', e => {
   else if (has('removeplan')) { if (confirm('이 루틴을 지울까요?')) { store.removeRoutine(view.edit.id); view = { cat: view.cat }; render(); } }
   else if (has('range')) { view.range = +d.range; const y = scrollY; render(); scrollTo(0, y); }
   else if (has('delbody')) { if (confirm(`${d.delbody} 기록을 지울까요?`)) { store.removeBody(d.delbody); render(); } }
-  else if (has('set')) { store.set(d.set, d.v); render(); fillCameras(); }
+  else if (has('set')) { store.set(d.set, typeof store.settings[d.set] === 'number' ? +d.v : d.v); stopMusic(); const y = scrollY; render(); scrollTo(0, y); fillCameras(); }
   else if (has('saytest')) { unlockAudio(); say('좋아요. 가슴을 세우고 천천히 앉아요.'); }
   else if (has('export')) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([store.export()], { type: 'application/json' })); a.download = `홈트기록-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
   else if (has('wipe')) { if (confirm(`${store.profile.name}의 이름과 몸 기록, 운동 기록, 측정 기록을 모두 지울까요? 내 루틴과 설정은 남아요. 되돌릴 수 없어요.`)) { store.removeProfile(); render(); fillCameras(); } }
@@ -327,6 +375,11 @@ main.addEventListener('change', async e => {
   else if ('hide' in d) { store.set('hideWeight', t.checked); render(); }
   else if ('check' in d) store.set(d.check, t.checked);
   else if ('camera' in d) store.set('camera', t.value);
+  else if ('habit' in d) { store.setHabit({ [d.habit]: t.value }); render(); }
+  else if ('mate' in d) view.mate = t.value;
+  else if ('duostage' in d) { view.duoStage = t.value; render(); }
+  else if ('bpm' in d) { quietTest(); store.set('bpm', Math.max(60, Math.min(180, Math.round(+t.value) || 110))); t.value = store.settings.bpm; }
+  else if ('song' in d && t.files[0]) { const note = main.querySelector('[data-songnote]'); quietTest(); note.textContent = '노래의 빠르기를 찾고 있어요.'; try { const n = await loadSong(t.files[0]); render(); fillCameras(); main.querySelector('[data-songnote]').textContent = `1분에 ${n}박으로 어림했어요. 다르면 숫자를 고쳐 주세요.`; } catch { note.textContent = '이 파일은 재생할 수 없어요. mp3나 m4a 파일을 골라 주세요.'; } }
   else if ('goal' in d) { const n = Math.max(10, Math.min(1000, +t.value || 90)); t.value = n; store.set('goalMin', n); }
   else if ('amount' in d) view.amount = Math.max(1, Math.min(300, +t.value || 1));
   else if ('add' in d && t.value) { const x = byId[t.value]; view.edit.items.push([x.id, x.amount, 1]); render(); }
@@ -341,6 +394,9 @@ main.addEventListener('input', e => { if (e.target.dataset.r === 'name') view.ed
 main.addEventListener('submit', e => {
   e.preventDefault(); const f = new FormData(e.target), v = k => String(f.get(k) ?? '').trim();
   if (e.target.dataset.form === 'profile') { store.editProfile({ name: v('name').slice(0, 20) || '나', birthYear: v('birthYear') ? +v('birthYear') : null, sex: v('sex') || null }); render(); }
+  else if (e.target.dataset.form === 'raid') { store.startRaid({ name: v('name') || '우리 반', goal: Math.max(100, Math.min(1e6, Math.round(+v('goal')) || 3000)) }); render(); }
+  else if (e.target.dataset.form === 'code') { view.raidNote = useCode(v('code')); render(); main.querySelector('[name=code]')?.focus(); }
+  else if (e.target.dataset.form === 'mycode') { result.pick ??= Math.floor(Math.random() * 80000); result.code = codeFor(+v('room'), result.prize, result.pick); render(); main.querySelector('.code')?.scrollIntoView({ block: 'center' }); }
   else { const ok = store.addBody({ date: v('date'), weight: v('weight'), height: v('height'), waist: v('waist'), pulse: v('pulse') }); if (ok) { render(); main.querySelector('[data-form=body] .formnote').textContent = store.saveFailed ? '저장하지 못했어요.' : '기록했어요.'; } else e.target.querySelector('.formnote').textContent = '하나 이상 적어 주세요.'; }
 });
 who.addEventListener('change', e => {
@@ -350,6 +406,6 @@ new MutationObserver(() => { if (tab === 'settings' && !result && main.querySele
 
 // 다른 탭에서 저장했을 때. 적던 내용이 있으면 지워지지 않게 다시 그리지 않는다
 store.onchange = () => { if (!busy && !view.edit && ![...main.querySelectorAll('input:not([type=checkbox]):not([type=file])')].some(i => i.value !== i.defaultValue)) render(); };
-tab = location.hash.slice(1) in TABS ? location.hash.slice(1) : 'today';
+tab = location.hash.slice(1) in TABS ? location.hash.slice(1) : 'game';
 render();
 document.fonts?.ready.then(() => figures());

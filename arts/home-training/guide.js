@@ -2,6 +2,9 @@
 import { EXERCISES, CATS, byId } from './app/js/exercises.js';
 import { solve, blend, drawFigure, drawProtractor } from './app/js/figure.js';
 import { angle } from './app/js/engine.js';
+import { MONSTERS, GROUPS, SKILLS } from './app/js/game/data.js';
+import { drawMonster } from './app/js/game/art.js';
+import { drawTower } from './app/js/game/castle.js';
 
 const $ = id => document.getElementById(id);
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -20,7 +23,13 @@ const goal = e => {
 };
 $('moveTables').innerHTML = Object.entries(CATS).map(([k, c]) => `<h3>${c.name}</h3><div class="tbl ex"><table><thead><tr><th>자세</th><th>동작</th><th>카메라 방향</th><th>한 번의 기준</th><th>주의</th></tr></thead><tbody>${EXERCISES.filter(e => e.cat === k).map(e => `<tr><td><canvas data-fig="${e.id}" aria-hidden="true"></canvas></td><td><b>${e.name}</b><br>${e.part}</td><td>${e.view === 'side' ? '옆모습' : '정면'}${e.quiet ? '' : '<br>뛰는 동작'}</td><td>${goal(e)}</td><td>${e.care}</td></tr>`).join('')}</tbody></table></div>`).join('');
 
+// ── 디펜스: 탑과 몬스터 ──
+$('towerRows').innerHTML = Object.entries(GROUPS).map(([k, t]) => `<tr><td><canvas data-tower="${k}" aria-hidden="true"></canvas></td><td><b>${t.tower}</b><br>${t.name} 기술</td><td>${t.how}</td><td>${[...new Set(Object.entries(SKILLS).filter(([, s]) => s.group === k).map(([id]) => byId[id].name))].join(', ')}</td></tr>`).join('');
+$('foeGrid').innerHTML = Object.entries(MONSTERS).map(([id, m]) => `<div><canvas data-foe="${id}" aria-hidden="true"></canvas><b>${m.name}</b><small>${m.about}</small></div>`).join('');
+
 function pictures() {
+  for (const cv of document.querySelectorAll('canvas[data-foe]')) { const id = cv.dataset.foe, [c, w, h] = fit(cv); drawMonster(c, id, { x: w / 2, y: h * 0.94, size: Math.min(h * 0.78, w / (id === 'whale' ? 2 : 1.7)), t: 0, mood: 'idle' }); }
+  for (const cv of document.querySelectorAll('canvas[data-tower]')) { const [c, w, h] = fit(cv); drawTower(c, cv.dataset.tower, w / 2, h * 0.97, h * 0.8); }
   for (const cv of document.querySelectorAll('canvas[data-fig]')) {
     const e = byId[cv.dataset.fig], [c, w, h] = fit(cv);
     drawFigure(c, solve(e.demo.frames[1][2], e.view), { x: 0, y: 0, w, h }, colors(), { work: e.work, bounds: e.demo.bounds, prop: { wall: e.demo.wall, chair: e.demo.chair, bottle: e.bottle } });

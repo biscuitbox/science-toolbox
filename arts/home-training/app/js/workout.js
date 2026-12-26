@@ -1,14 +1,13 @@
 // 운동 화면: 자리 잡기 → 3초 세기 → 동작 → 쉬기 → … → 끝
 import { BodyReader, Judge, visibility } from './engine.js';
-import { solve, poseAt, drawFigure, drawProtractor } from './figure.js';
-import { byId, SIDE, arcs } from './exercises.js';
+import { solve, poseAt, drawFigure } from './figure.js';
+import { C, fit, drawBody } from './mirror.js';
+import { byId, SIDE } from './exercises.js';
 import { say, beep, hush, countWord } from './voice.js';
 import { CameraSource, VirtualSource } from './camera.js';
 import { store } from './store.js';
 import { icon, esc } from './ui.js';
 
-const C = { bg: '#101D24', near: '#F4F7F5', far: '#6F8B97', work: '#6FD0F2', floor: '#6F8B97', good: '#6FD0F2', fix: '#FFB454', line: '#6F8B97', halo: '#101D24' };
-const BONES = [['shoulderL', 'shoulderR'], ['hipL', 'hipR'], ['shoulderL', 'hipL'], ['shoulderR', 'hipR'], ['shoulderL', 'elbowL'], ['elbowL', 'wristL'], ['shoulderR', 'elbowR'], ['elbowR', 'wristR'], ['hipL', 'kneeL'], ['kneeL', 'ankleL'], ['ankleL', 'toeL'], ['hipR', 'kneeR'], ['kneeR', 'ankleR'], ['ankleR', 'toeR']];
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -17,7 +16,7 @@ export class Workout {
   constructor(root, { plan, test, virtual }) {
     this.root = root; this.plan = plan; this.test = test; this.virtual = virtual;
     this.queue = test ? [{ ex: test.ex, amount: test.ex.amount, set: 1, sets: 1 }]
-      : plan.items.flatMap(([id, amount, sets = 1]) => Array.from({ length: sets }, (_, i) => ({ ex: byId[id], amount, set: i + 1, sets })));
+      : plan.items.flatMap(([id, amount, sets = 1, base = amount]) => Array.from({ length: sets }, (_, i) => ({ ex: byId[id], amount, base, set: i + 1, sets })));
     this.index = 0; this.results = []; this.total = 0; this.active = 0; this.kcal = 0;
     this.level = store.settings.level; this.reader = new BodyReader(); this.state = 'load'; this.samples = [];
   }
@@ -66,7 +65,7 @@ export class Workout {
     this.ui = { box: $('.w'), step: $('.w-step'), fps: $('.w-fps'), over: $('.w-over'), view: $('.w-view'), demo: $('.w-demo'), name: $('.w-name'), num: $('.w-num'), goal: $('.w-goal'), bar: $('.w-bar i'), say: $('.w-say'), text: $('.w-say p'), mark: $('.w-mark'), pause: $('[data-do=pause]') };
     this.root.onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.do) ({ pause: () => this.pause(), skip: () => this.skip(), end: () => this.askEnd(), more: () => { this.until += 10; }, now: () => { this.until = 0; }, retry: () => this.#begin(), virtual: () => { this.virtual = true; this.#layout(); this.#begin(); }, quit: () => this.finish(true), back: () => this.pause() })[b.dataset.do]?.();
+      if (b.dataset.do) this.command(b.dataset.do);
       if (b.dataset.sim) { this.source.setMode(b.dataset.sim); this.root.querySelectorAll('[data-sim]').forEach(x => x.setAttribute('aria-pressed', x === b)); }
       b.blur();
     };
@@ -137,6 +136,8 @@ export class Workout {
     else if (this.state === 'rest') this.#restPanel(); else this.#over(null);
   }
   #pauseButton() { this.ui.pause.innerHTML = this.paused ? `${icon('play')}<span>계속</span>` : `${icon('pause')}<span>멈춤</span>`; }
+  /** 단추와 휴대폰 리모컨이 함께 쓰는 명령 */
+  command(name) { ({ pause: () => this.pause(), skip: () => this.skip(), end: () => this.askEnd(), more: () => { this.until += 10; }, now: () => { this.until = 0; }, retry: () => this.#begin(), virtual: () => { this.virtual = true; this.#layout(); this.#begin(); }, quit: () => this.finish(true), back: () => this.pause() })[name]?.(); }
   askEnd() { if (['load', 'error'].includes(this.state) || (!this.#any && !this.judge)) this.finish(true); else if (!this.paused) this.pause(); }
   skip() {
     if (this.paused || !['place', 'count', 'go', 'rest'].includes(this.state)) return;
@@ -263,7 +264,7 @@ export class Workout {
     this.kept = null;
     if (!j) return;
     const secs = j.hold.all + j.hold.L + j.hold.R;
-    if (j.reps || j.partials || secs >= 1) this.results.push({ ex: ex.id, reps: ex.unit === 'reps' ? j.reps : null, secs: ex.unit === 'hold' ? Math.round(secs) : null, acc: j.accuracy(), faults: { ...j.faultCount } });
+    if (j.reps || j.partials || secs >= 1) this.results.push({ ex: ex.id, reps: ex.unit === 'reps' ? j.reps : null, secs: ex.unit === 'hold' ? Math.round(secs) : null, acc: j.accuracy(), goal: this.item.amount, base: this.item.base ?? this.item.amount, faults: { ...j.faultCount } });
     this.judge = null; this.setTime = 0; this.r = null; this.faultJoints = null;
   }
   #setDone() { this.#record(); beep('done'); this.#next(false); }
@@ -298,14 +299,9 @@ export class Workout {
   }
 
   // ── 그리기 ──
-  #fit(canvas) {
-    const r = canvas.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1), w = Math.round(r.width * d), h = Math.round(r.height * d);
-    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-    return [canvas.getContext('2d'), w, h, d];
-  }
   #draw() {
     const { ex } = this.item;
-    const [c, W, H, d] = this.#fit(this.ui.view);
+    const [c, W, H, d] = fit(this.ui.view);
     c.fillStyle = C.bg; c.fillRect(0, 0, W, H);
     const A = this.source?.aspect ?? 16 / 9, h = Math.min(H, W / A), w = h * A, x0 = (W - w) / 2, y0 = (H - h) / 2;
     if (this.virtual) {
@@ -318,27 +314,8 @@ export class Workout {
       c.save(); c.translate(x0 + w, y0); c.scale(-1, 1); c.drawImage(this.source.video, 0, 0, w, h); c.restore();
     }
     const m = this.state === 'rest' ? null : this.m;
-    if (m) {
-      const at = n => ({ x: x0 + w - (m.P[n].x / A) * w, y: y0 + m.P[n].y * h, v: m.P[n].v });
-      const P = Object.fromEntries(Object.keys(m.P).map(n => [n, at(n)])), bad = this.faultJoints ?? new Set();
-      const unit = m.torso * h, thick = Math.max(4 * d, unit * 0.045);
-      c.lineCap = 'round';
-      for (const pass of [0, 1]) for (const [a, b] of BONES) {
-        const weak = Math.min(P[a].v, P[b].v) < 0.45, fix = bad.has(a) || bad.has(b);
-        if (weak && !pass) continue;
-        c.setLineDash(pass && fix ? [14 * d, 10 * d] : []);
-        c.lineWidth = pass ? thick * (weak ? 0.5 : 1) : thick + 5 * d;
-        c.strokeStyle = pass ? (weak ? C.line : fix ? C.fix : C.good) : C.bg;
-        c.beginPath(); c.moveTo(P[a].x, P[a].y); c.lineTo(P[b].x, P[b].y); c.stroke();
-      }
-      c.setLineDash([]);
-      for (const n of new Set(BONES.flat())) {
-        c.beginPath(); c.arc(P[n].x, P[n].y, thick * 0.75, 0, 7); c.lineWidth = 2 * d;
-        if (P[n].v < 0.45) { c.strokeStyle = C.line; c.stroke(); } else { c.fillStyle = bad.has(n) ? C.fix : C.near; c.fill(); c.strokeStyle = C.bg; c.stroke(); }
-      }
-      if (ex.arc && this.state === 'go') this.#arcs(c, P, m, ex, unit, d);
-    }
-    const [c2, w2, h2] = this.#fit(this.ui.demo);
+    if (m) drawBody(c, m, { x: x0, y: y0, w, h, A, d, bad: this.faultJoints, arc: this.state === 'go' ? { ex, judge: this.judge, r: this.r } : null });
+    const [c2, w2, h2] = fit(this.ui.demo);
     c2.clearRect(0, 0, w2, h2);
     if (h2 > 40) {
       const t = calm.matches ? 0 : performance.now() / 1000, prop = { wall: ex.demo.wall, chair: ex.demo.chair, bottle: ex.bottle };
@@ -347,17 +324,6 @@ export class Workout {
       const opt = { work: ex.work, bounds: ex.demo.bounds, prop };
       if (calm.matches) { drawFigure(c2, solve(demo.frames[0][2], ex.view), { x: 0, y: 0, w: w2 / 2, h: h2 }, C, opt); drawFigure(c2, solve(demo.frames.at(side ? -1 : 1)[2], ex.view), { x: w2 / 2, y: 0, w: w2 / 2, h: h2 }, C, opt); }
       else drawFigure(c2, solve(poseAt(demo, t, ex.view), ex.view), { x: 0, y: 0, w: w2, h: h2 }, C, opt);
-    }
-  }
-  #arcs(c, P, m, ex, unit, d) {
-    const a = ex.arc;
-    const tr = this.judge?.trackers?.slice().sort((x, y) => (y.p ?? 0) - (x.p ?? 0))[0];
-    const sides = a.both ? ['L', 'R'] : a.front ? [ex.sideOf(m)] : [a.bySide ? (tr?.side || this.r?.side || m.S) : m.S];
-    for (const s of sides) {
-      const [p, q, r] = arcs[a.at](s).map(n => P[n]);
-      const numeric = ex.unit === 'reps' && ex.rest > 2 ? this.judge?.target : undefined;
-      const fix = this.faultJoints?.size > 0;
-      drawProtractor(c, [p.x, p.y], [q.x, q.y], [r.x, r.y], { radius: unit * 0.36, color: fix ? C.fix : C.good, track: C.near, target: a.target ?? numeric, lineWidth: Math.max(6 * d, unit * 0.06), reached: (this.r?.progress ?? 0) >= 0.96, dashed: fix });
     }
   }
 }

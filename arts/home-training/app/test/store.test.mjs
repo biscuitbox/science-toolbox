@@ -22,5 +22,11 @@ assert.equal(b.addTest('chair', 12), 12); assert.equal(b.addTest('chair', 9), 12
 b.import(JSON.stringify({ version: 1, profiles: [{ id: 'p1', name: 'x' }], settings: { goalMin: 0, constructor: 'x' } })); assert.equal(b.settings.goalMin, 90);
 b.import(JSON.stringify({ version: 1, profiles: [{ id: 'p1', name: 'x' }], body: { p1: [{ date: '2026-99-99', weight: 60 }, { date: '2026-02-28', weight: 60 }] }, settings: { level: 'zzz' }, routines: [{ id: 'r1', name: '빈 것', items: [] }] }));
 assert.equal(b.body.length, 1); assert.equal(b.settings.level, 'normal'); assert.equal(b.routines.length, 0);
+b.play(g => { g.xp += 50; g.stars.blanket1 = 3; g.claimed.push('d:2026-12-26:leg'); }); b.setHabit({ sleep: 7.5 }, '2026-12-26'); b.setHabit({ meals: { b: 2 } }, '2026-12-26'); b.setHabit({ water: 99 }, '2026-12-25'); b.startRaid({ room: 42 }); assert.ok(b.addRaid(30, 'ABCDEFGH')); assert.ok(!b.addRaid(30, 'ABCDEFGH'));
+b.addSession({ ts: Date.now(), name: '성', total: 60, active: 40, kcal: null, stage: 'blanket1', wins: ['roll'], items: [{ ex: 'squat', reps: 12, secs: null, acc: 90, goal: 12, base: 12, faults: {} }] });
+const c = (await import('../js/store.js?3')).store;
+assert.deepEqual([c.game.xp, c.game.stars.blanket1, c.game.claimed.length, c.raid.points, c.raid.room, c.habit('2026-12-26').sleep, c.habit('2026-12-26').meals.b, c.habit('2026-12-25').water], [50, 3, 1, 30, 42, 7.5, 2, null]);
+assert.deepEqual([c.sessions[0].wins[0], c.sessions[0].stage, c.sessions[0].items[0].goal], ['roll', 'blanket1', 12]);
+b.import(JSON.stringify({ version: 1, profiles: [{ id: 'p1', name: 'x' }], game: { p1: { xp: 'a', stars: { '<b>': 1, blanket1: 9 }, wear: { hat: '"><x' }, claimed: ['<i>'] } }, raid: { room: 'x' } })); assert.deepEqual([b.game.xp, Object.keys(b.game.stars).length, b.game.wear.hat, b.game.claimed[0], b.raid], [0, 0, 'x', 'i', null]);
 b.reset(); assert.equal(b.tests.length, 0); assert.equal(b.routines.length, 0);
 console.log('저장 시험 통과');
