@@ -1,0 +1,35 @@
+    // ===== 과학 도구상자 자유게시판 =====
+    // 관리자(선생님) 확인 — 아래 이메일을 선생님 구글 계정으로 바꾸세요
+    function boardAdmin() {
+      return request.auth != null
+        && request.auth.token.email == '여기에-선생님-구글-이메일'
+        && request.auth.token.email_verified == true;
+    }
+    match /board_posts/{postId} {
+      // 읽기: 승인된 글만 누구나, 승인 전 글은 관리자만
+      allow read: if resource.data.approved == true || boardAdmin();
+
+      // 새 글: 누구나 쓸 수 있지만 반드시 '승인 전' 상태로, 정해진 칸과 길이만
+      allow create: if postId.matches('^[0-9]{13}-[a-z0-9]{8}$')
+        && request.resource.data.keys().hasOnly(['name', 'kind', 'tool', 'text', 'approved', 'likes', 'reply', 'status', 'createdAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 12
+        && request.resource.data.kind in ['feel', 'lack', 'want', 'free']
+        && request.resource.data.tool is string && request.resource.data.tool.size() <= 60
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 2 && request.resource.data.text.size() <= 500
+        && request.resource.data.approved == false
+        && request.resource.data.likes == 0
+        && request.resource.data.reply == ''
+        && request.resource.data.status == 'none'
+        && request.resource.data.createdAt == request.time;
+
+      // 고치기: 관리자는 모두, 방문자는 승인된 글의 공감 수를 1 올리는 것만
+      allow update: if boardAdmin()
+        || (resource.data.approved == true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes'])
+          && request.resource.data.likes == resource.data.likes + 1);
+
+      // 지우기: 관리자만
+      allow delete: if boardAdmin();
+    }
