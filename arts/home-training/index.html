@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>각도기 홈트: 운동으로 성을 지키는 홈트레이닝 게임</title>
+<meta name="description" content="운동 한 번마다 탑이 몬스터를 막는 디펜스 게임 홈트레이닝. 웹캠이 관절 각도를 읽어 횟수를 세고 자세를 알려 줍니다. 스트레칭·유산소·근력 23가지 동작, 루틴, 몸 기록, 체력 측정, 동작 인식 원리 실험과 수업 활동지.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* 다른 도구 안내 페이지와 같은 틀. 색은 앱(각도기 홈트)과 맞춤 */
+:root {
+  --bg: #E8EEF0; --surface: #FFFFFF; --ink: #15272F; --muted: #4A5F69; --line: #C5D1D6;
+  --accent: #17597D; --accent-soft: #D5E5ED; --hi: #F2B632; --hi-ink: #15272F;
+  --ok: #1F6B52; --warn: #A63F12; --warn-soft: #FBE7DB;
+  --font-display: "Black Han Sans", "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --r: 6px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101D24; --surface: #1B2D36; --ink: #F4F7F5; --muted: #B3C3CA; --line: #3A515D;
+    --accent: #6FD0F2; --accent-soft: #263E4A; --warn: #FFB454; --warn-soft: #3A2A18; --ok: #7FD1B0;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+    --bg: #101D24; --surface: #1B2D36; --ink: #F4F7F5; --muted: #B3C3CA; --line: #3A515D;
+    --accent: #6FD0F2; --accent-soft: #263E4A; --warn: #FFB454; --warn-soft: #3A2A18; --ok: #7FD1B0;
+    color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body { font-family: var(--font-body); font-size: 16px; line-height: 1.7; }
+.wrap { max-width: 1000px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3, h4 { text-wrap: balance; line-height: 1.3; }
+a { color: var(--accent); }
+code, .mono { font-family: var(--font-mono); font-size: 0.9em; }
+code { background: var(--accent-soft); padding: 0.05em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+pre { background: #101D24; color: #E6EBF0; padding: 14px 16px; border-radius: 8px; overflow-x: auto; font-size: 14px; line-height: 1.55; }
+pre code { background: none; padding: 0; color: inherit; overflow-wrap: normal; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+img { max-width: 100%; height: auto; }
+button { font: inherit; }
+
+/* 머리말 */
+header.top { padding-block: 64px 20px; }
+.kicker { font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(32px, 6vw, 52px); line-height: 1.1; margin: 6px 0 0; }
+h1 em { font-style: normal; background: var(--hi); color: var(--hi-ink); padding: 0 0.15em; border-radius: 4px; }
+.lead { max-width: 62ch; color: var(--muted); margin: 12px 0 0; }
+.specs { display: flex; flex-wrap: wrap; gap: 10px 26px; margin-top: 18px; font-size: 14px; color: var(--muted); }
+.specs b { display: block; color: var(--ink); font-size: 16px; }
+.toc { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 20px; }
+.toc a { text-decoration: none; color: var(--ink); border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 12px; font-size: 14px; }
+.toc a:hover { border-color: var(--accent); }
+.toc a b { font-family: var(--font-mono); color: var(--accent); font-weight: 500; margin-right: 4px; }
+.theme-btn { position: absolute; top: 14px; right: 16px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 5px 14px; font-size: 14px; cursor: pointer; }
+
+/* 안전·알림 상자 */
+.safety-box { border: 1px solid var(--warn); border-left-width: 6px; background: var(--warn-soft); border-radius: var(--r); padding: 12px 16px; margin: 18px 0 0; }
+.safety-box strong { color: var(--warn); }
+.note { border-left: 4px solid var(--accent); background: var(--accent-soft); border-radius: 0 var(--r) var(--r) 0; padding: 10px 14px; }
+
+/* 섹션 공통 */
+section { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 22px clamp(16px, 4vw, 30px); margin-bottom: 18px; }
+section > h2 { font-size: 24px; margin: 0 0 12px; display: flex; align-items: center; gap: 10px; }
+section h3 { font-size: 19px; margin: 26px 0 8px; padding-top: 6px; border-top: 1px dashed var(--line); }
+section h4 { font-size: 16.5px; margin: 18px 0 4px; }
+.n { display: inline-grid; place-items: center; min-width: 32px; height: 32px; border-radius: 8px; background: var(--accent); color: var(--surface); font-family: var(--font-mono); font-size: 16px; font-weight: 500; }
+blockquote { margin: 12px 0; border-left: 4px solid var(--hi); background: var(--bg); padding: 8px 14px; border-radius: 0 8px 8px 0; }
+blockquote p { margin: 4px 0; }
+.tbl { overflow-x: auto; margin: 10px 0; -webkit-overflow-scrolling: touch; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; min-width: 460px; }
+th, td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: var(--accent-soft); font-weight: 700; white-space: nowrap; }
+figure { margin: 14px 0; }
+figure img { display: block; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+figcaption { font-size: 14px; color: var(--muted); margin-top: 4px; }
+
+/* 화면 미리보기 */
+.gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.gallery figure { margin: 0; }
+.gallery .wide { grid-column: 1 / -1; }
+
+/* 기기 카드 */
+.devices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 10px 0; }
+.devices div { border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; background: var(--bg); }
+.devices b { display: block; font-size: 17px; }
+.devices .tag { font-family: var(--font-mono); font-size: 13px; color: var(--muted); }
+
+.steps { counter-reset: s; list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 8px; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: var(--r); padding: 8px 12px; background: var(--bg); }
+.steps li::before { content: counter(s); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--hi); color: var(--hi-ink); font-weight: 700; }
+.steps .time { font-size: 14px; color: var(--muted); }
+
+.btn { display: inline-block; background: var(--accent); color: var(--surface); text-decoration: none; padding: 10px 18px; border-radius: 8px; font-weight: 700; }
+.btn:hover { filter: brightness(1.1); }
+footer { color: var(--muted); font-size: 14px; padding: 10px 0 40px; }
+
+@media (max-width: 720px) {
+  .devices, .gallery { grid-template-columns: minmax(0, 1fr); }
+  .steps li { grid-template-columns: 34px 1fr; }
+  .steps .time { grid-column: 2; }
+  body { font-size: 16px; }
+}
+@media print {
+  .toc, .theme-btn, .toolbox-back-link, .btn { display: none !important; }
+  body { background: #fff; color: #000; }
+  section { break-inside: auto; border-color: #999; }
+  figure, table, pre { break-inside: avoid; }
+  header.top { padding-top: 10px; }
+}
+
+
+/* 이 페이지 전용 */
+body { word-break: keep-all; }
+h1 { line-height: 1.3; }
+#class td:first-child { white-space: nowrap; }
+.kicker { text-transform: none; letter-spacing: 0; font-family: var(--font-body); font-weight: 700; color: var(--accent); }
+.cta { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 0; } .cta .btn { min-height: 52px; display: inline-flex; align-items: center; font-size: 18px; }
+.btn.ghost { background: var(--surface); color: var(--accent); border: 1px solid var(--accent); }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.lab { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 20px; margin: 14px 0; }
+.lab canvas { width: 100%; display: block; background: var(--bg); border-radius: var(--r); }
+#labFig { height: 300px; } #labGraph { height: 210px; }
+.lab label { display: grid; grid-template-columns: 9.5em minmax(0, 1fr) 3.6em; gap: 10px; align-items: center; min-height: 44px; font-size: 15px; } .lab output { font-family: var(--font-mono); text-align: right; }
+input[type=range] { width: 100%; accent-color: var(--accent); height: 32px; }
+.counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px; } .counts div { border-top: 3px solid var(--line); padding-top: 6px; } .counts b { display: block; font: 400 40px/1.1 var(--font-display); } .counts span { font-size: 14px; color: var(--muted); }
+.labbtn { min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--accent); background: var(--surface); color: var(--accent); font-weight: 700; cursor: pointer; }
+.labbtn[aria-pressed=true] { background: var(--accent); color: var(--surface); }
+.ex td:first-child { width: 74px; padding: 4px; } .ex canvas { width: 66px; height: 66px; display: block; } .ex table { min-width: 640px; }
+.log { list-style: none; padding: 0; margin: 0; } .log > li { border-top: 1px solid var(--line); padding: 16px 0; } .log > li:first-child { border-top: 0; } .log h3 { border: 0; margin: 0 0 6px; padding: 0; } .log p { margin: 4px 0; } .log b { color: var(--accent); }
+.cmp { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; } .cmp canvas { width: 100%; height: 130px; background: var(--bg); border-radius: var(--r); } .cmp p { font-size: 14px; color: var(--muted); }
+section > h2 { line-height: 1.3; }
+@media (max-width: 720px) { .two, .lab, .cmp { grid-template-columns: minmax(0, 1fr); } .lab label { grid-template-columns: minmax(0, 1fr) 3.6em; } .lab label input { grid-column: 1 / -1; grid-row: 2; } .theme-btn { top: 8px; } }
+.foes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; } .foes div { border: 1px solid var(--line); border-radius: var(--r); padding: 8px 10px 10px; background: var(--bg); } .foes canvas { width: 100%; height: 96px; display: block; } .foes b { display: block; } .foes small { font-size: 14px; color: var(--muted); line-height: 1.45; display: block; }
+#towerRows canvas { height: 84px; background: #E8EEF0; border-radius: 6px; } #game .steps b { margin-right: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap" style="position:relative">
+  <button class="theme-btn" id="themeBtn" type="button">화면 밝기 바꾸기</button>
+  <header class="top">
+    <div class="kicker">예체능 · 체육 · 웹캠 동작 인식</div>
+    <h1>운동으로 성을 지키는 <em>각도기 홈트</em></h1>
+    <p class="lead">노트북 카메라 앞에서 스쿼트를 한 번 하면 탑이 몬스터를 한 번 막습니다. 카메라가 관절 각도를 재서 횟수를 세고 자세를 고쳐 줍니다. 설치와 회원가입이 없고, 카메라 영상은 컴퓨터 밖으로 나가지 않습니다.</p>
+    <div class="cta"><a class="btn" href="app/">게임 시작하기</a><a class="btn ghost" href="#lab">인식 원리 실험하기</a></div>
+    <div class="specs">
+      <div>동작<b>스트레칭 6 · 유산소 5 · 근력 12</b></div>
+      <div>디펜스<b>5개 지역 20단계</b></div>
+      <div>루틴<b>준비된 6개 + 내 루틴</b></div>
+      <div>체력 측정<b>4가지</b></div>
+      <div>필요한 것<b>카메라 달린 컴퓨터, 2~3m 공간</b></div>
+    </div>
+    <div class="safety-box" role="note"><strong>안전하게 운동해요</strong> 통증, 어지러움, 가슴 답답함이 있으면 바로 멈춥니다. 아픈 곳이 있거나 치료를 받고 있다면 먼저 의사와 상의하세요. 주변 물건을 치우고 미끄러운 양말은 벗습니다. 화면의 정확도와 건강 수치는 참고값이며 의학적 진단이 아닙니다.</div>
+    <nav class="toc" aria-label="목차">
+      <a href="#prep"><b>1</b>준비물</a><a href="#use"><b>2</b>사용법</a><a href="#game"><b>3</b>디펜스 게임</a><a href="#moves"><b>4</b>동작 23가지</a><a href="#body"><b>5</b>몸 기록과 측정</a><a href="#lab"><b>6</b>인식 원리 실험</a><a href="#trouble"><b>7</b>문제 해결</a><a href="#class"><b>8</b>수업 활용</a><a href="#history"><b>9</b>개발 과정</a><a href="#edit"><b>10</b>고쳐 쓰기</a><a href="#license"><b>11</b>참고 자료</a>
+    </nav>
+  </header>
+  <main>
+    <section id="prep"><h2><span class="n">1</span>준비물</h2>
+      <div class="tbl"><table><thead><tr><th>준비물</th><th>규격·수량</th><th>검색 키워드</th><th>대략 가격</th><th>대신 쓸 수 있는 것</th></tr></thead><tbody>
+        <tr><td>카메라 달린 컴퓨터</td><td>크롬이나 엣지 최신판, 1대</td><td>노트북</td><td>있는 것 사용</td><td>데스크톱 + 웹캠, 태블릿, 휴대폰</td></tr>
+        <tr><td>웹캠</td><td>720p 이상, 1개</td><td>USB 웹캠 1080p 광각</td><td>2만~5만 원</td><td>노트북 내장 카메라</td></tr>
+        <tr><td>운동 매트</td><td>두께 8mm 이상, 1장</td><td>요가매트 10mm</td><td>1만~3만 원</td><td>두꺼운 담요(미끄럼 주의)</td></tr>
+        <tr><td>물병</td><td>500mL, 2개</td><td>생수 500mL</td><td>1천~2천 원</td><td>가벼운 아령</td></tr>
+        <tr><td>의자</td><td>바퀴와 팔걸이 없는 것, 1개</td><td>식탁 의자</td><td>있는 것 사용</td><td>교실 의자</td></tr>
+        <tr><td>TV 연결 케이블(선택)</td><td>HDMI, 1개</td><td>HDMI 케이블 3m</td><td>5천~1만 원</td><td>무선 화면 연결</td></tr>
+      </tbody></table></div>
+      <p>가격은 어림값이며 판매처마다 다릅니다.</p></section>
+
+    <section id="use"><h2><span class="n">2</span>사용법</h2>
+      <figure><img src="images/workout.webp" width="1366" height="768" alt="운동 화면. 왼쪽에 관절 뼈대와 무릎의 각도기, 오른쪽에 큰 횟수와 시범 인형, 아래에 자세 안내 문장이 보인다" loading="lazy"><figcaption>운동 화면. 카메라 없이 체험할 때의 모습이며, 실제로는 왼쪽에 내 모습이 거울처럼 보입니다.</figcaption></figure>
+      <ol>
+        <li><b>카메라 놓기</b> 화면을 허리에서 가슴 높이에 두고 2~3m 떨어집니다. 바닥 동작은 카메라를 무릎 높이로 낮추면 더 잘 읽습니다.</li>
+        <li><b>옷과 조명</b> 앞에서 빛이 오게 하고, 몸의 선이 보이는 옷을 입습니다. 뒤에 다른 사람이 서 있지 않게 합니다.</li>
+        <li><b>고르기</b> <a href="app/">앱</a>의 모험 화면에서 단계를 고르면 디펜스 게임이 시작됩니다. 게임 없이 운동만 하려면 오늘 화면에서 루틴을, 운동 화면에서 동작 하나를 고릅니다.</li>
+        <li><b>카메라 허용</b> 처음에는 허용을 묻는 창이 뜹니다. 인식 모델(약 25MB)을 받느라 첫 시작은 시간이 걸립니다.</li>
+        <li><b>자리 잡기</b> 화면에 나온 방향(정면 또는 옆모습)으로 서면 3초를 세고 저절로 시작합니다. 손을 대지 않아도 다음 동작으로 넘어갑니다.</li>
+        <li><b>따라 하기</b> 각도기 바늘까지 관절을 굽혔다가 돌아오면 1회입니다. 주황 점선이 보이면 아래 문장대로 자세를 고칩니다.</li>
+      </ol>
+      <p class="note">스페이스바로 멈추고, 다시 누르면 이어집니다. 카메라가 없으면 <b>카메라 없이 체험</b>을 눌러 가상 인물로 살펴볼 수 있습니다.</p></section>
+
+    <section id="game"><h2><span class="n">3</span>디펜스 게임</h2>
+      <p>미루기왕이 커다란 각도기를 다섯 조각으로 깨뜨리고 뻣뻣군단을 보냅니다. 다섯 성을 지키면 36도짜리 조각이 하나씩 돌아와 180도 각도기가 완성됩니다.</p>
+      <figure><img src="images/map.webp" width="1366" height="900" alt="모험 지도. 각도기 모양의 반원 길에 20단계가 놓여 있고 오른쪽에 고른 단계의 설명이 보인다" loading="lazy"><figcaption>모험 지도. 길 전체가 되찾을 각도기 모양입니다.</figcaption></figure>
+      <figure><img src="images/defense.webp" width="1366" height="768" alt="디펜스 화면. 왼쪽 거울에서 인물이 스쿼트를 하고 오른쪽에서 성문과 탑 세 개가 다가오는 나무 몬스터를 공격한다" loading="lazy"><figcaption>디펜스 화면. 카메라 없이 체험할 때의 모습이며, 실제로는 왼쪽에 내 모습이 보입니다.</figcaption></figure>
+      <h3>한 단계의 순서(약 3~8분)</h3>
+      <ol class="steps"><li><span><b>몸풀기</b> 가벼운 동작으로 첫 탑을 세웁니다.</span><span class="time">약 30초</span></li><li><span><b>기술 고르기</b> 몬스터의 약점을 보고 왼손이나 오른손을 높이 들어 동작을 고릅니다.</span><span class="time">1~2초 들기</span></li><li><span><b>물결 막기</b> 동작을 한 번 할 때마다 탑이 공격합니다. 정확도가 높으면 더 세고, 너무 빠르면 약해집니다.</span><span class="time">30~60초</span></li><li><span><b>탑 세우기와 쉬기</b> 물결을 막으면 그 동작의 탑이 생기거나 강해집니다.</span><span class="time">10~45초</span></li><li><span><b>마무리 스트레칭</b> 늘리기까지 마치면 별과 경험치를 받습니다.</span><span class="time">약 20~30초</span></li></ol>
+      <h3>동작과 탑</h3>
+      <div class="tbl ex"><table><thead><tr><th>탑</th><th>이름</th><th>하는 일</th><th>동작</th></tr></thead><tbody id="towerRows"></tbody></table></div>
+      <h3>몬스터 15종</h3><div class="foes" id="foeGrid"></div>
+      <h3>지치지 않게 만든 규칙</h3>
+      <ul><li><b>자동 난이도</b> 두 번 이어서 목표를 다 하고 정확도가 85% 이상이면 횟수를 조금 올리고, 힘들었으면 내립니다. 기본의 절반에서 두 배 사이에서만 바뀝니다.</li><li><b>게임 오버 없음</b> 성문이 열려도 다시 닫고 이어 합니다. 별 하나를 덜 받을 뿐입니다.</li><li><b>멈추면 몬스터도 멈춤</b> 화면에서 벗어나거나 멈춤을 누르면 몬스터가 기다립니다. 둘이 할 때 한 사람이 10초 넘게 자리를 비우면 남은 사람끼리 이어 갑니다.</li><li><b>쉬는 날 퀘스트</b> 하루 푹 쉬는 것도 주간 퀘스트입니다. 하루 40분을 넘기면 쉬라고 권합니다.</li><li><b>꾸미기는 모습만</b> 동전으로 산 모자와 옷은 힘을 바꾸지 않습니다. 실제 돈을 쓰는 곳은 없습니다.</li></ul>
+      <h3>둘이 함께</h3>
+      <figure><img src="images/duel.webp" width="1366" height="768" alt="두 사람이 나란히 서서 각자의 성문을 지키는 화면" loading="lazy"><figcaption>각자 성 지키기. 목표 횟수는 사람마다 맞춰져 체력이 달라도 비슷하게 겨룹니다.</figcaption></figure>
+      <p>카메라 한 대 앞에 나란히 서서 한 성을 힘을 합쳐 막거나, 같은 물결을 각자의 성에서 막습니다. 팔을 벌려도 닿지 않게 두 걸음 이상 떨어집니다.</p>
+      <h3>우리 반 토벌</h3>
+      <p>반 전체가 운동한 힘을 모아 미루기왕을 물리칩니다. 서버와 회원가입이 없고 이름도 적지 않습니다.</p>
+      <ol><li>선생님 컴퓨터의 모험, 우리 반에서 목표 힘을 정하고 방 번호를 보여 줍니다.</li><li>학생은 단계를 마친 뒤 결과 화면에 방 번호를 넣고 여덟 글자 코드를 받습니다.</li><li>코드를 선생님 컴퓨터에 넣으면 힘이 더해집니다. 같은 코드는 한 번만 쓸 수 있습니다.</li></ol>
+      <h3>휴대폰을 카메라나 리모컨으로</h3>
+      <ol><li>휴대폰과 컴퓨터를 같은 와이파이에 잇습니다.</li><li>앱의 설정에서 <b>휴대폰 연결하기</b>를 누르고, 나온 QR을 휴대폰의 카메라 앱으로 찍어 주소를 엽니다.</li><li>휴대폰에서 <b>카메라와 리모컨</b> 또는 <b>리모컨만</b>을 고릅니다.</li><li>휴대폰에 나온 QR을 컴퓨터 웹캠에 보여 줍니다. 웹캠이 없으면 <b>답 글자 복사</b>로 옮겨 붙입니다.</li></ol>
+      <p>영상은 두 기기 사이로만 바로 가고 서버를 거치지 않습니다.</p>
+      <h3>박자 음악과 생활 기록</h3>
+      <p>설정에서 음악 세 가지 중 하나나 내 노래 파일을 고르면, 박자에 맞춘 동작의 공격이 조금 세집니다. 잠, 물, 식사는 얼마나 했는지가 아니라 적었는지만 퀘스트로 셉니다.</p></section>
+
+    <section id="moves"><h2><span class="n">4</span>동작 23가지</h2>
+      <p>기준은 보통 단계의 값입니다. 앱 설정에서 쉬움과 어려움으로 바꿀 수 있습니다.</p>
+      <div id="moveTables"><p>동작 표를 불러오고 있습니다.</p></div></section>
+
+    <section id="body"><h2><span class="n">5</span>몸 기록과 체력 측정</h2>
+      <figure><img src="images/body.webp" width="1366" height="900" alt="몸 기록 화면. 처음과 지금 비교, 몸무게와 허리둘레 추이 그래프가 보인다" loading="lazy"><figcaption>예시 값으로 채운 몸 기록 화면</figcaption></figure>
+      <ul>
+        <li><b>몸 기록</b> 몸무게, 키, 허리둘레, 쉴 때 심박수를 적으면 처음과 지금을 비교하고 추이를 그립니다. 몸무게가 신경 쓰이면 숨길 수 있습니다.</li>
+        <li><b>활동</b> 운동 시간과 근력 운동을 한 날은 저절로 쌓입니다. 달력과 주별 막대로 봅니다.</li>
+        <li><b>체력 측정</b> 30초 의자 일어서기(다리 근력), 한 발 서기(균형), 플랭크(몸통 근지구력), 앞으로 숙이기 각도(유연성)를 카메라로 잽니다.</li>
+      </ul>
+      <div class="tbl"><table><thead><tr><th>대한비만학회 성인 기준</th><th>BMI</th></tr></thead><tbody><tr><td>저체중</td><td>18.5 미만</td></tr><tr><td>정상</td><td>18.5~22.9</td></tr><tr><td>비만 전 단계</td><td>23~24.9</td></tr><tr><td>1단계 / 2단계 / 3단계 비만</td><td>25~29.9 / 30~34.9 / 35 이상</td></tr></tbody></table></div>
+      <p class="note"><b>자라는 학생에게는 이 기준을 쓰지 않습니다.</b> 태어난 해로 보아 올해 만 19세 이하이면 등급과 칼로리를 표시하지 않고 질병관리청 성장도표를 안내합니다. 어린이와 청소년의 체질량지수는 나이와 성별에 따라 해석이 달라지기 때문입니다.</p></section>
+
+    <section id="lab"><h2><span class="n">6</span>인식 원리 실험</h2>
+      <p>카메라 장면에서 인공지능이 관절점 33개를 찾습니다. 앱은 엉덩이, 무릎, 발목 세 점으로 무릎 각도를 계산합니다. 그런데 관절점은 늘 조금씩 떨립니다. 떨림이 있을 때 횟수를 어떻게 정확히 셀지 실험해 보세요.</p>
+      <div class="lab">
+        <div><canvas id="labFig" role="img" aria-label="무릎 각도에 따라 앉는 인형"></canvas></div>
+        <div><canvas id="labGraph" role="img" aria-label="시간에 따른 무릎 각도 그래프"></canvas>
+          <div class="counts" aria-live="off"><div><b id="cntOne">0</b><span>기준선 하나: 아래로 내려갈 때마다 1회</span></div><div><b id="cntTwo">0</b><span>기준선 둘: 목표까지 갔다가 돌아와야 1회</span></div></div></div>
+      </div>
+      <div class="lab" style="grid-template-columns:minmax(0,1fr)"><div>
+        <label><span>무릎 각도</span><input type="range" id="knee" min="75" max="175" value="172"><output id="kneeOut"></output></label>
+        <label><span>목표 각도(앉기)</span><input type="range" id="low" min="85" max="130" value="105"><output id="lowOut"></output></label>
+        <label><span>돌아온 각도(서기)</span><input type="range" id="high" min="105" max="165" value="145"><output id="highOut"></output></label>
+        <label><span>관절점 떨림</span><input type="range" id="shake" min="0" max="20" value="8"><output id="shakeOut"></output></label>
+        <p><button type="button" class="labbtn" id="auto" aria-pressed="false">저절로 앉았다 일어나기</button> <button type="button" class="labbtn" id="zero">다시 세기</button></p>
+      </div></div>
+      <p><b>해 볼 것</b> 떨림을 10으로 두고 무릎 각도를 목표 각도 근처에 천천히 멈춰 보세요. 기준선이 하나면 가만히 있어도 횟수가 올라갑니다. 기준선이 둘이면 한 번만 셉니다. 에어컨과 냉장고의 온도 조절에도 같은 방법을 씁니다.</p>
+      <h3>앱이 자세를 판정하는 순서</h3>
+      <ol><li>관절점 33개를 찾습니다. 잘 안 보이는 관절이 있으면 세지 않고 자리를 다시 안내합니다.</li><li>가만히 있을 때는 많이, 빨리 움직일 때는 조금만 다듬어 떨림을 줄입니다.</li><li>세 점으로 각도를 구합니다. 상체 기울기, 무릎 사이 거리 같은 값도 함께 계산합니다.</li><li>목표까지 갔다가 돌아오면 1회로 세고, 그동안 나온 실수를 모아 점수에서 뺍니다.</li></ol></section>
+
+    <section id="trouble"><h2><span class="n">7</span>문제 해결</h2>
+      <div class="tbl"><table><thead><tr><th>증상</th><th>확인할 것</th></tr></thead><tbody>
+        <tr><td>카메라가 켜지지 않아요</td><td>주소창 왼쪽 아이콘에서 카메라를 허용합니다. 화상회의 프로그램을 닫습니다. 노트북의 카메라 가리개도 확인합니다.</td></tr>
+        <tr><td>"발끝까지 보이게 뒤로"가 계속 나와요</td><td>더 멀리 서거나 화면을 조금 젖힙니다. 발목이 화면 아래로 잘리면 세지 않습니다.</td></tr>
+        <tr><td>횟수를 덜 세요</td><td>목표까지 움직였는지 각도기의 굵은 눈금을 봅니다. 설정에서 동작 기준을 쉬움으로 바꿉니다.</td></tr>
+        <tr><td>좌우 다리를 헷갈려요</td><td>양쪽 양말이나 바지 색이 배경과 잘 구분되게 합니다. 설정에서 인식 모델을 정확하게로 고릅니다.</td></tr>
+        <tr><td>화면이 끊겨요</td><td>충전기를 꽂고 다른 탭을 닫습니다. 설정에서 인식 모델을 빠르게로 고릅니다. 초당 9장보다 느리면 빠른 동작을 놓칠 수 있습니다.</td></tr>
+        <tr><td>음성이 안 나와요</td><td>설정의 소리 들어 보기를 누릅니다. 컴퓨터에 한국어 음성이 없으면 글자로만 안내합니다.</td></tr>
+        <tr><td>손을 들어도 기술이 안 골라져요</td><td>한 손만 귀보다 높이 들고 1초 넘게 있습니다. 키보드 화살표나 화면을 눌러도 됩니다.</td></tr>
+        <tr><td>둘이 할 때 한 사람만 인식해요</td><td>3m쯤 떨어져 두 사람의 발끝까지 보이게 하고, 서로 겹치지 않게 섭니다.</td></tr>
+        <tr><td>휴대폰이 이어지지 않아요</td><td>같은 와이파이인지 봅니다. 학교 와이파이는 기기끼리 잇는 것을 막아 두기도 합니다. 그럴 때는 휴대폰 핫스팟에 컴퓨터를 잇습니다. 휴대폰 화면이 꺼지면 끊기니 켜 둡니다.</td></tr>
+        <tr><td>기록이 사라졌어요</td><td>기록은 그 브라우저에만 있습니다. 인터넷 사용 기록을 지우면 함께 사라지니 설정에서 가끔 내보내 두세요.</td></tr>
+      </tbody></table></div></section>
+
+    <section id="class"><h2><span class="n">8</span>수업 활용</h2>
+      <h3>관련 성취기준(2022 개정, 중학교)</h3>
+      <ul>
+        <li><b>체육</b> [9체01-04] 자신의 체력을 진단하고 적합한 체력 관리 방법을 실천한다.</li>
+        <li><b>체육</b> [9체01-06] 자신의 신체 조건이나 체력에 맞게 운동 처방 계획을 수립하고 안전하게 실천한다.</li>
+        <li><b>정보</b> [9정04-01] 인공지능의 개념과 특성을 설명하고 인공지능 소프트웨어를 구별한다.</li>
+        <li><b>정보</b> [9정05-03] 사례를 중심으로 디지털 공간에서 함께 살아가기 위해 개인 정보 및 권리와 저작권을 보호하는 실천 방법을 탐구한다.</li>
+      </ul>
+      <h3>3차시 구성안</h3>
+      <div class="tbl"><table><thead><tr><th>차시</th><th>활동</th><th>준비</th></tr></thead><tbody>
+        <tr><td>1차시<br>체력 진단</td><td>체력 측정 4가지를 짝과 번갈아 재고 활동지에 적습니다. 남과 비교하지 않고 더 기르고 싶은 체력 하나를 고릅니다.</td><td>모둠별 노트북, 의자, 매트</td></tr>
+        <tr><td>2차시<br>운동 처방</td><td>고른 체력에 맞는 동작을 골라 내 루틴을 만들고 실천합니다. 횟수, 세트, 쉬는 시간을 정한 까닭을 씁니다.</td><td>노트북, 물병</td></tr>
+        <tr><td>3차시<br>인식 원리</td><td>기준선 실험을 하고, 옷 색·거리·방향을 바꾸며 언제 잘못 세는지 찾아 원인을 설명합니다. 영상과 몸 정보를 지키는 방법을 토의합니다.</td><td>노트북, 활동지</td></tr>
+      </tbody></table></div>
+      <p><b>이어서 해 볼 활동</b> 일주일 동안 우리 반 토벌을 열고, 쉬는 시간이나 집에서 모은 힘을 더합니다. 횟수 순위가 아니라 반 전체의 합만 보여 주므로 체력이 다른 학생도 같은 목표에 보탤 수 있습니다.</p>
+      <p class="note">몸무게와 체질량지수는 수업에서 적거나 발표하지 않습니다. 모둠 노트북을 쓴 뒤에는 설정에서 '이 브라우저의 모든 기록 지우기'를 누릅니다. 카메라를 원하지 않는 학생은 기록을 맡거나 체험 모드로 참여할 수 있습니다.</p>
+      <p><a class="btn" href="worksheet.html">학생 활동지 열기(A4 인쇄)</a></p></section>
+
+    <section id="history"><h2><span class="n">9</span>개발 과정</h2>
+      <p>먼저 시범 인형을 만들고, 같은 인형이 움직이는 좌표로 판정 규칙을 시험했습니다. 다음에는 옷과 피부색을 입힌 합성 인물 영상을 실제 인식 모델에 넣어 동작마다 세어 보았습니다. 아래는 그 과정에서 실패하고 고친 기록입니다.</p>
+      <ol class="log">
+        <li><h3>1. 브릿지를 엉덩이 각도로 셌더니 반만 들어도 1회</h3><p><b>문제</b> 엉덩이를 반쯤 든 자세도 한 번으로 셌습니다.</p><p><b>원인</b> 어깨, 엉덩이, 무릎이 이루는 각도는 엉덩이를 들수록 커지다가 일직선을 지나면 다시 작아집니다. 각도 하나로는 어디쯤인지 알 수 없었습니다.</p><p><b>해결</b> 엉덩이가 어깨와 무릎을 이은 선까지 올라왔는지를 재는 방식으로 바꿨습니다.</p><div class="cmp" id="cmpBridge"><p><canvas data-k="2"></canvas>누운 자세</p><p><canvas data-k="14"></canvas>반만 든 자세: 처음에는 1회로 셈</p><p><canvas data-k="27"></canvas>끝까지 든 자세: 지금은 여기까지 와야 1회</p></div></li>
+        <li><h3>2. 빠른 모델이 접은 다리를 찾지 못함</h3><p><b>문제</b> 허벅지 앞 늘리기에서 발목을 잡고 있어도 시간이 흐르지 않았습니다.</p><p><b>원인</b> 옆모습에서 두 다리가 겹치자 가벼운 모델(lite)이 접은 다리를 편 다리로 읽었습니다. 정확한 모델(full)은 같은 장면에서 30도 안팎으로 바르게 읽었습니다.</p><p><b>해결</b> 정확한 모델로 시작하고, 컴퓨터가 느릴 때만 가벼운 모델로 바꾸게 했습니다.</p></li>
+        <li><h3>3. 런지에서 좌우 다리가 순간적으로 바뀜</h3><p><b>문제</b> 세 번 해야 할 런지를 한 번만 셌습니다.</p><p><b>원인</b> 모델이 왼다리와 오른다리를 잠깐 바꿔 읽는 순간 발이 모인 것으로 보여 세던 동작을 버렸습니다.</p><p><b>해결</b> 앞에 있는 다리를 기준으로 재고, 반복 중에 어긋난 값은 0.5초까지 기다리게 했습니다.</p></li>
+        <li><h3>4. 고개를 28도 기울였는데 16도로 읽음</h3><p><b>문제</b> 목 늘리기의 한쪽만 시간이 흘렀습니다.</p><p><b>원인</b> 모델이 읽은 두 귀의 기울기가 실제보다 작았습니다. 기준은 16도로 정해 두어 아슬아슬하게 걸렸습니다.</p><p><b>해결</b> 모델이 읽은 값에 맞춰 기준을 11도로 낮췄습니다. 화면의 각도와 실제 각도가 같지 않을 수 있다는 점을 배웠습니다.</p></li>
+        <li><h3>5. 새로 고치면 기록이 모두 사라짐</h3><p><b>문제</b> 저장은 되는데 다시 열면 빈 화면이었습니다.</p><p><b>원인</b> 기록을 읽는 코드가 필요한 도우미 함수보다 먼저 실행되어 오류가 났고, 오류가 나면 빈 기록으로 시작하게 되어 있어 겉으로 드러나지 않았습니다.</p><p><b>해결</b> 읽는 순서를 뒤로 옮기고, 저장한 뒤 다시 여는 시험을 추가했습니다.</p></li>
+        <li><h3>6. 무릎을 넓게 세우면 브릿지가 0회</h3><p><b>문제</b> 시범 인형으로는 잘 세던 브릿지를, 몸의 비율을 바꾼 계산 모형에서는 끝까지 들어도 세지 않았습니다.</p><p><b>원인</b> 누웠을 때의 시작값을 하나로 정해 두었는데, 무릎을 100도 이상으로 세우면 그 값에 닿지 않았습니다.</p><p><b>해결</b> 3초를 세는 동안 그 사람의 누운 자세를 재서 시작값으로 씁니다. 무릎 75~110도에서 세는지 보는 시험도 추가했습니다.</p></li>
+        <li><h3>7. 인식 라이브러리가 사용 통계를 보내려 함</h3><p><b>문제</b> 1분쯤 운동하면 구글 서버로 작은 통계가 나갔습니다. 영상이나 관절 좌표는 아니었지만 미리 알지 못했습니다.</p><p><b>원인</b> MediaPipe 라이브러리 안에 통계를 보내는 코드가 들어 있었습니다.</p><p><b>해결</b> 앱 페이지가 같은 사이트의 파일만 읽도록 보안 정책(CSP)을 넣어 막았습니다. 외부 라이브러리를 쓸 때는 브라우저 개발자 도구의 네트워크 탭을 직접 확인해야 합니다.</p></li>
+        <li><h3>8. 운동 기록 앱에서 게임으로, 일대일 전투에서 디펜스로</h3><p><b>바꾼 까닭</b> 횟수만 세는 화면은 혼자 꾸준히 하기에 심심했습니다. 처음에는 몬스터와 한 마리씩 싸우는 전투로 설계했습니다.</p><p><b>다시 바꾼 까닭</b> 몬스터가 성문으로 다가오는 디펜스는 지금 서둘러야 하는지가 거리로 보입니다. 끝낸 운동이 탑으로 남아 다음 물결을 돕는 점도 꾸준함과 잘 맞았습니다.</p><p><b>남긴 것</b> 게임 없이 하는 루틴과 동작별 연습은 그대로 두었습니다.</p></li>
+        <li><h3>9. 약점 기술을 고르면 운동을 반만 해도 끝남</h3><p><b>문제</b> 팔벌려뛰기 20회가 목표인 물결이 12회 만에 끝났습니다.</p><p><b>원인</b> 약점, 높은 정확도, 탑의 도움이 겹쳐 공격이 세졌습니다.</p><p><b>해결</b> 몬스터의 체력을 올리고, 대장이 아닌 물결이 목표의 0.55~1.2배에서 끝나는지 20단계를 스무 번씩 계산으로 확인합니다.</p></li>
+        <li><h3>10. 둘이 할 때 시범 인형이 몬스터를 가림</h3><p><b>문제</b> 성이 위아래로 둘이 되자 오른쪽 위의 시범 화면이 첫 번째 사람의 몬스터를 덮었습니다.</p><p><b>해결</b> 대결에서는 시범을 두 사람 사이로 옮겼습니다.</p></li>
+        <li><h3>11. 휴대폰 창을 닫아도 이어져 있다고 나옴</h3><p><b>문제</b> 휴대폰을 끄고 6초가 지나도 컴퓨터에는 연결됨으로 보였습니다.</p><p><b>원인</b> 브라우저는 신호가 끊겨도 한참 기다린 뒤에야 끊겼다고 알려 줍니다.</p><p><b>해결</b> 휴대폰이 창을 닫을 때 먼저 알리게 하고, 신호가 6초 동안 없으면 끊긴 것으로 봅니다.</p></li>
+        <li><h3>12. 한 사람이 자리를 뜨면 물결이 끝나지 않음</h3><p><b>문제</b> 둘이 하다가 한 사람이 빠지자 몬스터를 다 막고도 다음으로 넘어가지 않았습니다. 동작이 잘 안 되는 사람은 몸풀기에서 4분 넘게 멈춰 있었습니다.</p><p><b>원인</b> 모두가 목표를 채워야 끝나는 조건만 있고, 채우지 못하는 경우를 생각하지 않았습니다.</p><p><b>해결</b> 10초 넘게 안 보이는 사람은 기다리지 않고, 예상 시간의 2~2.5배가 지나면 지원군이 와서 다음으로 넘어갑니다.</p></li>
+      </ol>
+      <p class="note"><b>아직 확인하지 못한 것</b> 여러 체형, 옷, 조명에서 실제 사람으로 하는 시험은 남아 있습니다. 두 사람이 함께 서는 놀이와 휴대폰 연결도 브라우저 안에서만 시험했습니다. 바닥 동작과 어두운 방에서는 정확도가 떨어질 수 있습니다.</p></section>
+
+    <section id="edit"><h2><span class="n">10</span>고쳐 쓰기</h2>
+      <p>빌드 없이 파일만으로 움직입니다. 컴퓨터에서 시험할 때는 저장소 폴더에서 <code>python3 -m http.server 8000</code>을 실행하고 <code>http://localhost:8000/arts/home-training/</code>을 엽니다. 파일을 두 번 눌러 열면 카메라와 모델을 쓸 수 없습니다.</p>
+      <div class="tbl"><table><thead><tr><th>파일</th><th>하는 일</th></tr></thead><tbody>
+        <tr><td><code>app/js/exercises.js</code></td><td>동작, 목표 각도, 자세 검사, 안내 문장, 루틴. 가장 자주 고치는 파일</td></tr>
+        <tr><td><code>app/js/engine.js</code></td><td>떨림 줄이기, 각도 계산, 횟수와 버티기 판정</td></tr>
+        <tr><td><code>app/js/figure.js</code></td><td>시범 인형과 각도기 그리기</td></tr>
+        <tr><td><code>app/js/workout.js</code></td><td>운동 화면의 흐름</td></tr>
+        <tr><td><code>app/js/game/data.js</code></td><td>몬스터, 단계, 기술, 꾸미기, 퀘스트, 이야기 글</td></tr>
+        <tr><td><code>app/js/game/rules.js</code></td><td>자동 난이도, 공격의 힘, 별, 레벨, 우리 반 코드</td></tr>
+        <tr><td><code>app/js/game/field.js</code>, <code>defense.js</code></td><td>몬스터가 다가오는 계산과 디펜스 화면의 흐름</td></tr>
+        <tr><td><code>app/js/game/art.js</code>, <code>castle.js</code></td><td>몬스터, 배경, 모자, 성문과 탑 그림</td></tr>
+        <tr><td><code>app/js/link.js</code>, <code>app/phone.html</code></td><td>휴대폰 연결</td></tr>
+        <tr><td><code>app/js/store.js</code></td><td>기록 저장, 내보내기, 불러오기</td></tr>
+        <tr><td><code>app/test/</code></td><td>판정, 저장, 게임 규칙 시험. <code>node app/test/game.test.mjs</code></td></tr>
+      </tbody></table></div>
+      <p>예를 들어 스쿼트를 더 얕게 앉아도 세게 하려면 <code>id: 'squat'</code>의 <code>target: 102</code>를 <code>115</code>로 바꿉니다.</p></section>
+
+    <section id="license"><h2><span class="n">11</span>참고 자료</h2>
+      <ul>
+        <li><a href="https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker" target="_blank" rel="noopener">Google MediaPipe Pose Landmarker</a> (라이브러리와 모델을 이 페이지에 함께 담음, Apache License 2.0)</li>
+        <li><a href="https://github.com/kazuhikoarase/qrcode-generator" target="_blank" rel="noopener">qrcode-generator</a> (QR 만들기, MIT License), <a href="https://github.com/cozmo/jsQR" target="_blank" rel="noopener">jsQR</a> (QR 읽기, Apache License 2.0)</li>
+        <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10327686/" target="_blank" rel="noopener">대한비만학회 비만 진료지침 2022</a> (성인 BMI와 허리둘레 기준)</li>
+        <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5976563" target="_blank" rel="noopener">2017 소아청소년 성장도표</a> (나이별 기준을 쓰는 까닭)</li>
+        <li><a href="https://pacompendium.com/conditioning-exercise" target="_blank" rel="noopener">2024 Compendium of Physical Activities</a> (열량 어림에 쓴 운동 강도)</li>
+        <li>교육부 고시 제2022-33호 체육과 교육과정, 2022 개정 정보과 성취수준 자료</li>
+      </ul>
+      <p>시범 인형, 몬스터, 배경 그림과 박자 음악은 모두 이 앱을 위해 새로 만든 것입니다.</p></section>
+  </main>
+  <footer>오늘 할 수 있는 만큼만, 천천히 해요.</footer>
+</div>
+<script>
+(function () {
+  var root = document.documentElement, KEY = 'home-training-theme';
+  try { var saved = localStorage.getItem(KEY); if (saved) root.setAttribute('data-theme', saved); } catch (e) {}
+  document.getElementById('themeBtn').addEventListener('click', function () {
+    var cur = root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var next = cur === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem(KEY, next); } catch (e) {}
+    dispatchEvent(new Event('themechange'));
+  });
+})();
+</script>
+<script type="module" src="guide.js"></script>
+<script src="../../toolbox-nav.js"></script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- 이 앱은 같은 사이트의 파일만 읽는다. MediaPipe의 사용 통계 전송(odml.pa.googleapis.com)도 여기서 막힌다. -->
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self'">
+<title>각도기 홈트 | 카메라로 세는 홈트레이닝</title>
+<meta name="description" content="웹캠으로 관절 각도를 읽어 횟수를 세고 자세를 알려 주는 홈트레이닝 앱. 영상은 기기 밖으로 나가지 않습니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="top">
+  <a class="back" href="../../../index.html">← 도구상자</a>
+  <a class="logo" href="../">각도기 홈트</a>
+  <nav id="nav" aria-label="메뉴"></nav>
+  <div id="who"></div>
+</header>
+<main id="main" tabindex="-1"><noscript>이 앱은 자바스크립트가 있어야 움직여요.</noscript></main>
+<div id="stage" hidden></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

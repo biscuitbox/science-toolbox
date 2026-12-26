@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>각도기 홈트 학생 활동지</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<style>
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font: 10.5pt/1.5 "IBM Plex Sans KR", "Malgun Gothic", sans-serif; color: #15272F; background: #C5D1D6; word-break: keep-all; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.bar { text-align: center; padding: 14px; } .bar button, .bar a { font: 700 16px "IBM Plex Sans KR", sans-serif; min-height: 44px; padding: 10px 20px; border-radius: 8px; border: 1px solid #17597D; background: #17597D; color: #fff; text-decoration: none; cursor: pointer; display: inline-block; } .bar a { background: #fff; color: #17597D; }
+.page { width: 210mm; height: 297mm; padding: 13mm 14mm; background: #fff; margin: 0 auto 8mm; display: flex; flex-direction: column; gap: 4.5mm; overflow: hidden; }
+header { display: flex; align-items: flex-end; gap: 6mm; border-bottom: 2.5px solid #17597D; padding-bottom: 2.5mm; } h1 { font: 400 20pt/1.15 "Black Han Sans", sans-serif; flex: 1; } header p { font-size: 9.5pt; white-space: nowrap; }
+h2 { font-size: 12.5pt; line-height: 1.3; margin-bottom: 1.2mm; } h2 span { color: #17597D; margin-right: 2mm; }
+table { width: 100%; border-collapse: collapse; } th, td { border: 1px solid #7B9099; padding: 1.6mm 2.4mm; text-align: left; height: 9mm; } th { background: #D5E5ED; font-weight: 700; }
+.lines { flex: 1; min-height: 15mm; background: repeating-linear-gradient(#fff 0 7.6mm, #A9B9C0 7.6mm 8mm); } .g { display: flex; flex-direction: column; flex: 1; } .small { font-size: 9.5pt; color: #4A5F69; }
+@media print { .bar { display: none; } body { background: #fff; } .page { margin: 0; break-after: page; } .page:last-child { break-after: auto; } }
+@media screen and (max-width: 800px) { .page { width: auto; height: auto; padding: 16px; } header { flex-wrap: wrap; } .lines { min-height: 90px; } .tbl { overflow-x: auto; } .tbl table { min-width: 520px; } }
+</style>
+</head>
+<body>
+<div class="bar"><button type="button" onclick="print()">A4로 인쇄하기</button> <a href="./#class">안내 페이지로</a></div>
+<main>
+<div class="page">
+  <header><h1>활동지 1. 내 체력을 재고 운동 처방하기</h1><p>우리 반 &nbsp;&nbsp; 이름 ______________</p></header>
+  <div class="g" style="flex:none"><h2><span>1</span>체력 측정하기</h2><p class="small">남의 기록과 비교하지 않습니다. 몸무게는 적지 않습니다. 아프거나 어지러우면 바로 멈춥니다.</p>
+    <div class="tbl"><table><thead><tr><th style="width:36%">측정</th><th>어떤 체력일까?</th><th style="width:19%">처음 기록</th><th style="width:19%">2주 뒤 기록</th></tr></thead><tbody>
+    <tr><td>30초 의자 일어서기</td><td></td><td>회</td><td>회</td></tr><tr><td>한 발 서기</td><td></td><td>초</td><td>초</td></tr><tr><td>플랭크 오래 버티기</td><td></td><td>초</td><td>초</td></tr><tr><td>앞으로 숙이기 각도</td><td></td><td>도</td><td>도</td></tr></tbody></table></div></div>
+  <div class="g"><h2><span>2</span>더 기르고 싶은 체력 하나와 그 까닭은 무엇인가요?</h2><div class="lines"></div></div>
+  <div class="g" style="flex:none"><h2><span>3</span>나에게 맞는 루틴 만들기</h2><p class="small">앱의 운동 메뉴에서 '루틴 만들기'로 넣고 실천합니다.</p>
+    <div class="tbl"><table><thead><tr><th style="width:9%">순서</th><th>동작</th><th style="width:20%">횟수 또는 시간</th><th style="width:12%">세트</th><th style="width:30%">고른 까닭</th></tr></thead><tbody><tr><td>1</td><td></td><td></td><td></td><td></td></tr><tr><td>2</td><td></td><td></td><td></td><td></td></tr><tr><td>3</td><td></td><td></td><td></td><td></td></tr><tr><td>4</td><td></td><td></td><td></td><td></td></tr></tbody></table></div></div>
+  <div class="g"><h2><span>4</span>해 보니 너무 쉽거나 어려운 동작은 무엇이었나요? 어떻게 바꾸겠습니까?</h2><div class="lines"></div></div>
+</div>
+<div class="page">
+  <header><h1>활동지 2. 인공지능은 내 동작을 어떻게 셀까</h1><p>우리 반 &nbsp;&nbsp; 이름 ______________</p></header>
+  <div class="g"><h2><span>1</span>기준선 실험</h2><p>안내 페이지의 '인식 원리 실험'에서 떨림을 바꾸고 '저절로 앉았다 일어나기'를 눌러 10번 앉는 동안의 횟수를 적습니다.</p>
+    <div class="tbl"><table><thead><tr><th>관절점 떨림</th><th>기준선 하나</th><th>기준선 둘</th></tr></thead><tbody><tr><td>±0도</td><td></td><td></td></tr><tr><td>±8도</td><td></td><td></td></tr><tr><td>±16도</td><td></td><td></td></tr></tbody></table></div>
+    <p style="margin-top:2.5mm"><b>기준선이 둘일 때 더 정확한 까닭은 무엇인가요?</b></p><div class="lines"></div></div>
+  <div class="g"><h2><span>2</span>언제 잘못 셀까? 조건을 하나만 바꾸어 스쿼트 5회 하기</h2>
+    <div class="tbl"><table><thead><tr><th style="width:34%">바꾼 조건</th><th style="width:20%">내가 센 횟수</th><th style="width:20%">앱이 센 횟수</th><th>화면에서 본 것</th></tr></thead><tbody><tr><td>기본(옆모습, 2~3m)</td><td></td><td></td><td></td></tr><tr><td>정면을 보고 하기</td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td></tr></tbody></table></div>
+    <p style="margin-top:2.5mm"><b>잘못 센 까닭을 관절점과 각도로 설명해 보세요.</b></p><div class="lines"></div></div>
+  <div class="g"><h2><span>3</span>카메라 영상과 몸 정보는 어떤 점에서 조심해야 할까요? 이 앱은 어떻게 지키고 있나요?</h2><div class="lines"></div></div>
+</div>
+</main>
+</body>
+</html>
