@@ -86,6 +86,8 @@ export class VirtualSource {
   async start() {}
   follow(ex, moving) { if (this.ex !== ex) { this.ex = ex; this.clock = 0; } if (moving && !this.moving) this.clock = 0; this.moving = moving; }
   setMode(m) { this.mode = m; this.clock = 0; }
+  /** 한 번만 움직이고 선다(튜토리얼). limit가 있으면 그 시각에서 멈춘다 */
+  play(mode) { if (this.clock < this.limit) return false; this.setMode(mode); const [a, b] = this.demo().frames; this.limit = a[0] + a[1] + b[0] + b[1]; return true; }
   demo() {
     const d = this.ex.demo;
     if (this.mode === 'partial' && d.partial) return { frames: [[0.4, 0.8, d.partialFrom ?? d.frames[0][2]], [0.3, 0.8, d.partial]] };
@@ -97,7 +99,7 @@ export class VirtualSource {
     if (!this.ex && !this.hand) return undefined;
     if (this.last !== null && now - this.last < 32) return undefined;
     const dt = this.last === null ? 0 : Math.min(0.1, (now - this.last) / 1000); this.last = now;
-    if (this.moving) this.clock += dt;
+    if (this.moving) this.clock = Math.min(this.limit ?? Infinity, this.clock + dt);
     // hand: 게임에서 한 손을 들어 고르는 모습
     if (this.hand) { const up = { arm: [6, 5], ['arm' + this.hand]: [165, 175] }; return this.#people([solve(up, 'front')], { x0: -0.45, x1: 0.45 }); }
     const demo = this.demo(), b = demo.bounds ?? this.ex.demo.bounds ?? { x0: -0.45, x1: 0.45 };

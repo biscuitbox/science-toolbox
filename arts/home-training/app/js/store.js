@@ -2,7 +2,7 @@
 const KEY = 'home-training:v1';
 const blank = () => ({ version: 1, current: 'p1', profiles: [{ id: 'p1', name: '나', birthYear: null, sex: null }], body: {}, sessions: {}, tests: {}, routines: [], settings: {}, habits: {}, game: {}, raid: null });
 const DEFAULTS = { voice: true, countVoice: true, level: 'normal', model: 'auto', camera: '', goalMin: 90, hideWeight: false, quietOnly: false, auto: true, gameFloor: true, gameBottle: false, gameRest: 15, music: 'off', bpm: 110 };
-const newGame = () => ({ xp: 0, coins: 0, stars: {}, book: {}, owned: [], wear: { hat: 'hat-none', suit: 'suit-blue' }, claimed: [], story: false });
+const newGame = () => ({ xp: 0, coins: 0, stars: {}, book: {}, owned: [], wear: { hat: 'hat-none', suit: 'suit-blue' }, claimed: [], story: false, tutorial: false });
 
 let db = null;              // 아래 도우미들이 준비된 뒤 파일 끝에서 읽는다
 let failed = false;
@@ -40,7 +40,7 @@ function clean(d) {
   }
   for (const { id } of out.profiles) {
     out.habits[id] = list(d.habits?.[id]).map(cleanHabit).filter(Boolean).sort(byDate);
-    const g = d.game?.[id]; if (g) out.game[id] = { xp: num(g.xp, 0, 1e7) ?? 0, coins: num(g.coins, 0, 1e6) ?? 0, stars: counts(g.stars, 3), book: counts(g.book, 1e6), owned: list(g.owned).slice(0, 100).map(word), wear: { hat: word(g.wear?.hat) || 'hat-none', suit: word(g.wear?.suit) || 'suit-blue' }, claimed: list(g.claimed).slice(-200).map(k => text(k, 40).replace(/[^\w:-]/g, '')), story: g.story === true };
+    const g = d.game?.[id]; if (g) out.game[id] = { xp: num(g.xp, 0, 1e7) ?? 0, coins: num(g.coins, 0, 1e6) ?? 0, stars: counts(g.stars, 3), book: counts(g.book, 1e6), owned: list(g.owned).slice(0, 100).map(word), wear: { hat: word(g.wear?.hat) || 'hat-none', suit: word(g.wear?.suit) || 'suit-blue' }, claimed: list(g.claimed).slice(-200).map(k => text(k, 40).replace(/[^\w:-]/g, '')), story: g.story === true, tutorial: g.tutorial === true };
   }
   const q = d.raid; if (q && num(q.room, 10, 99)) out.raid = { room: +q.room, name: text(q.name, 20) || '우리 반', goal: num(q.goal, 100, 1e6) ?? 3000, points: num(q.points, 0, 1e7) ?? 0, keys: list(q.keys).slice(-5000).map(k => text(k, 8).replace(/\W/g, '')), days: Object.fromEntries(Object.entries(q.days ?? {}).filter(([k, v]) => day(k) && num(v, 0, 1e7)).map(([k, v]) => [k, +v])) };
   out.routines = list(d.routines).map(r => ({ id: 'r' + text(r.id, 30).replace(/\W/g, '').replace(/^r/, ''), name: text(r.name, 20) || '내 루틴', rest: num(r.rest, 0, 300) ?? 30, items: list(r.items).filter(i => Array.isArray(i)).map(i => [text(i[0], 20).replace(/\W/g, ''), num(i[1], 1, 600) ?? 10, num(i[2] ?? 1, 1, 10) ?? 1]) })).filter(r => r.items.length);
