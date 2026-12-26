@@ -14,7 +14,9 @@ window.Board = (function () {
   const CONFIG = {
     projectId: 'science-toolbox-7ff3d',
     authDomain: 'science-toolbox-7ff3d.firebaseapp.com',
-    apiKey: 'AIzaSyAuPvY_ka6th5yUV5bcdR7IzFG4vbUqwsY'
+    apiKey: 'AIzaSyAuPvY_ka6th5yUV5bcdR7IzFG4vbUqwsY',
+    // 새 글 메일 알림을 받을 앱스 스크립트 웹 앱 주소. 비워 두면 알림을 보내지 않습니다.
+    notifyUrl: ''
   };
 
   const KINDS = {
@@ -103,6 +105,15 @@ window.Board = (function () {
     }] });
   }
 
+  // 새 글이 저장된 뒤 "글이 하나 왔다"는 신호만 보냅니다(별명·내용은 보내지 않음).
+  // 알림이 실패해도 글은 이미 저장되었으므로 조용히 넘어갑니다.
+  function notify(kind) {
+    if (!CONFIG.notifyUrl) return;
+    try {
+      fetch(CONFIG.notifyUrl, { method: 'POST', mode: 'no-cors', keepalive: true, body: new URLSearchParams({ kind }) }).catch(() => {});
+    } catch (e) {}
+  }
+
   function like(ref) {
     return call('commit', { writes: [{
       transform: { document: ref, fieldTransforms: [{ fieldPath: 'likes', increment: { integerValue: '1' } }] }
@@ -153,5 +164,5 @@ window.Board = (function () {
     }).join('');
   }
 
-  return { CONFIG, KINDS, STATUSES, LIMIT, list, add, like, update, remove, esc, icon, date, loadTools, toolOptions };
+  return { CONFIG, KINDS, STATUSES, LIMIT, list, add, notify, like, update, remove, esc, icon, date, loadTools, toolOptions };
 })();

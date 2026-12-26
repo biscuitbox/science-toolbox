@@ -9,6 +9,9 @@
    ✅ 폴더 깊이가 2단계(카테고리/도구명/)이면 "../../"를 쓰세요.
       나중에 3단계(카테고리/하위분류/도구명/)가 되면 "../../../"으로 바꾸면 됩니다.
 
+   ✅ 복귀 링크 옆에 "의견 남기기" 링크도 함께 들어갑니다.
+      누르면 자유게시판(board/)이 이 도구가 골라진 채로 열립니다.
+
    ── 이 파일의 위치: 사이트 루트(index.html과 같은 폴더)
    ============================================================ */
 
@@ -29,6 +32,12 @@
   //        →  "https://user.github.io/science-toolbox/"
   //       경로 마지막 "/" 이후를 지우면 디렉터리(= 사이트 루트)가 됩니다.
   var rootUrl = script.src.replace(/\/[^/]+$/, '/');
+
+  //       주소의 '분야/도구이름/' 부분에서 도구 이름도 알아냅니다.
+  //       (게시판을 열 때 그 도구가 미리 골라져 있게 하려고 씁니다)
+  var here = location.href.split(/[?#]/)[0];
+  var parts = here.indexOf(rootUrl) === 0 ? here.slice(rootUrl.length).split('/') : [];
+  var toolId = parts.length >= 3 && parts[0] !== 'board' ? decodeURIComponent(parts[1]) : '';
 
   // ── 3. 링크의 디자인 CSS ─────────────────────────────────────────────
   //       배경이 어둡든 밝든 잘 보이는 반투명 다크 글래스 스타일입니다.
@@ -69,6 +78,9 @@
     '  outline: 2px solid rgba(56, 189, 248, 0.65);',
     '  outline-offset: 3px;',
     '}',
+    /* 의견 남기기: 복귀 링크 바로 오른쪽. 화면을 내리면 함께 올라가 내용을 가리지 않습니다 */
+    '.toolbox-back-link.toolbox-feedback-link { position: absolute; }',
+    '.toolbox-back-link.toolbox-feedback-link[hidden] { display: none; }',
     '@media print {',
     '  .toolbox-back-link { display: none !important; }',
     '}',
@@ -99,6 +111,48 @@
     link.setAttribute('aria-label', '과학 도구상자 홈으로 돌아가기');
     link.textContent = '← 도구상자';
     document.body.insertBefore(link, document.body.firstChild);
+
+    if (toolId) addFeedback(link);
+  }
+
+  // ── 5. "의견 남기기" 링크 ────────────────────────────────────────────
+  //       누르면 자유게시판이 새 탭으로 열리고, 이 도구가 미리 골라져 있습니다.
+  //       하던 실험이 사라지지 않도록 새 탭으로 엽니다.
+  function addFeedback(back) {
+    var fb = document.createElement('a');
+    fb.href = rootUrl + 'board/?tool=' + encodeURIComponent(toolId);
+    fb.target = '_blank';
+    fb.rel = 'noopener';
+    fb.className = 'toolbox-back-link toolbox-feedback-link';
+    fb.setAttribute('aria-label', '이 도구에 의견 남기기 (새 탭)');
+    fb.textContent = '의견 남기기';
+    back.parentNode.insertBefore(fb, back.nextSibling);
+
+    // 복귀 링크 옆에 나란히 놓습니다. 게임을 시작해 복귀 링크가 숨으면 함께 숨습니다.
+    function place() {
+      var r = back.getBoundingClientRect();
+      var fixed = getComputedStyle(back).position === 'fixed';
+      // 게임은 좁은 화면(휴대폰)에서 자리가 없어 보이지 않게 합니다
+      var crowded = parts[0] === 'play' && window.innerWidth < 700;
+      var show = r.width > 0 && fixed && !crowded;
+      if (fb.hidden !== !show) fb.hidden = !show;
+      if (!show) return;
+      // body의 위치 설정과 상관없이 화면 기준 자리를 맞춥니다
+      var box = fb.offsetParent ? fb.offsetParent.getBoundingClientRect() : { left: 0, top: 0 };
+      if (!fb.offsetParent || (fb.offsetParent === document.body && getComputedStyle(document.body).position === 'static')) {
+        box = { left: 0, top: 0 };
+      }
+      fb.style.left = Math.round(r.right + 6 - box.left) + 'px';
+      fb.style.top = Math.round(r.top - (box.top ? box.top + window.scrollY : 0)) + 'px';
+    }
+    place();
+    window.addEventListener('load', place);
+    window.addEventListener('resize', place);
+    if (window.MutationObserver) {
+      var watch = new MutationObserver(place);
+      watch.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+      watch.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    }
   }
 
   // DOM 준비 상태에 따라 즉시 실행하거나 준비될 때까지 기다립니다

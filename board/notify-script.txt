@@ -1,0 +1,66 @@
+/* ============================================================
+   과학 도구상자 게시판 — 새 글 메일 알림 (구글 앱스 스크립트)
+   설치 방법은 README 16번 '새 글 메일 알림'에 있습니다.
+
+   하는 일
+   - 게시판에 글이 올라오면 "새 글이 있다"는 신호만 받습니다(글 내용은 받지 않음).
+   - 10분마다 확인해서 새 글이 있으면 이 스크립트 주인에게 메일 한 통을 보냅니다.
+   ============================================================ */
+const ADMIN_PAGE = 'https://biscuitbox.github.io/science-toolbox/board/admin.html';
+const KINDS = { feel: '소감', lack: '부족한 점', want: '요청', free: '자유' };
+const DAILY_LIMIT = 20;   // 장난으로 신호가 쏟아져도 하루에 이만큼만 보냅니다
+
+// 처음 한 번만 실행: 10분마다 확인하도록 예약하고 시험 메일을 보냅니다
+function setup() {
+  ScriptApp.getProjectTriggers()
+    .filter(t => t.getHandlerFunction() === 'sendNotice')
+    .forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('sendNotice').timeBased().everyMinutes(10).create();
+  MailApp.sendEmail(Session.getEffectiveUser().getEmail(),
+    '[과학 도구상자] 게시판 알림 시험 메일',
+    '이 메일이 보이면 알림 준비가 된 것입니다.\n이제 [배포]에서 웹 앱 주소를 만들어 주세요.');
+}
+
+// 게시판이 보내는 신호를 받아 개수만 적어 둡니다
+function doPost(e) {
+  const kind = e && e.parameter ? e.parameter.kind : '';
+  if (!Object.prototype.hasOwnProperty.call(KINDS, kind)) return ContentService.createTextOutput('ignored');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const count = JSON.parse(props.getProperty('count') || '{}');
+    count[kind] = (count[kind] || 0) + 1;
+    props.setProperty('count', JSON.stringify(count));
+  } finally { lock.releaseLock(); }
+  return ContentService.createTextOutput('ok');
+}
+
+// 주소를 브라우저로 열어 보면 켜져 있는지 알 수 있습니다
+function doGet() {
+  return ContentService.createTextOutput('과학 도구상자 게시판 알림이 켜져 있습니다.');
+}
+
+// 10분마다 자동 실행: 쌓인 신호가 있으면 메일 한 통으로 모아 보냅니다
+function sendNotice() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const count = JSON.parse(props.getProperty('count') || '{}');
+    const total = Object.keys(count).reduce((sum, k) => sum + count[k], 0);
+    if (!total) return;
+
+    const today = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
+    const sent = JSON.parse(props.getProperty('sent') || '{}');
+    const n = sent.day === today ? sent.n : 0;
+    if (n >= DAILY_LIMIT) return;   // 남은 신호는 다음 날 한꺼번에 보냅니다
+
+    const detail = Object.keys(KINDS).filter(k => count[k]).map(k => '- ' + KINDS[k] + ' ' + count[k] + '개').join('\n');
+    MailApp.sendEmail(Session.getEffectiveUser().getEmail(),
+      '[과학 도구상자] 게시판에 새 글 ' + total + '개',
+      '확인을 기다리는 새 글이 있습니다.\n\n' + detail + '\n\n관리자 화면에서 읽고 공개해 주세요.\n' + ADMIN_PAGE);
+    props.setProperty('sent', JSON.stringify({ day: today, n: n + 1 }));
+    props.deleteProperty('count');
+  } finally { lock.releaseLock(); }
+}
