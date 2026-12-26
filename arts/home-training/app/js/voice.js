@@ -9,10 +9,10 @@ function pick() {
 }
 if (synth) { pick(); synth.addEventListener?.('voiceschanged', pick); }
 
-/** level: 'count'(횟수, 밀리면 버림) · 'tip'(교정, 4초에 한 번) · 'main'(꼭 읽음) */
-export function say(text, level = 'main') {
+/** level: 'count'(횟수, 밀리면 버림) · 'tip'(교정, 4초에 한 번) · 'main'(꼭 읽음). force: 음성을 꺼 두었어도 읽는다(방금 소리 단추를 누른 때) */
+export function say(text, level = 'main', force = false) {
   const s = store.settings;
-  if (!synth || !s.voice || (level === 'count' && !s.countVoice)) return;
+  if (!synth || (!s.voice && !force) || (level === 'count' && !s.countVoice)) return;
   const now = performance.now();
   if (level === 'tip') { if (now - lastTip < 4000) return; lastTip = now; }
   if (level === 'count' && now - lastTip < 1500) return;      // 교정 문장을 끊지 않는다

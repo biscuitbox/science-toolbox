@@ -20,7 +20,7 @@ const foesOf = s => [...new Set(s.waves.flatMap(w => (w.boss ? [w.boss] : w)))];
 
 export function gameView(view) {
   const g = store.game, lv = levelOf(g.xp), mode = view.mode ?? 'map';
-  if (view.intro || (!g.story && !Object.keys(g.stars).length && mode === 'map')) return introHtml();
+  if (view.intro || (!g.story && !Object.keys(g.stars).length && !store.sessions.length && mode === 'map')) return introHtml();
   return `<div class="ghead"><canvas class="hero" data-hero role="img" aria-label="내 수비대장"></canvas><div class="grow"><h1>각도기 수비대</h1>
       <p class="lv"><b>레벨 ${lv.level}</b> <span class="meter" role="img" aria-label="다음 레벨까지 ${lv.into}/${lv.need}"><i style="width:${(lv.into / lv.need) * 100}%"></i></span> <span class="coin">동전 ${g.coins}</span></p></div>
       <div class="tabs" role="group" aria-label="모험 메뉴">${Object.entries(MODES).map(([k, n]) => `<button data-mode="${k}" aria-pressed="${k === mode}">${n}</button>`).join('')}</div></div>
@@ -38,7 +38,7 @@ function mapView(view, g) {
   return `<div class="two wide-left"><div class="stack">
       <section class="sheet mapbox"><div class="map"><svg viewBox="0 0 1000 510" aria-hidden="true">${AREAS.map((a, i) => { const [x, y] = label(i); return `<path d="${wedge(i)}" fill="${AREA_COLORS[a.id].ground}" stroke="#fff" stroke-width="6"/><text x="${x.toFixed(0)}" y="${y.toFixed(0)}" text-anchor="middle" fill="${AREA_COLORS[a.id].ink}">${a.name}</text>`; }).join('')}</svg>
         <canvas class="pieces" data-pieces="${piecesOf(g.stars)}" role="img" aria-label="되찾은 각도기 조각 ${piecesOf(g.stars)}개"></canvas>
-        ${AREAS.map(a => `<div class="lane" style="--bg:${AREA_COLORS[a.id].bg};--ink:${AREA_COLORS[a.id].ink}"><b>${a.name}</b>${STAGES.filter(s => s.area === a.id).map(node).join('')}</div>`).join('')}</div><div class="row"><button class="small" data-introopen="end">튜토리얼</button><button class="small" data-introopen="story">이야기 다시 보기</button></div></section>
+        ${AREAS.map(a => `<div class="lane" style="--bg:${AREA_COLORS[a.id].bg};--ink:${AREA_COLORS[a.id].ink}"><b>${a.name}</b>${STAGES.filter(s => s.area === a.id).map(node).join('')}</div>`).join('')}</div><div class="row"><a class="small" href="#tutorial">튜토리얼</a><a class="small" href="#story">이야기 다시 보기</a></div></section>
       ${questBox(g)}</div>
     <div class="stack"><section class="sheet stagecard" style="--a:${AREA_COLORS[sel.area].accent}">
       <canvas data-scene="${sel.area}" data-foe="${foes.at(-1)}" data-foe-mood="${g.book[foes.at(-1)] ? 'idle' : 'shadow'}" role="img" aria-label="${g.book[foes.at(-1)] ? MONSTERS[foes.at(-1)].name : '아직 만나지 못한 몬스터'}"></canvas>

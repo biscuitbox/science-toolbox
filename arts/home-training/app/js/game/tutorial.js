@@ -23,10 +23,10 @@ export async function teach(g, T) {
   const result = async (text, tone, fact, seconds = 2.4, voice = text) => { T.act(); T.tell(text, tone); T.fact(fact, tone); say(voice); await wait(seconds); T.fact(null); };
 
   /** 동작을 지켜본다. each({ dt, seen, events, tip })가 값을 돌려주면 끝. 안 보이는 동안은 시간이 가지 않는다 */
-  async function watch({ ask, button, each }) {
+  async function watch({ ask, button, like, each }) {
     let gone = 0, seen = 0, until = 0, nag = 0;
     p.judge = new Judge(ex, { level: store.settings.level }); p.r = null; p.bad = null; pressed = null; g.ex = ex;
-    T.demo(true); T.act(); if (g.virtual) { g.source.limit = 0; T.act(...button); } T.tell(ask(), 'wait'); say(ask());
+    T.demo(true, like); T.act(); if (g.virtual) { g.source.limit = 0; T.act(...button); } T.tell(ask(), 'wait'); say(ask());
     const tip = (text, tone) => { until = seen + 2.2; T.tell(text, tone); say(text, 'tip'); };
     const end = await T.phase('set', (dt, now, fresh) => {
       const act = press(); if (act === 'virtual' && !g.virtual) return 'virtual';
@@ -69,16 +69,18 @@ export async function teach(g, T) {
       text: g.virtual ? '카드를 눌러 골라요' : '한 손을 높이 들어 골라요', limit: g.virtual ? 60 : 25, sim: Infinity,
       hint: t => (g.virtual ? null : t > 15 ? '카드를 눌러도 돼요' : t > 8 ? '손을 머리보다 높이 들어요' : null),
     });
-    ex = byId[PICKS[i ?? 0]];
+    if (i === 'virtual') return i;
+    ex = byId[PICKS[i]];
   }
 
   // 3. 한 번 바르게 = 한 방
   async function once() {
+    let told = false;
     f.wave([FOE], { hp: 100, seconds: 14 }); f.foes[0].x = 0.6; f.towers = []; T.num(p, '0', '');
     const end = await watch({ ask: () => ASK[ex.id].good, button: ['바르게 하기', 'good'], each({ seen, events, tip }) {
       for (const e of events) { if (e.type === 'rep') return 'rep'; if (e.type === 'partial') tip(e.message, 'fix'); }
       T.big(seen > 12); if (g.virtual) return seen > 60 ? 'helped' : undefined;
-      if (seen > 5 && seen < 5.1) say(ex.how[1]);
+      if (seen > 5 && !told) { told = true; say(ex.how[1]); }
       return seen > 25 ? 'helped' : undefined;
     } });
     if (end === 'virtual') return end;
@@ -89,30 +91,30 @@ export async function teach(g, T) {
 
   // 4. 일부러 조금만: 모자라면 나가지 않는다
   async function less() {
-    let armed = false, peak = 0, over = 0; const ask = ASK[ex.id];
-    const end = await watch({ ask: () => ask.less, button: ['조금만 하기', 'partial'], each({ seen, tip }) {
-      const v = moved[ex.id](p.m);
+    let armed = false, peak = 0, over = 0; const ask = ASK[ex.id], d = ex.demo, k = new Judge(ex, { level: store.settings.level }).k;      // k: 설정한 동작 기준(쉬움은 목표가 낮다)
+    const end = await watch({ ask: () => ask.less, button: ['조금만 하기', 'partial'], like: { name: '조금만!', frames: [[0.4, 0.8, d.frames[0][2]], [0.5, 0.8, d.partial]] }, each({ seen, tip }) {
+      const v = moved[ex.id](p.m) / k;
       if (!armed) armed = v < 0.25; else {
         peak = Math.max(peak, v);
-        if (peak >= 0.3 && v < 0.2) { if (peak < 0.95) return 'less'; peak = 0; if (++over > 1) return 'shown'; tip('너무 잘했어요! 조금만 해 봐요', 'good'); }
+        if (peak >= 0.3 && v < 0.2) { if (peak < 0.96) return 'less'; peak = 0; if (++over > 1) return 'shown'; tip('너무 잘했어요! 조금만 해 봐요', 'good'); }
       }
       return seen > (g.virtual ? 60 : peak >= 0.3 ? 15 : 12) ? 'shown' : undefined;
     } });
     if (end === 'virtual' || end === 'skip') return end;
     p.bad = new Set(ask.joints); beep('miss'); T.puff();
-    const deg = Math.round(30 + 108 * peak);
-    await result(end === 'less' ? '조금 모자라면 안 나가요' : ask.shown, 'fix', end === 'less' && ex.id === 'stepjack' ? `${deg}° / 목표 ${ex.arc.target}°` : '횟수도 그대로예요', 2.8);
-    p.bad = null;
+    const deg = v => Math.round(30 + 108 * k * v);
+    await result(end === 'less' ? '조금 모자라면 안 나가요' : ask.shown, 'fix', end === 'less' && ex.id === 'stepjack' ? `${deg(peak)}° / 목표 ${k === 1 ? ex.arc.target : deg(1)}°` : '횟수도 그대로예요', 2.8);
+    p.bad = null; T.demo(false);
   }
 
   // 5. 몬스터 하나 막기. 탑이 저절로도 쏘지만 마지막 한 방은 언제나 세 번째 동작이다
   async function block() {
     let did = 0, hearts = 5; f.hearts = hearts; f.wave([FOE], { hp: 100, seconds: 14 }); if (!f.towers.length) f.build('cardio');
-    T.num(p, '0', `/ ${BLOWS}`); T.blink(); T.fact('이불말이의 약점은 별 대포예요', 'good');
+    T.num(p, '0', `/ ${BLOWS}`); T.blink(); T.fact('몬스터가 닿으면 성문 칸이 줄어요', 'good'); let factEnd = 4.5;
     const foe = f.foes[0], last = () => { if (!f.clear) { f.shoot('cardio', foe.hp, { sharp: true }); beep('shot'); } };
     const end = await watch({ ask: () => ['이불말이를 막아요!', '두 번 더!', '한 번 더!'][did], button: ['한 번 더 하기', 'good'], each({ dt, seen, events, tip }) {
-      if (seen > 3.5) T.fact(null);
-      f.update(dt); if (!f.hearts) f.recover();
+      if (seen > factEnd) T.fact(null);
+      foe.hp = Math.max(foe.hp, 10); f.update(dt); if (!f.hearts) f.recover();
       if (f.hearts < hearts) tip('성문에 부딪혔어요, 다시 밀어내요', 'wait'); hearts = f.hearts;
       for (const e of events) {
         if (e.type === 'partial') tip(e.message, 'fix');
@@ -120,6 +122,7 @@ export async function teach(g, T) {
         did++; T.num(p, did, `/ ${BLOWS}`);
         if (did >= BLOWS) { last(); return 'clear'; }
         f.shoot('cardio', foe.hp / (BLOWS - did + 1) / 1.25, { sharp: e.score >= 95 }); beep('shot'); say(did === 1 ? '두 번 더!' : '한 번 더!');
+        if (did === 1) { T.fact('이불말이의 약점은 별 대포예요', 'good'); factEnd = seen + 3; }
       }
       return seen > (g.virtual ? 90 : 35) ? 'helped' : undefined;
     } });
@@ -140,9 +143,11 @@ export async function teach(g, T) {
     T.step(i + 1, steps.length);
     if ((await steps[i]()) === 'virtual') { await T.virtual(); i--; }          // 카메라가 잘 안 되면 가상 인물로 바꿔 같은 단계를 다시
   }
-  g.ex = null; T.demo(false);
+  g.ex = null; g.won = true; T.demo(false);
   await T.show('<h2>준비 끝!</h2><p>바르게 한 번, 탑이 한 방</p><p>안 보이면 몬스터도 기다려요</p><p>힘들면 언제든 멈춤</p>', 5, '준비 끝! 바르게 한 번이면 탑이 한 방. 힘들면 언제든 멈춰도 돼요.');
-  const cards = g.virtual ? [{ canvas: 'data-art="gate"', title: '카메라로<br>첫 성' }, { canvas: 'data-art="gate"', title: '카메라 없이<br>첫 성' }] : [{ canvas: 'data-art="map"', title: '지도 보기' }, { canvas: 'data-art="gate"', title: '첫 성 지키기' }];
-  const i = await T.pick(cards, { text: g.virtual ? '이제 진짜 성을 지켜요' : '손을 들어 골라요', voice: g.virtual ? '이제 진짜 성을 지켜요.' : '왼손은 지도 보기, 오른손은 첫 성 지키기. 손을 들어 골라요.', limit: 90, sim: Infinity, late: null });
-  return i === null ? null : g.virtual ? ['camera', 'virtual'][i] : [null, 'camera'][i];
+  for (;;) {                                                             // 고르는 사이 카메라가 빠져 가상으로 바꾸면 카드를 다시 낸다
+    const cards = g.virtual ? [{ canvas: 'data-art="camera"', title: '카메라로<br>첫 성' }, { canvas: 'data-art="person"', title: '카메라 없이<br>첫 성' }] : [{ canvas: 'data-art="map"', title: '지도 보기' }, { canvas: 'data-art="gate"', title: '첫 성 지키기' }];
+    const i = await T.pick(cards, { text: g.virtual ? '이제 진짜 성을 지켜요' : '손을 들어 골라요', voice: g.virtual ? '이제 진짜 성을 지켜요.' : '왼손은 지도 보기, 오른손은 첫 성 지키기. 손을 들어 골라요.', limit: 90, sim: Infinity, late: null });
+    if (i !== 'virtual') return i === null ? null : g.virtual ? ['camera', 'virtual'][i] : [null, 'camera'][i];
+  }
 }

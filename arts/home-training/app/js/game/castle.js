@@ -40,7 +40,7 @@ export function drawTower(ctx, group, x, y, size, { level = 1, kick = 0, t = 0 }
   frame(ctx, x, y, size, () => {
     ctx.fillStyle = STONE; ctx.beginPath(); ctx.moveTo(-26, 0); ctx.lineTo(-20, -44); ctx.lineTo(20, -44); ctx.lineTo(26, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
     box(ctx, -25, -50, 50, 9, LIGHT);
-    for (let i = 0; i < 3; i++) { ctx.lineWidth = 2.5; dot(ctx, (i - 1) * 12, -20, 4.2, i < level ? GOLD : DARK); } ctx.lineWidth = 4;
+    for (let i = 0; i < 3; i++) { ctx.lineWidth = 2.5; dot(ctx, (i - 1) * 13, -20, 5.4, i < level ? GOLD : DARK); } ctx.lineWidth = 4;
     TOWERS[group](ctx, HIT_COLORS[group], kick, t);
   });
 }

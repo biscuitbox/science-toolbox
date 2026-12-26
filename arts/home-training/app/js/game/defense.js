@@ -18,6 +18,8 @@ import { fitAmount, power, setSeconds, offer, waveHp } from './rules.js';
 
 const END = Symbol('끝'), calm = matchMedia('(prefers-reduced-motion: reduce)'), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const LEFT = 10;                        // 이만큼(초) 안 보이면 자리를 떠난 것으로 보고 기다리지 않는다
+/** 웹캠 그림 */
+function drawCamera(c, x, y, r) { c.save(); c.translate(x, y); c.scale(r / 100, r / 100); c.lineWidth = 9; c.lineJoin = 'round'; c.strokeStyle = '#15272F'; for (const [fill, draw] of [['#8FA3AE', () => c.roundRect(-45, 62, 90, 24, 8)], ['#8FA3AE', () => c.rect(-9, 40, 18, 26)], ['#F4F7F5', () => c.roundRect(-92, -60, 184, 104, 34)], ['#1B2D36', () => c.arc(0, -8, 36, 0, 7)], ['#6FD0F2', () => c.arc(0, -8, 17, 0, 7)]]) { c.fillStyle = fill; c.beginPath(); draw(); c.fill(); c.stroke(); } c.restore(); }
 const COLORS = ['#6FD0F2', '#F2B632'], BIG = { whale: 0.72 }, BOSS = 1.6;
 const WARM = ['stepjack', 'highknee'], unitsOf = (ex, goal) => (ex.unit === 'hold' && ex.sides === 'each' ? goal * 2 : goal);
 
@@ -42,6 +44,7 @@ export class Defense {
     this.onKey = e => {
       const button = this.root.contains(e.target) && e.target.closest('button');
       if (e.code === 'Space' && !button) { e.preventDefault(); if (!e.repeat) this.pause(); }
+      if (e.key === 'Enter' && !button && !this.paused) this.ui.act?.querySelector('button')?.click();
       if (e.key === 'Escape') this.askEnd();
       if (e.key === 'ArrowLeft') this.picked?.(0); if (e.key === 'ArrowRight') this.picked?.(1);
     };
@@ -74,7 +77,7 @@ export class Defense {
     this.root.onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.do) this.command(b.dataset.do);
-      if (b.dataset.act) { this.act?.(b.dataset.act); return; }          // 이어서 Enter로 또 누를 수 있게 초점을 둔다
+      if (b.dataset.act) this.act?.(b.dataset.act);
       if (b.dataset.pick) this.picked?.(+b.dataset.pick);
       if (b.dataset.sim) { this.source.setMode(b.dataset.sim); this.root.querySelectorAll('[data-sim]').forEach(x => x.setAttribute('aria-pressed', x === b)); }
       b.blur();
@@ -82,7 +85,7 @@ export class Defense {
   }
   /** 단추와 휴대폰 리모컨이 함께 쓰는 명령 */
   command(name) {
-    ({ pause: () => this.pause(), back: () => this.pause(), skip: () => this.skip(), now: () => { if (['show', 'rest', 'place', 'count'].includes(this.state)) this.skip(); }, end: () => this.askEnd(), more: () => { if (this.until) this.until += 10; }, retry: () => this.retry?.(), virtual: () => { this.virtual = true; this.#layout(); this.retry?.(); }, quit: () => this.finish(true), left: () => this.picked?.(0), right: () => this.picked?.(1) })[name]?.();
+    ({ pause: () => this.pause(), back: () => this.pause(), skip: () => this.skip(), now: () => { if (['show', 'rest', 'place', 'count'].includes(this.state)) this.skip(); }, end: () => this.askEnd(), more: () => { if (this.until) this.until += 10; }, retry: () => this.retry?.(), virtual: () => { this.virtual = this.swapped = true; this.#layout(); this.retry?.(); }, quit: () => this.finish(true), left: () => this.picked?.(0), right: () => this.picked?.(1) })[name]?.();
   }
   #state(s) { this.state = s; this.ui.box.dataset.state = s; }
   #over(html) { this.ui.over.hidden = !html; this.ui.over.innerHTML = html ?? ''; }
@@ -141,7 +144,7 @@ export class Defense {
       this.fixing = true;
       const state = this.state, over = this.paused ? this.kept : this.ui.over.innerHTML;     // 멈춤 창이 떠 있었다면 그 밑에 있던 것을 되살린다
       if (this.paused) { this.paused = false; this.#pauseButton(); }
-      this.#stuck('카메라 연결이 끊겼어요', '카메라를 다시 연결하고 눌러 주세요. 몬스터도 기다리고 있어요.', false).then(() => this.#begin()).then(() => { this.fixing = false; this.#state(state); this.#over(over); musicQuiet(false); }, () => {});
+      this.#stuck('카메라 연결이 끊겼어요', '카메라를 다시 연결하고 눌러 주세요. 몬스터도 기다리고 있어요.', this.lesson).then(() => this.#begin()).then(() => { this.fixing = false; this.#state(state); this.#over(over); musicQuiet(false); if (this.swapped) { this.swapped = false; this.#settle('virtual'); } }, () => {});
       return;
     }
     if (this.fixing || !this.phase) { this.#draw(now, dt); return; }
@@ -214,14 +217,14 @@ export class Defense {
     const ui = () => this.ui, once = () => { if (this.virtual) this.source.limit = 0; };
     once();
     return {
-      phase: (...a) => this.#phase(...a), show: (...a) => this.#show(...a), tell: (...a) => this.#tell(...a), num: (...a) => this.#num(...a), pop: p => this.#pop(p), demo: on => this.#demo(on), pick: (...a) => this.#pick(...a),
+      phase: (...a) => this.#phase(...a), show: (...a) => this.#show(...a), tell: (...a) => this.#tell(...a), num: (...a) => this.#num(...a), pop: p => this.#pop(p), demo: (...a) => this.#demo(...a), pick: (...a) => this.#pick(...a),
       step: (n, all) => { ui().step.innerHTML = `${n}/${all}<span class="g-dots" aria-hidden="true">${Array.from({ length: all }, (_, i) => `<i class="${i < n - 1 ? 'did' : i === n - 1 ? 'on' : ''}"></i>`).join('')}</span>`; },
       bar: v => { ui().bar.style.transform = `scaleX(${clamp(v, 0, 1)})`; },
       big: on => ui().demo.classList.toggle('big', on),
       blink: () => ui().hearts[0].parentElement.classList.add('blink'),
       fact: (text, tone) => { const el = ui().fact; el.hidden = !text; el.textContent = text ?? ''; el.dataset.tone = tone ?? ''; },
       /** 거울 아래 단추 하나. 누르면 this.act(value)를 부른다 */
-      act: (label = '', value = '') => { const el = ui().act; if (el.textContent === label) return; el.hidden = !label; el.innerHTML = label ? `<button type="button" class="w-big" data-act="${value}">${label}</button>` : ''; el.firstChild?.focus({ preventScroll: true }); },
+      act: (label = '', value = '') => { const el = ui().act; if (el.textContent === label) return; el.hidden = !label; el.innerHTML = label ? `<button type="button" class="w-big" data-act="${value}">${label}</button>` : ''; },
       puff: () => this.floats.push({ i: 0, at: performance.now(), tower: 'cardio', text: '푸슉' }),
       virtual: async () => { this.virtual = true; this.source.stop(); this.#layout(); await this.#begin(); once(); },
     };
@@ -392,7 +395,8 @@ export class Defense {
   }
   #num(p, v, goal) { const u = this.ui.counts[p.i], t = String(v); if (u.num.textContent !== t) u.num.textContent = t; if (u.goal.textContent !== goal) u.goal.textContent = goal; }
   #pop(p) { if (!calm.matches) this.ui.counts[p.i].num.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }], 180); }
-  #demo(on) { this.ui.demo.hidden = !on; if (on) this.ui.demoName.textContent = this.ex.name; }
+  /** 시범 인형. like: 이 동작의 다른 모습 { name, frames }(튜토리얼의 '조금만') */
+  #demo(on, like = null) { this.ui.demo.hidden = !on; this.like = like; if (on) this.ui.demoName.textContent = like?.name ?? this.ex.name; }
 
   // ───────────── 멈춤과 끝 ─────────────
   #pauseButton() { this.ui.pause.innerHTML = this.paused ? `${icon('play')}<span>계속</span>` : `${icon('pause')}<span>멈춤</span>`; }
@@ -401,7 +405,7 @@ export class Defense {
     this.paused = auto === true ? true : !this.paused; this.#pauseButton(); hush(); musicQuiet(this.paused); this.#lose();
     if (this.paused) { this.kept = this.ui.over.innerHTML; this.#over('<h2>잠시 멈췄어요</h2><p>몬스터도 함께 쉬고 있어요.</p><div class="w-row"><button type="button" class="w-big" data-do="back">계속하기</button><button type="button" class="w-big ghost" data-do="quit">여기서 끝내기</button></div>'); } else { this.#over(this.kept); this.note = null; }
   }
-  askEnd() { if (this.fixing || !this.phase || !this.players.some(p => p.items.length || p.judge)) this.finish(true); else if (!this.paused) this.pause(); }
+  askEnd() { if (this.fixing || !this.phase || (!this.lesson && !this.players.some(p => p.items.length || p.judge))) this.finish(true); else if (!this.paused) this.pause(); }
   skip() { if (!this.paused && !this.fixing && this.phase?.skip) this.#settle(this.phase.skip()); }
 
   finish(quit) {
@@ -427,12 +431,14 @@ export class Defense {
     if (tall) c.restore();
     this.#mirror(); this.#figures(t);
   }
+  /** 탑은 단계마다 조금 커지고, 막 자랐을 때 통 튄다 */
+  #grown(key, level, now) { const g = (this.sizes ??= {}); if (g[key]?.level !== level) g[key] = { level, at: now }; const k = calm.matches ? 1 : Math.min(1, (now - g[key].at) / 450); return (1 + 0.09 * (level - 1)) * (1 + 0.28 * Math.sin(k * Math.PI)); }
   #lane(c, f, i, { x, w, y0, h, d, t, now, tall }) {
     const duel = this.fields.length > 1, floor = y0 + h * (duel ? 0.93 : 0.88), back = y0 + h * (duel ? 0.86 : 0.81), size = Math.min(h * (duel ? 0.4 : 0.25), w * 0.2), gate = Math.min(h * (duel ? 0.55 : 0.4), w * 0.27), gx = x + gate * 0.42;
     if (duel) { c.fillStyle = 'rgb(16 29 36 / .35)'; c.fillRect(x, back - 2 * d, w, h - (back - y0) + 2 * d); if (i) { c.fillStyle = this.players[i].color; c.fillRect(x, y0, w, 3 * d); } }
     const high = m => size * (m.boss ? BOSS : 1) * (BIG[m.id] ?? 1), X = (v, m) => gx + gate * 0.35 + v * (w - gate * 0.77 - high(m) * (BIG[m.id] ? 1 : 0.68)), kick = s => clamp(1 - (f.time - s) / 0.25, 0, 1);
     const bump = Math.max(0, ...f.foes.map(m => 1 - (f.time - m.bump) / 0.5).filter(v => v <= 1));
-    const spot = {}, th = size * 0.86; f.towers.forEach((tw, k) => { spot[tw.group] = [gx + gate * 0.52 + th * 0.58 * (k + 0.35), back]; drawTower(c, tw.group, ...spot[tw.group], th, { level: tw.level, kick: calm.matches ? 0 : kick(tw.shot), t }); });
+    const spot = {}, th = size * 0.86; f.towers.forEach((tw, k) => { spot[tw.group] = [gx + gate * 0.52 + th * 0.58 * (k + 0.35), back]; drawTower(c, tw.group, ...spot[tw.group], th * this.#grown(`${i}${tw.group}`, tw.level, now), { level: tw.level, kick: calm.matches ? 0 : kick(tw.shot), t }); });
     drawGate(c, gx, floor, gate, { hearts: f.hearts, hit: calm.matches ? 0 : bump, t });
     for (const s of this.sleepers) if (s.i === i) { const k = (now - s.at) / 1700, m = s.foe; if (k < 0) continue; c.save(); c.globalAlpha = clamp((1 - k) * 2.5, 0, 1); drawMonster(c, m.id, { x: X(s.x, m), y: floor, size: high(m), t, mood: 'sleep' }); c.restore(); }
     for (const m of [...f.onField].reverse()) {
@@ -446,7 +452,7 @@ export class Defense {
     if (!calm.matches) for (const s of this.shots) if (s.i === i) drawShot(c, s.group, s.auto || spot[s.group] ? [spot[s.group]?.[0] ?? gx, back - th * 0.7] : [gx, floor - gate * 0.75], where(s.foe), clamp((now - s.from) / (s.to - s.from), 0, 1), { auto: s.auto, sharp: s.sharp, d });
     for (const s of this.hits) if (s.i === i && now >= s.at) drawHit(c, s.group, ...where(s.foe), high(s.foe) * (s.auto ? 0.5 : 1), calm.matches ? 0.45 : (now - s.at) / 420);
     c.textAlign = 'center'; c.lineJoin = 'round';
-    for (const s of this.floats) if (s.i === i && now >= s.at) { const k = (now - s.at) / 700, [px, py] = s.tower ? [spot[s.tower]?.[0] ?? gx, back - th * 0.8] : where(s.foe); c.font = `400 ${(s.weak ? 46 : 36) * d * (tall ? 0.7 : 1)}px "Black Han Sans", sans-serif`; c.globalAlpha = clamp((1 - k) * 3, 0, 1); c.lineWidth = 8 * d; c.strokeStyle = '#101D24'; const y = py - (s.tower ? th * 0.35 : high(s.foe) * 0.45) - (calm.matches ? 0 : k * 46 * d), label = s.weak ? `약점 ${s.text}` : String(s.text); c.strokeText(label, px, y); c.fillStyle = s.weak ? '#F2B632' : '#F4F7F5'; c.fillText(label, px, y); c.globalAlpha = 1; }
+    for (const s of this.floats) if (s.i === i && now >= s.at) { const k = (now - s.at) / 700; let [px, py] = s.tower ? [spot[s.tower]?.[0] ?? gx, back - th * 0.8] : where(s.foe); if (tall) px = Math.min(px, x + w - 150 * d); c.font = `400 ${(s.weak ? 46 : 36) * d * (tall ? 0.7 : 1)}px "Black Han Sans", sans-serif`; c.globalAlpha = clamp((1 - k) * 3, 0, 1); c.lineWidth = 8 * d; c.strokeStyle = '#101D24'; const y = py - (s.tower ? th * 0.35 : high(s.foe) * 0.45) - (calm.matches ? 0 : k * 46 * d), label = s.weak ? `약점 ${s.text}` : String(s.text); c.strokeText(label, px, y); c.fillStyle = s.weak ? '#F2B632' : '#F4F7F5'; c.fillText(label, px, y); c.globalAlpha = 1; }
   }
   #mirror() {
     const [c, W, H, d] = fit(this.ui.mirror), A = this.source?.aspect ?? 16 / 9, ex = this.ex, whole = this.many || ex?.floor || A < 1;
@@ -478,9 +484,9 @@ export class Defense {
   }
   #hat(c, p, at, r, lean) { if (p?.wear?.hat) drawHat(c, p.wear.hat, at[0], at[1], r, lean); }
   #figures(t) {
-    const show = (cv, ex, side) => { const [c, w, h] = fit(cv); if (!w) return; c.clearRect(0, 0, w, h); const demo = side ? { frames: ex.demo.frames.filter(f => !f[3] || f[3] === side) } : ex.demo, pose = calm.matches ? demo.frames[Math.min(1, demo.frames.length - 1)][2] : poseAt(demo, t, ex.view); drawFigure(c, solve(pose, ex.view), { x: 0, y: 0, w, h }, C, { work: ex.work, bounds: ex.demo.bounds, prop: { bottle: ex.bottle } }); };
-    if (!this.ui.demo.hidden && this.ex) show(this.ui.demoView, this.ex, this.ex.sides === 'each' && this.players[0].judge ? this.players[0].side : null);
-    if (!this.ui.cards.hidden) for (const cv of this.ui.cards.querySelectorAll('canvas')) if (cv.dataset.skill) show(cv, byId[cv.dataset.skill]); else { const [c, w, h] = fit(cv), s = Math.min(w, h); if (!w) continue; c.clearRect(0, 0, w, h); if (cv.dataset.art === 'gate') drawGate(c, w / 2, h * 0.9, s * 0.62, { t }); else drawPieces(c, w / 2, h * 0.68, s * 0.42, 5); }
+    const show = (cv, ex, side, like) => { const [c, w, h] = fit(cv); if (!w) return; c.clearRect(0, 0, w, h); const demo = like ?? (side ? { frames: ex.demo.frames.filter(f => !f[3] || f[3] === side) } : ex.demo), pose = calm.matches ? demo.frames[Math.min(1, demo.frames.length - 1)][2] : poseAt(demo, t, ex.view); drawFigure(c, solve(pose, ex.view), { x: 0, y: 0, w, h }, C, { work: ex.work, bounds: ex.demo.bounds, prop: { bottle: ex.bottle } }); };
+    if (!this.ui.demo.hidden && this.ex) show(this.ui.demoView, this.ex, this.ex.sides === 'each' && this.players[0].judge ? this.players[0].side : null, this.like);
+    if (!this.ui.cards.hidden) for (const cv of this.ui.cards.querySelectorAll('canvas')) if (cv.dataset.skill) show(cv, byId[cv.dataset.skill]); else { const [c, w, h] = fit(cv), s = Math.min(w, h); if (!w) continue; c.clearRect(0, 0, w, h); if (cv.dataset.art === 'gate') drawGate(c, w / 2, h * 0.9, s * 0.62, { t }); else if (cv.dataset.art === 'person') drawFigure(c, solve(byId.stepjack.demo.frames[1][2], 'front'), { x: 0, y: 0, w, h }, { ...SUITS['suit-blue'], floor: 'transparent' }, { bounds: byId.stepjack.demo.bounds }); else if (cv.dataset.art === 'camera') drawCamera(c, w / 2, h / 2, s * 0.4); else drawPieces(c, w / 2, h * 0.68, s * 0.42, 5); }
     if (this.state === 'rest') for (const cv of this.ui.over.querySelectorAll('canvas[data-foe]')) { const [c, w, h] = fit(cv), id = cv.dataset.foe; if (!w) continue; c.clearRect(0, 0, w, h); drawMonster(c, id, { x: w / 2, y: h * 0.95, size: Math.min(h * 0.8, w / (id === 'whale' ? 2 : 1.65)), t, mood: 'idle' }); }
   }
 }
