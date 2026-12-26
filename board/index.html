@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>자유게시판 — 과학 도구상자</title>
+<meta name="description" content="과학 도구상자를 써 본 소감, 부족한 점, 요청을 남기는 게시판">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
+<style>
+/* ============================================================
+   과학 도구상자 · 도구 공통 틀 v1.1
+   - 모든 도구가 같은 머리말·탭·버튼·글꼴·화면 폭을 쓰도록 맞춘 부분입니다.
+   - 도구마다 바꾸는 값은 맨 위 --cat(분야 색) 하나뿐입니다.
+   - 이 블록(공통 틀 시작~끝)은 도구끼리 똑같이 복사해 씁니다.
+     도구만의 디자인은 "공통 틀 끝" 아래에 따로 적습니다.
+   ============================================================ */
+:root {
+  /* 분야 색: 물리 #1D4ED8 · 화학 #B45309 · 생명 #15803D · 지구 #78350F · 메이커 #BE123C · 공통 #57534E · 학급 #6D28D9 */
+  --cat: #1E3A5F;   /* 게시판: 특정 분야가 아니라서 잉크색 */
+  --cat-soft: color-mix(in srgb, var(--cat) 9%, var(--sheet));
+
+  --paper:    #F6F2E7;
+  --sheet:    #FFFDF7;
+  --ink:      #24211D;
+  --graphite: #5C564E;
+  --hairline: #D9D1BF;
+  --rule:     rgba(64, 106, 168, 0.11);
+  --focus:    #1D4ED8;
+
+  --font-body: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', system-ui, sans-serif;
+  --font-display: 'Gowun Batang', 'Pretendard', serif;
+  --radius: 4px;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--ink);
+  background-color: var(--paper);
+  background-image: linear-gradient(to bottom, transparent calc(2rem - 1px), var(--rule) calc(2rem - 1px));
+  background-size: 100% 2rem;
+  -webkit-font-smoothing: antialiased;
+}
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+/* 화면 폭: 홈페이지와 같은 1200px. 위쪽 여백은 "← 도구상자" 링크 자리 */
+.tb-wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 4.25rem 1.5rem 3rem;
+}
+
+/* ----- 머리말: 분야·학년·활동 → 제목 → 한 줄 설명 ----- */
+.tb-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 1.1rem;
+  align-items: center;
+  padding-bottom: 1.25rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1.5px solid var(--ink);
+}
+.tb-emblem {
+  grid-row: 1 / span 3;
+  align-self: start;
+  display: grid;
+  place-items: center;
+  width: 4.25rem;
+  height: 4.25rem;
+  margin-top: .2rem;
+  border: 1.5px solid var(--ink);
+  border-top: 6px solid var(--cat);
+  border-radius: var(--radius);
+  background: var(--cat-soft);
+  color: var(--cat);
+  box-shadow: 4px 4px 0 color-mix(in srgb, var(--cat) 28%, transparent);
+}
+.tb-emblem svg { width: 2.6rem; height: 2.6rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tb-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .3rem .9rem;
+  margin: 0;
+  font-size: .9rem;
+  font-weight: 600;
+  color: var(--graphite);
+}
+.tb-meta .tb-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  color: var(--cat);
+  font-weight: 700;
+}
+.tb-meta .tb-cat svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tb-title {
+  margin: .15rem 0 .3rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 4.2vw, 2.6rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+.tb-lead {
+  margin: 0;
+  font-size: 1.02rem;
+  color: var(--graphite);
+  word-break: keep-all;
+}
+.tb-lead b, .tb-lead strong { color: var(--ink); }
+
+/* ----- 교사용 정보: 학생 화면에서는 접혀 있음 ----- */
+.tb-teacher {
+  margin: 0 0 1.25rem;
+  border: 1.5px dashed var(--graphite);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--ink) 3%, var(--paper));
+}
+.tb-teacher > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem .8rem;
+  padding: .6rem .9rem;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: .95rem;
+  list-style: none;
+}
+.tb-teacher > summary::-webkit-details-marker { display: none; }
+.tb-teacher > summary::before {
+  content: '';
+  width: .55rem; height: .55rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform .3s var(--ease);
+}
+.tb-teacher[open] > summary::before { transform: rotate(45deg); }
+.tb-teacher > summary .tb-hint { font-weight: 500; color: var(--graphite); font-size: .88rem; }
+.tb-teacher-body { max-width: 62rem; padding: 0 1rem 1rem; font-size: .95rem; word-break: keep-all; }
+.tb-teacher-body ul { margin: .4rem 0 0; padding-left: 1.2rem; }
+.tb-teacher-body li { margin-bottom: .4rem; }
+.tb-std {
+  display: inline-block;
+  padding: .05rem .5rem;
+  font-weight: 700;
+  font-size: .9rem;
+  color: var(--cat);
+  border: 1.5px solid var(--cat);
+  border-radius: 3px;
+  background: var(--sheet);
+  white-space: nowrap;
+}
+
+/* ----- 도구 전체에 걸리는 조작(교사용 보기, 인쇄 등) 한 줄 ----- */
+.tb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem 1.2rem;
+  margin: 0 0 1.1rem;
+}
+/* 켜고 끄는 스위치 — 홈페이지의 '교사용 정보' 스위치와 같은 모양 */
+.tb-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  min-height: 40px;
+  font-size: .95rem;
+  font-weight: 600;
+  color: var(--graphite);
+  cursor: pointer;
+  user-select: none;
+}
+.tb-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.tb-switch .tb-track {
+  position: relative;
+  flex-shrink: 0;
+  width: 38px;
+  height: 22px;
+  border: 1.5px solid var(--graphite);
+  border-radius: 999px;
+  background: var(--sheet);
+  transition: background-color .3s var(--ease), border-color .3s var(--ease);
+}
+.tb-switch .tb-track::after {
+  content: '';
+  position: absolute;
+  top: 2px; left: 2px;
+  width: 15px; height: 15px;
+  border-radius: 50%;
+  background: var(--graphite);
+  transition: transform .3s var(--ease), background-color .3s var(--ease);
+}
+.tb-switch input:checked + .tb-track { background: var(--ink); border-color: var(--ink); }
+.tb-switch input:checked + .tb-track::after { transform: translateX(16px); background: var(--paper); }
+.tb-switch:has(input:checked) { color: var(--ink); }
+.tb-switch input:focus-visible + .tb-track { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+/* ----- 화면 바꾸기 탭: 한 덩어리 버튼 묶음 ----- */
+.tb-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  margin: 0 0 1rem;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--sheet);
+}
+.tb-tabs > button {
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+  font: inherit;
+  font-size: .98rem;
+  min-height: 44px;
+  padding: .5rem 1.1rem;
+  border: 0;
+  border-left: 1px solid var(--hairline);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color .3s var(--ease), color .3s var(--ease);
+}
+.tb-tabs > button:first-child { border-left: 0; }
+.tb-tabs > button:hover { background: color-mix(in srgb, var(--ink) 7%, var(--sheet)); }
+.tb-tabs > button[aria-selected="true"],
+.tb-tabs > button.active { background: var(--ink); color: var(--paper); font-weight: 700; }
+.tb-tabs > button:focus-visible { outline-offset: -4px; }
+
+/* ----- 실험 무대(그림·캔버스가 들어가는 틀) ----- */
+.tb-stage {
+  position: relative;
+  background: var(--sheet);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: 5px 5px 0 color-mix(in srgb, var(--cat) 26%, transparent);
+  overflow: hidden;
+}
+
+/* ----- 조작판(버튼·슬라이더가 모인 곳) ----- */
+.tb-panel {
+  background: var(--sheet);
+  border: 1.5px solid var(--hairline);
+  border-radius: var(--radius);
+  padding: 1rem;
+}
+.tb-panel-title {
+  margin: 0 0 .7rem;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+/* ----- 버튼 ----- */
+.tb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  min-height: 42px;
+  padding: .5rem 1rem;
+  font: inherit;
+  font-size: .95rem;
+  font-weight: 700;
+  color: var(--sheet);
+  background: var(--cat);
+  border: 1.5px solid var(--cat);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: background-color .3s var(--ease), color .3s var(--ease), border-color .3s var(--ease);
+}
+.tb-btn:hover { background: color-mix(in srgb, var(--cat) 82%, var(--ink)); }
+.tb-btn.ghost, .tb-btn--ghost {
+  color: var(--ink);
+  background: var(--sheet);
+  border-color: var(--ink);
+  font-weight: 600;
+}
+.tb-btn.ghost:hover, .tb-btn--ghost:hover { background: var(--cat-soft); }
+.tb-btn[disabled] { opacity: .45; cursor: not-allowed; }
+
+/* ----- 안내 상자 ----- */
+.tb-note {
+  margin: 0;
+  padding: .8rem 1rem;
+  background: var(--cat-soft);
+  border-left: 5px solid var(--cat);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  font-size: .97rem;
+  word-break: keep-all;
+}
+.tb-note b, .tb-note strong { color: color-mix(in srgb, var(--cat) 70%, var(--ink)); }
+
+/* ----- 출처 ----- */
+.tb-foot {
+  margin-top: 2.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--hairline);
+  font-size: .85rem;
+  color: var(--graphite);
+}
+
+/* ----- 화면 크기별 ----- */
+@media (max-width: 640px) {
+  .tb-wrap { padding: 3.75rem 1rem 2.5rem; }
+  .tb-head { column-gap: .8rem; }
+  .tb-emblem { width: 3.3rem; height: 3.3rem; border-top-width: 5px; }
+  .tb-emblem svg { width: 2rem; height: 2rem; }
+  /* 휴대폰: 탭을 같은 폭으로 한 줄에 */
+  .tb-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; }
+  .tb-tabs > button { padding: .4rem .35rem; font-size: .88rem; line-height: 1.3; word-break: keep-all; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; animation-iteration-count: 1 !important; }
+}
+@media print {
+  body { background: #fff; }
+  .tb-wrap { padding: 0; max-width: none; }
+  .tb-tabs, .tb-teacher, .tb-actions, .toolbox-back-link { display: none !important; }
+  .tb-stage { box-shadow: none; break-inside: avoid; }
+  .tb-emblem { box-shadow: none; }
+}
+/* ===== 공통 틀 끝 ===== */
+
+/* ============================================================
+   게시판 디자인 (글쓰기·관리 화면 공통)
+   ============================================================ */
+[hidden] { display: none !important; }
+.bd-icon { width: 20px; height: 20px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.bd-field { margin: 0 0 1rem; padding: 0; border: 0; min-width: 0; }
+.bd-field > label, .bd-field > legend { display: block; margin-bottom: .35rem; padding: 0; font-weight: 700; font-size: .95rem; }
+.bd-input {
+  width: 100%; min-height: 44px; padding: .5rem .75rem;
+  font: inherit; color: var(--ink); background: var(--paper);
+  border: 1.5px solid var(--graphite); border-radius: var(--radius);
+}
+textarea.bd-input { min-height: 9rem; line-height: 1.6; resize: vertical; }
+.bd-sub { margin: .3rem 0 0; font-size: .9rem; color: var(--graphite); word-break: keep-all; }
+.bd-msg { margin: .8rem 0 0; font-weight: 600; word-break: keep-all; }
+.bd-msg.is-error { color: #A61B1B; }
+
+.bd-list { display: grid; gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.bd-post { padding: 1rem 1.15rem 1.05rem; background: var(--sheet); border: 1.5px solid var(--hairline); border-radius: var(--radius); }
+.bd-post-top { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .9rem; font-size: .92rem; color: var(--graphite); }
+.bd-kind { display: inline-flex; align-items: center; gap: .3rem; font-weight: 700; color: var(--cat); }
+.bd-name { font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
+.bd-status { margin-left: auto; padding: .05rem .55rem; font-weight: 700; color: var(--cat); border: 1.5px solid currentColor; border-radius: 3px; }
+.bd-status.is-done { color: var(--sheet); background: var(--cat); border-color: var(--cat); }
+.bd-tool { display: inline-block; margin-top: .45rem; font-weight: 600; font-size: .95rem; color: var(--cat); text-underline-offset: 3px; }
+.bd-text { margin: .45rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bd-reply { margin-top: .8rem; padding: .7rem .95rem; background: var(--cat-soft); border-left: 5px solid var(--cat); border-radius: 0 var(--radius) var(--radius) 0; }
+.bd-reply strong { display: block; font-size: .9rem; color: var(--cat); }
+.bd-reply p { margin: .15rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bd-empty { padding: 2.2rem 1.2rem; text-align: center; color: var(--graphite); border: 1.5px dashed var(--graphite); border-radius: var(--radius); word-break: keep-all; }
+.bd-empty strong { display: block; color: var(--ink); font-size: 1.08rem; }
+.bd-more { display: block; margin: 1.2rem auto 0; }
+
+.bd-grid { display: grid; grid-template-columns: minmax(0, 23rem) minmax(0, 1fr); gap: 2rem; align-items: start; }
+.bd-write { position: sticky; top: 1rem; }
+.bd-write .tb-stage { padding: 1.1rem 1.15rem 1.2rem; }
+.bd-h2 { margin: 0 0 .9rem; font-family: var(--font-display); font-size: 1.35rem; line-height: 1.3; }
+.bd-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.bd-kinds label { position: relative; display: flex; align-items: center; gap: .45rem; min-height: 46px; padding: .4rem .7rem; font-weight: 600; border: 1.5px solid var(--graphite); border-radius: var(--radius); cursor: pointer; transition: background-color .3s var(--ease), color .3s var(--ease); }
+.bd-kinds input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.bd-kinds label:hover { background: var(--cat-soft); }
+.bd-kinds label:has(input:checked) { color: var(--sheet); background: var(--cat); border-color: var(--cat); }
+.bd-kinds label:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
+.bd-send { width: 100%; min-height: 48px; font-size: 1.02rem; }
+.bd-trap { position: absolute; left: -9999px; }
+
+.bd-filter { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .9rem; margin-bottom: 1.1rem; }
+.bd-filter .tb-tabs { margin: 0; }
+.bd-filter select { width: auto; flex: 1 1 12rem; max-width: 20rem; background: var(--sheet); }
+.bd-like { margin-top: .8rem; min-height: 40px; padding: .35rem .85rem; }
+.bd-like svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linejoin: round; stroke-linecap: round; }
+.bd-like[aria-pressed="true"] { color: var(--sheet); background: var(--cat); border-color: var(--cat); opacity: 1; cursor: default; }
+@media (max-width: 900px) {
+  .bd-grid { grid-template-columns: minmax(0, 1fr); }
+  .bd-write { position: static; }
+}
+@media (max-width: 640px) {
+  .bd-filter .tb-tabs > button { padding: .4rem .15rem; }
+  .bd-filter select { flex: 1 1 100%; width: 100%; min-width: 0; max-width: 100%; }
+}
+@media print { .bd-write, .bd-filter, .bd-like, .bd-more { display: none !important; } .bd-grid { display: block; } .bd-post { break-inside: avoid; margin-bottom: 1rem; } }
+</style>
+</head>
+<body>
+<div class="tb-wrap">
+  <header class="tb-head">
+    <div class="tb-emblem" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M7 9h34v23H23l-9 8v-8H7z"/><path d="M14 17h20M14 24h13"/></svg></div>
+    <p class="tb-meta"><span class="tb-cat">과학 도구상자</span><span>로그인 없이 누구나</span></p>
+    <h1 class="tb-title">자유게시판</h1>
+    <p class="tb-lead">도구를 써 본 소감, 부족한 점, 있으면 좋겠다 싶은 것을 남겨 주세요.</p>
+  </header>
+
+  <div class="bd-grid">
+    <section class="bd-write" aria-labelledby="write-title">
+      <form class="tb-stage" id="form" novalidate>
+        <h2 class="bd-h2" id="write-title">글 남기기</h2>
+        <fieldset class="bd-field">
+          <legend>글 종류</legend>
+          <div class="bd-kinds" id="kinds"></div>
+        </fieldset>
+        <div class="bd-field">
+          <label for="tool">어떤 도구 이야기인가요?</label>
+          <select class="bd-input" id="tool"><option value="">특정 도구가 아니에요 (사이트 전체)</option></select>
+        </div>
+        <div class="bd-field">
+          <label for="name">별명</label>
+          <input class="bd-input" id="name" maxlength="12" autocomplete="off" aria-describedby="name-sub">
+          <p class="bd-sub" id="name-sub">진짜 이름 말고 별명을 적어 주세요. 12자까지 쓸 수 있어요.</p>
+        </div>
+        <div class="bd-field">
+          <label for="text">내용</label>
+          <textarea class="bd-input" id="text" maxlength="500" aria-describedby="text-sub"></textarea>
+          <p class="bd-sub" id="text-sub"><span id="count">0</span> / 500자. 이름, 학교, 전화번호는 적지 마세요.</p>
+        </div>
+        <div class="bd-trap" aria-hidden="true"><label>비워 두세요 <input id="trap" tabindex="-1" autocomplete="off"></label></div>
+        <button class="tb-btn bd-send" id="send" type="submit">글 남기기</button>
+        <p class="bd-sub">선생님이 읽고 확인한 뒤에 게시판에 보여요. 남긴 글은 직접 고치거나 지울 수 없어요.</p>
+        <p class="bd-msg" id="msg" role="status"></p>
+      </form>
+    </section>
+
+    <section aria-labelledby="list-title">
+      <h2 class="bd-h2" id="list-title">올라온 글</h2>
+      <div class="bd-filter">
+        <div class="tb-tabs" id="tabs" role="group" aria-label="글 종류로 골라 보기"></div>
+        <select class="bd-input" id="tool-filter" aria-label="도구로 골라 보기"><option value="">모든 도구</option></select>
+      </div>
+      <ul class="bd-list" id="list" aria-live="polite"></ul>
+      <button class="tb-btn ghost bd-more" id="more" type="button" hidden>이전 글 더 보기</button>
+    </section>
+  </div>
+
+  <footer class="tb-foot"><a href="admin.html" style="color:inherit">관리자 화면</a></footer>
+</div>
+
+<script src="board-common.js"></script>
+<script>
+(function () {
+  'use strict';
+  const B = Board, $ = id => document.getElementById(id);
+  const store = {
+    get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  let tools = new Map(), kind = '', posts = [], loadNo = 0;
+  let liked = store.get('board-liked', []);
+  if (!Array.isArray(liked)) liked = [];
+
+  // ----- 글쓰기 -----
+  $('kinds').innerHTML = Object.keys(B.KINDS).map((k, i) =>
+    '<label><input type="radio" name="kind" value="' + k + '"' + (i ? '' : ' checked') + '>' + B.icon(k) + B.KINDS[k].name + '</label>').join('');
+  const pickedKind = () => document.querySelector('input[name=kind]:checked').value;
+  const setHint = () => { $('text').placeholder = B.KINDS[pickedKind()].hint; };
+  $('kinds').addEventListener('change', setHint); setHint();
+  $('text').addEventListener('input', () => { $('count').textContent = $('text').value.length; });
+
+  function say(text, isError) { $('msg').textContent = text; $('msg').classList.toggle('is-error', !!isError); }
+  function hasContact(s) { return /01[016789][\s.\-]*\d{3,4}[\s.\-]*\d{4}/.test(s) || /[\w.+\-]+@[\w\-]+\.[a-z]{2,}/i.test(s); }
+
+  $('form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const name = $('name').value.trim(), text = $('text').value.trim();
+    if (!name) { say('별명을 적어 주세요.', true); $('name').focus(); return; }
+    if (text.length < 2) { say('내용을 두 글자 이상 적어 주세요.', true); $('text').focus(); return; }
+    if (hasContact(name + ' ' + text)) { say('전화번호나 이메일 주소가 들어 있어요. 지우고 다시 남겨 주세요.', true); $('text').focus(); return; }
+    const wait = 30 - Math.floor((Date.now() - store.get('board-last', 0)) / 1000);
+    if (wait > 0 && wait <= 30) { say('방금 글을 남겼어요. ' + wait + '초 뒤에 다시 남길 수 있어요.', true); return; }
+    if ($('trap').value) return;
+
+    $('send').disabled = true; say('보내는 중이에요…');
+    try {
+      await B.add({ name, kind: pickedKind(), tool: $('tool').value, text });
+      store.set('board-last', Date.now());
+      $('text').value = ''; $('count').textContent = '0';
+      say('잘 받았어요. 고마워요! 선생님이 확인하면 게시판에 보여요.');
+    } catch (err) {
+      say(err.status ? '글을 저장하지 못했어요. 잠시 뒤에 다시 눌러 주세요. 적은 내용은 그대로 있어요.'
+                     : '인터넷에 연결되지 않았거나 학교망에서 막혔어요. 적은 내용은 그대로 있어요.', true);
+    } finally { $('send').disabled = false; }
+  });
+
+  // ----- 목록 -----
+  function renderTabs() {
+    $('tabs').innerHTML = [['', '전체']].concat(Object.keys(B.KINDS).map(k => [k, B.KINDS[k].name]))
+      .map(([k, n]) => '<button type="button" data-kind="' + k + '" class="' + (k === kind ? 'active' : '') + '" aria-pressed="' + (k === kind) + '">' + n + '</button>').join('');
+  }
+  $('tabs').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    kind = b.dataset.kind;
+    document.querySelectorAll('#tabs button').forEach(x => { const on = x === b; x.classList.toggle('active', on); x.setAttribute('aria-pressed', on); });
+    load();
+  });
+  $('tool-filter').addEventListener('change', () => load());
+  $('more').addEventListener('click', () => load(true));
+
+  function card(p) {
+    const t = tools.get(p.tool), s = B.STATUSES[p.status], on = liked.includes(p.id);
+    return '<li class="bd-post"><div class="bd-post-top"><span class="bd-kind">' + B.icon(p.kind) + B.KINDS[p.kind].name + '</span>' +
+      '<span class="bd-name">' + B.esc(p.name) + '</span><span>' + B.date(p.createdAt) + '</span>' +
+      (p.status !== 'none' ? '<span class="bd-status' + (p.status === 'done' ? ' is-done' : '') + '">' + s.mark + ' ' + s.name + '</span>' : '') + '</div>' +
+      (t ? '<a class="bd-tool" href="../' + B.esc(t.path) + '">' + B.esc(t.name) + '</a>' : '') +
+      '<p class="bd-text">' + B.esc(p.text) + '</p>' +
+      (p.reply ? '<div class="bd-reply"><strong>선생님 답글</strong><p>' + B.esc(p.reply) + '</p></div>' : '') +
+      '<button class="tb-btn ghost bd-like" type="button" data-id="' + B.esc(p.id) + '" aria-pressed="' + on + '">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21V10l4.5-7c1.6 0 2.5 1.2 2.2 2.8L13 9h5.6a2 2 0 0 1 2 2.4l-1.5 7.9A2 2 0 0 1 17.1 21zM3.5 10.5H7V21H3.5z"/></svg>' +
+      (on ? '공감했어요' : '공감해요') + ' <span>' + p.likes + '</span></button></li>';
+  }
+  function render() {
+    $('list').innerHTML = posts.length ? posts.map(card).join('') :
+      '<li class="bd-empty"><strong>' + (kind || $('tool-filter').value ? '여기에 맞는 글이 아직 없어요.' : '아직 올라온 글이 없어요.') + '</strong>첫 글을 남겨 주세요.</li>';
+  }
+  async function load(more) {
+    const no = ++loadNo;
+    $('more').disabled = true;
+    if (!more) { posts = []; $('more').hidden = true; $('list').innerHTML = '<li class="bd-empty">글을 불러오는 중이에요…</li>'; }
+    try {
+      const r = await B.list({ approved: true, kind, tool: $('tool-filter').value, after: more && posts.length ? posts[posts.length - 1].ref : null });
+      if (no !== loadNo) return;
+      posts = posts.concat(r.posts); $('more').hidden = !r.more; render();
+    } catch (err) {
+      if (no !== loadNo) return;
+      if (!more) $('list').innerHTML = '<li class="bd-empty"><strong>글을 불러오지 못했어요.</strong>잠시 뒤 새로고침해 주세요. 학교망에서 막혔을 수도 있어요.</li>';
+    } finally { if (no === loadNo) $('more').disabled = false; }
+  }
+
+  $('list').addEventListener('click', async e => {
+    const b = e.target.closest('.bd-like'); if (!b || b.getAttribute('aria-pressed') === 'true' || b.disabled) return;
+    const p = posts.find(x => x.id === b.dataset.id); if (!p) return;
+    b.disabled = true;
+    try {
+      await B.like(p.ref);
+      p.likes++; liked = liked.concat(p.id).slice(-500); store.set('board-liked', liked);
+      const li = b.closest('li'); li.outerHTML = card(p);
+      document.querySelector('.bd-like[data-id="' + p.id + '"]')?.focus();
+    } catch (err) { b.disabled = false; b.lastChild.textContent = '다시 눌러 주세요'; }
+  });
+
+  renderTabs();
+  B.loadTools().then(m => {
+    tools = m;
+    const opts = B.toolOptions(m);
+    $('tool').insertAdjacentHTML('beforeend', opts);
+    $('tool-filter').insertAdjacentHTML('beforeend', opts);
+    // 주소 끝에 ?tool=도구-아이디 를 붙이면 그 도구가 골라진 채로 열립니다
+    const q = new URLSearchParams(location.search).get('tool');
+    if (q && m.has(q)) $('tool').value = q;
+    load();
+  });
+})();
+</script>
+<script src="../toolbox-nav.js"></script>
+</body>
+</html>

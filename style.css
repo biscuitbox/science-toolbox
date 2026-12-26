@@ -154,6 +154,25 @@ body::before {
 }
 .site-count strong { color: var(--ink); font-weight: 700; }
 
+/* 자유게시판 입구 */
+.board-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .6rem;
+  margin-top: 1rem;
+  padding: .55rem 1rem;
+  color: var(--ink);
+  background: var(--sheet);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--tile-radius);
+  text-decoration: none;
+  word-break: keep-all;
+  transition: background-color .3s var(--ease), color .3s var(--ease);
+}
+.board-link svg { flex-shrink: 0; width: 24px; height: 24px; }
+.board-link strong { margin-right: .35rem; }
+.board-link:hover { color: var(--paper); background: var(--ink); }
+
 /* ===== 분야 메뉴 =====
    분야 이름이 가로로 늘어서 있고, 마우스를 올리거나 누르면 그 분야 도구 목록이 펼쳐집니다. */
 .cat-menu {
@@ -752,7 +771,7 @@ a.tile:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
 /* 인쇄: 도구 목록만 깔끔하게 */
 @media print {
   body { background: #fff; }
-  body::before, .toolbar, .to-table, .skip-link, .cat-menu { display: none !important; }
+  body::before, .toolbar, .to-table, .skip-link, .cat-menu, .board-link { display: none !important; }
   .tile { box-shadow: none; break-inside: avoid; }
   .hero { padding-top: 0; }
 }
