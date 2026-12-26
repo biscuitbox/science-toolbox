@@ -880,6 +880,18 @@ button:disabled { opacity: 0.45; cursor: default; }
 .cert-foot input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel-2); user-select: text; -webkit-user-select: text; }
 .lesson-line { margin: 0 0 12px; font-size: 17px; }
 
+/* 건반으로 조작하기 */
+#lessonKeys, .lk-map { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 28px; padding: 9px 14px; background: #2a2547; color: #ece8ff; font-size: 17px; }
+#lessonKeys[hidden], .lk-map[hidden] { display: none; }
+#lessonKeys em, .lk-map em { font-style: normal; }
+#lessonKeys u, .lk-map u { text-decoration: none; border-bottom: 2px solid #c4b5fd; }
+#lessonMap { scroll-padding-bottom: 80px; }
+.lk-map { position: sticky; bottom: 0; }
+#lessonKeys b, .lk-map b { color: #c4b5fd; }
+#lessonKeys i, .lk-map i { display: inline-grid; place-items: center; width: 24px; height: 28px; margin-right: 6px; border-radius: 0 0 5px 5px; background: #c4b5fd; color: #1b1535; font-style: normal; font-size: 14px; vertical-align: middle; }
+input.kb-pick { outline: 0 !important; }
+.lc-checks label:has(.kb-pick), button.kb-pick { outline: 4px solid #c4b5fd !important; outline-offset: 3px !important; }
+
 @media (max-width: 900px) {
   #lessonBar { flex-wrap: wrap; padding: 6px 8px; gap: 6px 8px; }
   .lb-title { order: -1; flex: 1 1 100%; justify-content: space-between; font-size: 16px; }
@@ -893,7 +905,7 @@ button:disabled { opacity: 0.45; cursor: default; }
   .ls-acts button { padding: 0 10px; }
   .ls-acts > button { flex: 1; white-space: nowrap; }
   .ls-acts i { display: none; }
-  .withkeys .lc-fig svg { max-height: 19vh; }
+  .withkeys .lc-fig svg { max-height: 17vh; }
   #lessonCard { padding: 14px; }
   .lc-in { flex-direction: column; }
   .lc-fig { flex: none; width: min(420px, 100%); }
@@ -902,6 +914,8 @@ button:disabled { opacity: 0.45; cursor: default; }
   .lc-text h2, .result h2 { font-size: 23px; }
   .lc-text p, .lc-text li, .result p, .result li { font-size: 17px; }
   .lm-in { padding: 18px 14px 32px; }
+  #lessonKeys, .lk-map { gap: 2px 14px; padding: 6px 8px; font-size: 14.5px; }
+  #lessonKeys b, .lk-map b, #lessonKeys em, .lk-map em { display: none; }
   .lm-head h1 { font-size: 28px; }
   .lm-who { flex: 1 1 auto; min-width: 0; white-space: nowrap; }
   .lm-who select { flex: 1; min-width: 96px; }
@@ -925,6 +939,7 @@ button:disabled { opacity: 0.45; cursor: default; }
   .ls-acts button { min-height: 56px; font-size: 20px; }
   .lb-title, .lb-title span, .lc-small { font-size: 22px; }
   .lc-score { font-size: 92px !important; }
+  #lessonKeys, .lk-map { font-size: 22px; }
   .lm-in { max-width: 1480px; }
   .lm-card h4 { font-size: 21px; }
   .lm-card p, .lm-card .lm-status { font-size: 18px; }
@@ -940,7 +955,7 @@ button:disabled { opacity: 0.45; cursor: default; }
   .ls-text b { font-size: 15px; }
   .ls-text span { font-size: 14px; }
   .ls-acts { width: auto; flex-wrap: nowrap; }
-  .ls-acts button { min-width: 0; min-height: 40px; }
+  .ls-acts > button, .ls-acts button { flex: none; min-width: 0; min-height: 40px; }
   #lessonCard { padding: 8px 14px; }
   .lc-in:not(.drill):not(.solo) { flex-direction: row; gap: 20px; }
   .lc-in:not(.drill) .lc-fig { flex: 0 1 40%; width: auto; }
@@ -961,7 +976,11 @@ button:disabled { opacity: 0.45; cursor: default; }
   .lc-fig.staff svg { height: 100px; max-height: none; }
   .lc-score { font-size: 36px !important; }
   .lc-stars { font-size: 32px !important; }
-  .lc-nums button { min-height: 52px; }
+  .lc-nums { margin-bottom: 4px; }
+  .lc-nums button { min-height: 44px; }
+  .lc-text .lc-count { margin-bottom: 6px; }
+  #lessonKeys, .lk-map { padding: 2px 8px; }
+  #lessonKeys i, .lk-map i { height: 20px; }
   .result .lc-tips { margin-bottom: 4px; }
   .result .lc-tips li, .result p { line-height: 1.35; }
 }
