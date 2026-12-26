@@ -24,6 +24,7 @@ science-toolbox/
 ├── arts/            ← 예체능 도구 (음악·미술·체육)
 ├── common/          ← 공통 도구
 ├── classroom/       ← 학급 운영 도구
+├── board/           ← 자유게시판 (글쓰기 화면·관리 화면)
 └── play/            ← 놀거리 (게임·놀이)
     ├── tilt-fortress-3d/       ← 틸트 포트리스 3D
     ├── hy-zombie-apocalypse/   ← HY 좀비 아포칼립스
@@ -369,3 +370,28 @@ python3 -m http.server 8000
 | `tb-actions` + `tb-switch` | 교사용 보기·인쇄처럼 도구 전체에 걸리는 조작 줄과 켜고 끄는 스위치 |
 
 공통 틀을 고칠 때는 모든 도구의 같은 부분을 함께 바꿔야 모양이 어긋나지 않습니다. 클로드에게 "도구 공통 틀을 이렇게 바꿔서 모든 도구에 반영해줘"라고 요청하면 됩니다.
+
+---
+
+## 16. 자유게시판 (`board/`)
+
+방문자가 로그인 없이 별명으로 소감·부족한 점·요청을 남기고, **선생님이 승인한 글만** 공개되는 게시판입니다.
+글은 이 저장소가 아니라 파이어베이스(`science-toolbox-7ff3d`)의 `board_posts`에 저장됩니다.
+
+| 파일 | 하는 일 |
+|------|---------|
+| `board/index.html` | 글쓰기와 공개된 글 목록. `board/?tool=도구-아이디`로 열면 그 도구가 미리 골라짐 |
+| `board/admin.html` | 선생님 관리 화면 (공개·숨기기·답글·처리 상태·삭제) |
+| `board/board-common.js` | 두 화면이 함께 쓰는 코드와 설정(`apiKey`) |
+| `board/firestore-rules.txt` | 파이어베이스 보안 규칙에 붙여 넣을 내용 |
+
+### 처음 한 번 하는 설정
+
+[파이어베이스 콘솔](https://console.firebase.google.com/project/science-toolbox-7ff3d)에서 합니다.
+
+1. **Firestore Database → 규칙**: 이미 있는 규칙(원격 기울기 미로 기록판)은 지우지 말고, `match /databases/{database}/documents {` 바로 **다음 줄**에 `firestore-rules.txt` 내용을 붙여 넣습니다. 선생님 구글 이메일을 적고 **게시**를 누릅니다.
+2. **Authentication → 로그인 방법**: **Google**을 사용 설정합니다.
+3. **Authentication → 설정 → 승인된 도메인**: `biscuitbox.github.io`를 추가합니다.
+4. **프로젝트 설정 → 일반 → 내 앱**: 웹 앱의 `apiKey` 값을 `board-common.js`의 `apiKey`에 넣습니다. 웹 앱이 없으면 `</>` 단추로 하나 만듭니다.
+
+선생님 이메일은 파이어베이스 규칙에만 적고 이 저장소에는 올리지 않습니다.
