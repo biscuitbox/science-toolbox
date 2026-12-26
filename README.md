@@ -21,6 +21,7 @@ science-toolbox/
 ├── biology/         ← 생명과학 도구
 ├── earth/           ← 지구과학 도구
 ├── maker/           ← 메이커(만들기 활동)
+├── arts/            ← 예체능 도구 (음악·미술·체육)
 ├── common/          ← 공통 도구
 ├── classroom/       ← 학급 운영 도구
 └── play/            ← 놀거리 (게임·놀이)
@@ -57,11 +58,19 @@ science-toolbox/
 | 틸트 포트리스 3D | `play/tilt-fortress-3d/` | 폰을 기울여 조준하는 1인칭 3D 포격 대전. 바람과 지형을 읽고 각도·힘을 맞춤 | PC·TV(중계) + 학생 폰(QR 참가, 최대 8명) | [tilt-fortress-3d](https://github.com/biscuitbox/tilt-fortress-3d) |
 | HY 좀비 아포칼립스 | `play/hy-zombie-apocalypse/` | 쌍검으로 베고 두 팔 X-가드로 막으며 좀비로 뒤덮인 캠퍼스를 탈출. 웹캠 몸동작·터치·마우스로 플레이, 2인 협동, 갈림길, 보스전, 반 대항 랭킹 | PC + 웹캠, 또는 태블릿·전자칠판(터치), 스피커 | [hy-zombie-apocalypse](https://github.com/biscuitbox/hy-zombie-apocalypse) |
 | 뉴턴 기관 | `play/newton-engine/` | 추·온도·거울·전지 같은 값을 맞춰 동력 코어를 옮기는 물리 퍼즐. 여덟 구역 50단계, 훈장 모으기, 대기관 15단계를 모두 깨면 거대 로봇이 깨어나는 엔딩. 부품 번호를 누르면 법칙과 계산을 볼 수 있음 | 태블릿 또는 PC | 없음 (이 폴더가 원본) |
-| 피아노 연습 (떨어지는 음표) | `play/piano-practice/` | 디지털 피아노를 USB로 연결하고 떨어지는 음표를 따라 치는 연습 프로그램. 처음 이야기(인트로)와 첫 접속 사용법 안내, 13레벨 초보자 레슨(레벨별 시험·맞춤 복습·수료증), 건반 연결·드라이버 안내, 기다리기·따라치기·듣기·박자 게임, 오선 악보 함께 보기, 서스테인 페달, 선생님 시범 녹음, 손 나눠 연습, 속도·구간 반복, 학생별 기록과 연습 달력·칭찬 도장, 전자칠판 맞춤 | PC(크롬·엣지) + USB 디지털 피아노 (없으면 화면 건반·컴퓨터 키보드) | [piano-practice](https://github.com/biscuitbox/piano-practice) |
 
 > HY 좀비 아포칼립스를 만든 과정(수정 기록과 그 까닭)은 메이커 분야의 **HY 좀비 아포칼립스 제작기**(`maker/hy-zombie-devlog/`)에 정리되어 있습니다.
 >
 > 게임을 고친 뒤에는 원본 저장소에서 빌드한 `index.html`을 해당 폴더에 덮어쓰고, 맨 아래 `<script src="../../toolbox-nav.js"></script>` 한 줄이 남아 있는지 확인하세요.
+
+### 2-2. 예체능 목록
+
+음악·미술·체육 도구입니다. `tools.json`의 `subcategory`에 `음악`, `미술`, `체육` 중 하나를 적으면 화면에서 과목별로 묶입니다.
+새 도구는 `arts/도구-아이디/`에 넣으세요. 피아노 연습은 이미 쓰던 주소가 바뀌지 않도록 폴더를 `play/`에 그대로 두고 분류만 예체능으로 했습니다.
+
+| 도구 | 폴더 | 이렇게 써요 | 준비물 | 원본 저장소 |
+|------|------|-------------|--------|-------------|
+| 피아노 연습 (떨어지는 음표) | `play/piano-practice/` | 디지털 피아노를 USB로 연결하고 떨어지는 음표를 따라 치는 연습 프로그램. 처음 이야기(인트로)와 첫 접속 사용법 안내, 13레벨 초보자 레슨(레벨별 시험·맞춤 복습·수료증), 건반 연결·드라이버 안내, 기다리기·따라치기·듣기·박자 게임, 오선 악보 함께 보기, 서스테인 페달, 선생님 시범 녹음, 손 나눠 연습, 속도·구간 반복, 학생별 기록과 연습 달력·칭찬 도장, 전자칠판 맞춤 | PC(크롬·엣지) + USB 디지털 피아노 (없으면 화면 건반·컴퓨터 키보드) | [piano-practice](https://github.com/biscuitbox/piano-practice) |
 
 ---
 
@@ -152,10 +161,10 @@ biology/photosynthesis/script.js    (필요하면)
 | `id` | 영문 고유 식별자 (하이픈으로 단어 구분) | `ph-calculator` |
 | `name` | 화면에 표시될 이름 | `pH 계산기` |
 | `description` | 한 줄 설명 (15~30자 권장) | `산·염기 농도로 pH 계산` |
-| `category` | 카테고리 — 아래 6가지 중 하나 | `chemistry` |
+| `category` | 카테고리 — 아래 값 중 하나 | `chemistry` |
 | `path` | 도구 폴더 경로 (끝에 `/` 필수) | `chemistry/ph-calculator/` |
 
-**`category`에 쓸 수 있는 값**: `physics`, `chemistry`, `biology`, `earth`, `maker`, `common`, `classroom`, `play`(놀거리)
+**`category`에 쓸 수 있는 값**: `physics`, `chemistry`, `biology`, `earth`, `maker`, `arts`(예체능), `common`, `classroom`, `play`(놀거리)
 
 ### 선택 필드 (학생용)
 
@@ -317,6 +326,7 @@ python3 -m http.server 8000
 | 생명과학 | `#15803D` |
 | 지구과학 | `#78350F` |
 | 메이커 | `#BE123C` |
+| 예체능 | `#A21CAF` |
 | 공통 도구 | `#57534E` |
 | 학급 운영 | `#6D28D9` |
 | 놀거리 | `#0E7490` |

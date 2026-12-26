@@ -13,6 +13,7 @@
   --c-biology:   #15803D;
   --c-earth:     #78350F;
   --c-maker:     #BE123C;
+  --c-arts:      #A21CAF;
   --c-common:    #57534E;
   --c-classroom: #6D28D9;
   --c-play:      #0E7490;
@@ -47,6 +48,7 @@
   --c-biology:   #86EFAC;
   --c-earth:     #E9C89B;
   --c-maker:     #FDA4AF;
+  --c-arts:      #F0ABFC;
   --c-common:    #D6D3D1;
   --c-classroom: #C4B5FD;
   --c-play:      #67E8F9;
@@ -710,11 +712,11 @@ a.tile:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
 @media (max-width: 960px) {
   .hero { padding-top: 3.25rem; }
   .switches { margin-left: 0; }
-  /* 태블릿: 분야 메뉴를 두 줄로 */
-  .cat-menu { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  /* 태블릿·휴대폰: 분야 메뉴를 세 칸씩 세 줄로 (분야 9개) */
+  .cat-menu { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .cat-item + .cat-item { border-left: 0; }
   .cat-item { border-right: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); }
-  .cat-item:nth-child(4n) { border-right: 0; }
+  .cat-item:nth-child(3n) { border-right: 0; }
 }
 
 @media (max-width: 640px) {
