@@ -6,7 +6,7 @@ import { VOICES, DRUMS } from './synth.js';
 import { songOf, keyOf, notesOf, secondsOf, INTRO } from './songs.js';
 
 /** 설정에서 고르는 운동 음악 */
-export const TRACKS = { auto: '지역마다 다르게', calm: '느긋한 산책', march: '수비대 행진', dance: '번개 댄스', mine: '내 노래', off: '없음' };
+export const TRACKS = { auto: '지역마다 다르게', calm: '느긋한 산책', march: '수비대 행진', dance: '번개 댄스', mine: '내 노래', off: '음악 없이' };
 let playing = null, want = null, song = null;       // want: { id, at } 듣고 싶은 곡, playing: 지금 나는 곡, song: { name, buffer } 고른 파일(이 창이 열려 있는 동안만)
 export const songName = () => song?.name ?? '';
 
@@ -81,7 +81,7 @@ export function stopMusic(seconds = 0.4) { want = null; setKey(0); fade(seconds)
 export const nowPlaying = () => want?.id ?? null;
 
 /** 앞 회와의 간격(초)이 박자의 1~8배 가운데 하나와 맞는지. 카메라가 늦게 보여도 간격은 그대로라 판정할 수 있다 */
-export function onBeat(gap, len = playing?.len) { if (!len || !gap) return false; const n = Math.round(gap / len); return n >= 1 && n <= 8 && Math.abs(gap - n * len) < Math.min(0.16, len * 0.24); }
+export function onBeat(gap, len = playing?.len) { if (!len || !gap) return false; const n = Math.round(gap / len); return n >= 1 && n <= 8 && Math.abs(gap - n * len) < Math.min(0.12, len * 0.18); }
 /** 박자가 있는 음악이 실제로 들리고 있는지 */
 export const hasBeat = () => !!playing && musicOn();
 

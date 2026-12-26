@@ -269,3 +269,4 @@ summary { cursor: pointer; font-weight: 700; min-height: 32px; }
   .w-top .sound, .ghead .sound { width: 44px; padding: 0; justify-content: center; } .w-top .sound .i { display: block; } :is(.w-top, .ghead) .sound span { display: none; }
   .tabs.songs { display: grid; grid-template-columns: 1fr 1fr; justify-self: stretch; } .tabs.songs button { border: 0; border-bottom: 1px solid var(--line); } .tabs.songs button:nth-child(odd) { border-right: 1px solid var(--line); } .tabs.songs button:nth-last-child(-n + 2) { border-bottom: 0; }
 }
+.tabs + .small-text { margin: 8px 0 0; font-size: 16px; } .switch + [data-saytest] { margin-top: 8px; } .formnote { scroll-margin-bottom: 84px; } .formnote.warned { color: var(--ink); border-left: 5px solid var(--hi); padding-left: 10px; }

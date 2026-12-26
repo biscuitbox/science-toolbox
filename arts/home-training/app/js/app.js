@@ -4,7 +4,7 @@ import { solve, poseAt, drawFigure } from './figure.js';
 import { store, today, weekly, daysAgo } from './store.js';
 import { lineChart, weekBars } from './charts.js';
 import { say, hush } from './voice.js';
-import { unlockAudio, play, tune, quietNow } from './sound.js';
+import { unlockAudio, play, quietNow, running } from './sound.js';
 import { listCameras } from './camera.js';
 import { Workout } from './workout.js';
 import { gameView, stageOf, settle, defenseResult, endingView, habitCard, habitTable, codeFor, useCode, paintGame } from './game/view.js';
@@ -67,11 +67,14 @@ function render() {
 let awake = false;                                   // 브라우저는 화면을 한 번 누르기 전에는 소리를 막는다
 /** 지금 화면에 맞는 배경음악: 모험 화면은 지도 음악, 설정에서는 들어 보기, 나머지는 조용히. 운동·이야기 화면은 스스로 튼다 */
 function music() { if (!awake || perform.now || intro) return; if (tab === 'game') startMusic('map'); else if (tab === 'settings' && view.trial) startMusic(view.trial); else stopMusic(); }
-for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => { if (!awake) { awake = true; unlockAudio(); music(); } }, { capture: true });
+for (const type of ['pointerdown', 'pointerup', 'keydown']) addEventListener(type, () => {
+  if (running() || navigator.userActivation?.isActive === false) return;      // 손가락은 뗄 때부터 누른 것으로 친다. 풀릴 때까지 누를 때마다 다시 해 본다
+  unlockAudio(); if (!awake) { awake = true; music(); }
+}, { capture: true });
 function toggleSound() {
   const on = quietNow(), s = store.settings; store.set('muted', !on); if (!on) hush();
   if (on && !s.voice && !s.effects && !s.volume) for (const [k, v] of [['voice', true], ['effects', 2], ['volume', 1]]) store.set(k, v);      // 모두 꺼 둔 채로 켜기를 누르면 처음 크기로
-  unlockAudio(); sync(); if (on) play('done');
+  if (!on) view.trial = null; unlockAudio(); sync(); if (on) play('done');
   if (tab === 'settings' && !perform.now) { const y = scrollY; render(); scrollTo(0, y); fillCameras(); }
   for (const b of document.querySelectorAll('.sound[data-sound]')) { const focus = b === document.activeElement, box = document.createElement('div'); box.innerHTML = soundButton(!on, b.className.replace(' sound', '')); const next = box.firstChild; b.replaceWith(next); if (focus) next.focus(); }
 }
@@ -82,6 +85,9 @@ const TRIALS = { blanket: '이불 들판', forest: '구부정 숲', cave: '삐�
 function tryMusic(next) {
   const names = Object.keys(TRIALS); view.trial = names[next ? (names.indexOf(view.trial) + 1) % names.length : Math.max(0, names.indexOf(view.trial))];
 }
+const SILENT = '소리가 꺼져 있어요. 위에서 소리를 먼저 켜 주세요.';
+/** 단추 아래에 까닭을 알려 준다. name: 'say' | 'song' */
+function warn(name, text) { const el = main.querySelector(`[data-${name}note]`); el.textContent = text; el.classList.add('warned'); el.scrollIntoView({ block: 'nearest' }); }
 const redraw = () => { const y = scrollY; render(); scrollTo(0, y); fillCameras(); };
 /** 메뉴는 아니지만 주소가 있는 화면. 뒤로 가기로 지도에 돌아올 수 있다 */
 const INTROS = { '#story': 'story', '#tutorial': 'end' }, startView = () => (INTROS[location.hash] ? { intro: INTROS[location.hash] } : {});
@@ -288,10 +294,10 @@ function settingsView() {
       <h3>동작 기준</h3>${radio('level', { easy: '쉬움', normal: '보통', hard: '어려움' })}<p class="muted small-text">한 번으로 세는 데 필요한 깊이와 각도가 달라져요.</p></section>
     <section class="sheet"><h2>자동 난이도와 디펜스</h2>${check('auto', '지난 기록에 맞춰 목표 횟수 바꾸기')}<p class="muted small-text">두 번 이어서 목표를 다 하고 정확도가 85% 이상이면 조금 올리고, 힘들었으면 조금 내려요. 기본의 절반에서 두 배 사이에서만 바뀌어요.</p>
       ${check('gameFloor', '디펜스에 바닥 동작도 쓰기 (매트가 있을 때)')}${check('gameBottle', '디펜스에 물병 동작도 쓰기')}${check('quietOnly', '뛰지 않는 동작만')}<h3>물결 사이 쉬는 시간</h3>${radio('gameRest', { 10: '10초', 15: '15초', 30: '30초', 45: '45초' })}</section>
-    <section class="sheet"><h2>소리</h2>${quietNow() ? `<div class="hushed"><b>지금 모든 소리가 꺼져 있어요</b><button class="btn" data-sound>소리 켜기</button></div>` : ''}
-      ${check('voice', '음성 안내')}${check('countVoice', '횟수를 소리 내어 세기', !s.voice)}<button class="btn ghost" data-saytest>음성 들어 보기</button>
+    <section class="sheet"><h2>소리</h2>${quietNow() ? `<div class="hushed"><div class="grow"><b>지금 모든 소리가 꺼져 있어요</b><br>켜면 ${s.muted && (s.voice || s.effects || s.volume) ? '아래에서 고른 크기로' : '처음 크기로'} 나와요.</div><button class="btn" data-sound>소리 켜기</button></div>` : ''}
+      ${check('voice', '음성 안내')}${check('countVoice', '횟수를 소리 내어 세기', !s.voice)}<button class="btn ghost" data-saytest>음성 들어 보기</button><p class="formnote" role="status" data-saynote></p>
       <h3>효과음 크기</h3>${radio('effects', LEVELS)}<h3>배경음악 크기</h3>${radio('volume', LEVELS)}<p class="muted small-text">음성 안내가 나오는 동안에는 음악이 저절로 작아져요.</p>
-      <h3>운동 음악</h3>${radio('music', TRACKS, 'songs')}<p class="muted small-text">디펜스에서 박자에 맞춰 움직이면 공격이 조금 세져요.${s.music === 'auto' ? ' 쉬는 시간과 대장전에도 곡이 바뀌어요.' : ''}</p>
+      <h3>운동할 때 나오는 음악</h3>${radio('music', TRACKS, 'songs')}<p class="muted small-text">디펜스에서 박자에 맞춰 움직이면 공격이 조금 세져요.${s.music === 'auto' ? ' 쉬는 시간과 대장전에도 곡이 바뀌어요.' : ''}</p>
       ${s.music === 'mine' ? `<div class="row"><label class="btn ghost filebtn">노래 파일 고르기<input type="file" accept="audio/*" data-song></label><span>${esc(songName() || '아직 고르지 않았어요. 고르기 전에는 수비대 행진이 나와요')}</span></div><label class="field inline">빠르기(1분에 몇 박) <input type="number" data-bpm min="60" max="180" value="${s.bpm}"></label><p class="muted small-text">노래는 이 창을 닫을 때까지만 기억하고 어디에도 보내지 않아요.</p>` : ''}${s.music === 'off' ? '' : `<div class="row"><button class="btn ghost" data-musictest>${view.trial ? '음악 멈추기' : '음악 들어 보기'}</button>${view.trial && s.music === 'auto' ? '<button class="btn ghost" data-musicnext>다음 곡</button>' : ''}</div>`}<p class="formnote" role="status" data-songnote>${view.trial ? (s.music === 'auto' ? `${TRIALS[view.trial]}의 음악이에요` : `${josa(s.music === 'mine' && !songName() ? TRACKS.march : TRACKS[s.music], '이', '가')} 나오고 있어요`) : ''}</p></section>
     <section class="sheet"><h2>휴대폰을 카메라나 리모컨으로</h2><p>${linked() ? `휴대폰이 이어져 있어요. ${remote.stream ? '휴대폰 카메라로 동작을 봐요.' : '리모컨으로 쓰고 있어요.'}` : '웹캠이 없거나 멀리서 조작하고 싶을 때, QR 두 번으로 휴대폰을 이어요. 앱을 깔지 않아도 돼요.'}</p><button class="btn ${linked() ? 'danger' : ''}" data-link>${linked() ? '연결 끊기' : '휴대폰 연결하기'}</button></section>
     <section class="sheet"><h2>일주일 목표</h2><label class="field inline">운동 시간(분) <input type="number" data-goal min="10" max="1000" step="10" value="${s.goalMin}"></label></section>
@@ -390,7 +396,7 @@ main.addEventListener('click', e => {
   else if (has('link')) openLink({ command: remoteCommand, status: remoteStatus, changed: () => { if (!busy && !intro) { const y = scrollY; render(); fillCameras(); scrollTo(0, y); } } });
   else if (has('musictest') || has('musicnext')) {
     if (has('musictest') && view.trial) view.trial = null;
-    else if (store.settings.muted || !store.settings.volume) { main.querySelector('[data-songnote]').textContent = store.settings.muted ? '소리가 꺼져 있어요. 위에서 소리를 먼저 켜 주세요.' : '배경음악 크기를 먼저 켜 주세요.'; return; }
+    else if (store.settings.muted || !store.settings.volume) { warn('song', store.settings.muted ? SILENT : '배경음악 크기를 먼저 켜 주세요.'); return; }
     else tryMusic(has('musicnext'));
     redraw(); main.querySelector(`[data-${view.trial && has('musicnext') ? 'musicnext' : 'musictest'}]`)?.focus({ preventScroll: true });
   }
@@ -408,8 +414,8 @@ main.addEventListener('click', e => {
   else if (has('removeplan')) { if (confirm('이 루틴을 지울까요?')) { store.removeRoutine(view.edit.id); view = { cat: view.cat }; render(); } }
   else if (has('range')) { view.range = +d.range; const y = scrollY; render(); scrollTo(0, y); }
   else if (has('delbody')) { if (confirm(`${d.delbody} 기록을 지울까요?`)) { store.removeBody(d.delbody); render(); } }
-  else if (has('set')) { store.set(d.set, typeof store.settings[d.set] === 'number' ? +d.v : d.v); if (d.set === 'music' && d.v === 'off') view.trial = null; redraw(); sync(); if (d.set === 'effects') play('rep', { n: 6 }); main.querySelector(`[data-set="${d.set}"][data-v="${d.v}"]`)?.focus({ preventScroll: true }); }
-  else if (has('saytest')) { unlockAudio(); say('좋아요. 가슴을 세우고 천천히 앉아요.'); }
+  else if (has('set')) { store.set(d.set, typeof store.settings[d.set] === 'number' ? +d.v : d.v); if ((d.set === 'music' && d.v === 'off') || (d.set === 'volume' && d.v === '0')) view.trial = null; redraw(); sync(); if (d.set === 'effects') play('rep', { n: 6 }); main.querySelector(`[data-set="${d.set}"][data-v="${d.v}"]`)?.focus({ preventScroll: true }); }
+  else if (has('saytest')) { unlockAudio(); if (quietNow() || !store.settings.voice) warn('say', quietNow() ? SILENT : '음성 안내를 먼저 켜 주세요.'); else say('좋아요. 가슴을 세우고 천천히 앉아요.'); }
   else if (has('export')) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([store.export()], { type: 'application/json' })); a.download = `홈트기록-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
   else if (has('wipe')) { if (confirm(`${store.profile.name}의 이름과 몸 기록, 운동 기록, 측정 기록을 모두 지울까요? 내 루틴과 설정은 남아요. 되돌릴 수 없어요.`)) { store.removeProfile(); render(); fillCameras(); } }
   else if (has('wipeall')) { if (confirm('모든 사람의 기록과 내 루틴, 설정을 지울까요? 되돌릴 수 없어요.')) { store.reset(); view = {}; render(); fillCameras(); } }

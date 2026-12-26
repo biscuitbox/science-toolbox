@@ -92,11 +92,11 @@ export class Workout {
     source.onended = () => {
       if (this.ended) return;
       if (this.judge && !this.test) { this.judge.lost(); this.kept = this.judge; }      // 하던 세트는 이어서 센다
-      this.judge = null; this.paused = false; this.#pauseButton(); hush();
+      this.judge = null; this.paused = false; this.#pauseButton(); hush(); holdMusic(true);
       this.#state('error'); this.#tell('카메라를 확인해 주세요', 'fix');
       this.#over(`<h2>카메라 연결이 끊겼어요</h2><p>카메라를 다시 연결하고 눌러 주세요. ${this.test ? '측정은 처음부터 다시 해요.' : '지금까지 한 운동은 남아 있어요.'}</p><div class="w-row"><button type="button" class="w-big" data-do="retry">${this.test ? '다시 재기' : '이어서 하기'}</button><button type="button" class="w-big ghost" data-do="quit">여기서 끝내기</button></div>`);
     };
-    this.#awake();
+    this.#awake(); holdMusic(false);
     this.#over(null); this.#place();
     cancelAnimationFrame(this.raf); this.lastTick = null;
     const loop = now => { if (this.ended) return; this.raf = requestAnimationFrame(loop); this.#tick(now); };

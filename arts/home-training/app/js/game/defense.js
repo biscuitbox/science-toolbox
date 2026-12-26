@@ -119,7 +119,7 @@ export class Defense {
       source.onended = () => { if (this.ended) return; this.#lose(); this.cut = true; };
       break;
     }
-    this.#awake(); this.#over(null); this.cut = false; this.last = null;
+    holdMusic(false); this.#awake(); this.#over(null); this.cut = false; this.last = null;
     cancelAnimationFrame(this.raf);
     const loop = now => { if (this.ended) return; this.raf = requestAnimationFrame(loop); this.#tick(now); };
     this.raf = requestAnimationFrame(loop);
@@ -343,7 +343,7 @@ export class Defense {
         const r = (p.r = p.judge.update(p.m, now / 1000)), who = this.many ? `${p.name}: ` : '';
         for (const e of r.events) {
           if (e.type === 'rep') {
-            const beat = hasBeat() && p.lastRep !== null && onBeat(now / 1000 - p.lastRep); p.lastRep = now / 1000;
+            const near = hasBeat() && p.lastRep !== null && onBeat(now / 1000 - p.lastRep), beat = near && p.near; p.near = near; p.lastRep = now / 1000;       // 두 번 이어서 맞아야 박자로 친다
             this.#pop(p); if (!this.many) say(countWord(p.judge.reps), 'count');
             if (fight) this.#fire(p, group, power({ goal: p.units, score: e.score, beat, level: p.level }), e.score >= 95); else play('rep', { n: p.judge.reps });
             if (beat) p.beats = (p.beats ?? 0) + 1;

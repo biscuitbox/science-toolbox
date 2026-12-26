@@ -21,6 +21,8 @@ export function unlockAudio() {
   } catch { ctx = null; /* 소리 없이 진행 */ }
 }
 export const audioContext = () => { unlockAudio(); return ctx; };
+/** 브라우저가 소리를 풀어 주었는지 */
+export const running = () => ctx?.state === 'running';
 export const musicOut = () => bus?.music;
 
 // ───────────── 크기 ─────────────
@@ -51,12 +53,12 @@ const kit = (ctx, out, now) => ({
 export const SOUNDS = {
   // 운동
   rep: (k, { n = 1 }) => k.v('marimba', TUNE[(n - 1) % 6], 0.34),                                              // 여섯 번이면 가락이 완성된다
-  miss: k => { k.v('round', N.D4, 0.15, 0, 0.08); k.v('round', N.E4, 0.17, 0.13, 0.12); },                       // 혼내지 않고 "조금만 더?" 하고 묻는 느낌
+  miss: k => { k.v('round', N.D5, 0.18, 0, 0.08); k.v('round', N.E5, 0.2, 0.13, 0.12); },                       // 혼내지 않고 "조금만 더?" 하고 묻는 느낌
   tick: k => k.d('wood', 0.3), go: k => { k.v('marimba', N.G5, 0.3); k.v('marimba', N.C6, 0.36, 0.12); k.d('hand', 0.3, 0.12); },
   turn: k => { k.v('marimba', N.E5, 0.28); k.v('marimba', N.C5, 0.26, 0.1); k.v('marimba', N.E5, 0.3, 0.2); }, done: k => [N.E5, N.G5, N.C6].forEach((m, i) => k.v('marimba', m, 0.32, i * 0.1)),
   // 탑 다섯 가지
-  cardio: k => { k.v('marimba', N.G5, 0.26); k.v('marimba', N.C6, 0.3, 0.05); k.n({ vol: 0.1, release: 0.1, filter: 'highpass', from: 5000 }, 0.05); },
-  leg: k => { k.d('boom', 0.55); k.d('hand', 0.2, 0.06); },
+  cardio: k => { k.v('marimba', N.C6, 0.28); k.v('marimba', N.E6, 0.28, 0.05); k.n({ vol: 0.1, release: 0.1, filter: 'highpass', from: 5000 }, 0.05); },
+  leg: k => { k.d('boom', 0.5); k.d('hand', 0.2, 0.06); k.t(180, { type: 'triangle', to: 420, vol: 0.2, attack: 0.02, release: 0.16 }, 0.03); k.v('marimba', N.C5, 0.24, 0.05); },
   core: k => { k.n({ vol: 0.62, attack: 0.08, release: 0.24, from: 380, to: 2400, q: 2.2 }); k.t(330, { type: 'triangle', to: 990, vol: 0.24, attack: 0.04, release: 0.24 }); },
   arm: k => { k.v('pluck', N.C5, 0.42); [N.E5, N.G5, N.C6].forEach((m, i) => k.v('pluck', m, 0.28, 0.04 + i * 0.04)); },
   flex: k => { k.v('bell', N.A5, 0.22); k.v('bell', N.E6, 0.16, 0.09); },
@@ -66,7 +68,7 @@ export const SOUNDS = {
   boss: k => { k.d('boom', 0.7); k.d('boom', 0.6, 0.32); k.v('brass', N.C4 - 12, 0.3, 0.32, 0.7); k.v('brass', N.C4 - 9, 0.22, 0.32, 0.7); },
   sleep: k => [N.G5, N.E5, N.C5].forEach((m, i) => k.v('round', m, 0.16 - i * 0.02, i * 0.13, 0.1)),
   gate: k => { k.t(170, { type: 'triangle', to: 92, vol: 0.5, release: 0.2 }); k.d('wood', 0.16); k.n({ vol: 0.2, release: 0.09, filter: 'lowpass', from: 600 }); },
-  mend: k => [N.C5, N.D5, N.G5].forEach((m, i) => k.v('round', m, 0.17, i * 0.11, 0.1)),
+  mend: k => [N.C5, N.D5, N.G5].forEach((m, i) => k.v('bell', m, 0.17, i * 0.11)),
   // 고르기와 짓기
   hand: (k, { n = 0 }) => k.t(hz(key + N.C5 + [0, 2, 4, 7, 9][Math.min(4, n)]), { vol: 0.2, release: 0.1 }),            // 손을 들고 있는 동안 차오른다
   pick: k => { k.d('wood', 0.26); k.v('marimba', N.C6, 0.3, 0.03); },
@@ -89,12 +91,12 @@ export const SOUNDS = {
 };
 /** 효과음을 정한 곳에 정한 때 놓는다 */
 export const place = (ctx, out, at, kind, o = {}) => SOUNDS[kind](kit(ctx, out, at), o);
-const lastAt = {}, ringing = [];
-/** 효과음 하나. quiet: 탑이 혼자 쏠 때처럼 작게. 같은 소리는 0.08초 안에 겹치지 않고, 한꺼번에 여섯까지만 난다 */
+const lastAt = {}, ringing = [], ALWAYS = ['miss', 'gate', 'turn', 'go', 'win'];
+/** 효과음 하나. quiet: 탑이 혼자 쏠 때처럼 작게. 같은 소리는 0.08초 안에 겹치지 않는다. 한꺼번에 여섯까지(탑이 혼자 쏘는 소리는 셋까지)만 나지만 ALWAYS는 언제나 난다 */
 export function play(kind, { quiet = false, ...o } = {}) {
   if (!ctx || ctx.state !== 'running' || !level('effects')) return;
   const now = ctx.currentTime; if (now - (lastAt[kind] ?? -1) < 0.08) return;
-  while (ringing.length && ringing[0] < now) ringing.shift(); if (ringing.length >= 6) return;
+  while (ringing.length && ringing[0] < now) ringing.shift(); if (!ALWAYS.includes(kind) && ringing.length >= (quiet ? 3 : 6)) return;
   lastAt[kind] = now; ringing.push(now + 0.25);
   const out = ctx.createGain(); out.gain.value = quiet ? 0.35 : 1; out.connect(bus.fx);
   place(ctx, out, now + 0.005, kind, o); setTimeout(() => out.disconnect(), 4500);

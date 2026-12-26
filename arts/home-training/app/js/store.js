@@ -1,6 +1,6 @@
 // 기록 저장: 모두 이 브라우저(localStorage)에만 남는다. 서버로 보내지 않는다.
 const KEY = 'home-training:v1';
-const blank = () => ({ version: 1, current: 'p1', profiles: [{ id: 'p1', name: '나', birthYear: null, sex: null }], body: {}, sessions: {}, tests: {}, routines: [], settings: {}, habits: {}, game: {}, raid: null });
+const blank = () => ({ version: 1, sounds: 2, current: 'p1', profiles: [{ id: 'p1', name: '나', birthYear: null, sex: null }], body: {}, sessions: {}, tests: {}, routines: [], settings: {}, habits: {}, game: {}, raid: null });
 const DEFAULTS = { voice: true, countVoice: true, level: 'normal', model: 'auto', camera: '', goalMin: 90, hideWeight: false, quietOnly: false, auto: true, gameFloor: true, gameBottle: false, gameRest: 15, music: 'auto', bpm: 110, muted: false, effects: 2, volume: 1 };
 const newGame = () => ({ xp: 0, coins: 0, stars: {}, book: {}, owned: [], wear: { hat: 'hat-none', suit: 'suit-blue' }, claimed: [], story: false, tutorial: false });
 
@@ -45,7 +45,7 @@ function clean(d) {
   const q = d.raid; if (q && num(q.room, 10, 99)) out.raid = { room: +q.room, name: text(q.name, 20) || '우리 반', goal: num(q.goal, 100, 1e6) ?? 3000, points: num(q.points, 0, 1e7) ?? 0, keys: list(q.keys).slice(-5000).map(k => text(k, 8).replace(/\W/g, '')), days: Object.fromEntries(Object.entries(q.days ?? {}).filter(([k, v]) => day(k) && num(v, 0, 1e7)).map(([k, v]) => [k, +v])) };
   out.routines = list(d.routines).map(r => ({ id: 'r' + text(r.id, 30).replace(/\W/g, '').replace(/^r/, ''), name: text(r.name, 20) || '내 루틴', rest: num(r.rest, 0, 300) ?? 30, items: list(r.items).filter(i => Array.isArray(i)).map(i => [text(i[0], 20).replace(/\W/g, ''), num(i[1], 1, 600) ?? 10, num(i[2] ?? 1, 1, 10) ?? 1]) })).filter(r => r.items.length);
   for (const [k, v] of Object.entries(d.settings ?? {})) if (Object.hasOwn(DEFAULTS, k) && typeof v === typeof DEFAULTS[k] && (!RANGES[k] || num(v, ...RANGES[k]) !== null) && (!CHOICES[k] || CHOICES[k].includes(v))) out.settings[k] = v;
-  if (out.settings.voice === false && !Object.hasOwn(d.settings, 'effects')) Object.assign(out.settings, { effects: 0, volume: 0 });      // 예전에는 '음성과 효과음'이 단추 하나였다: 꺼 둔 사람은 계속 조용하게
+  if (d.sounds !== 2 && out.settings.voice === false) Object.assign(out.settings, { effects: 0, ...(!['calm', 'march', 'dance', 'mine'].includes(out.settings.music) && { volume: 0 }) });      // sounds 표시가 없던 때는 '음성과 효과음'이 단추 하나였다: 꺼 둔 사람은 계속 조용하게, 음악을 골라 둔 사람은 음악만
   return out;
 }
 const byDate = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0);

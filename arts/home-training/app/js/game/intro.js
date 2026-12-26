@@ -4,7 +4,7 @@ import { byId } from '../exercises.js';
 import { solve, poseAt, drawFigure, drawProtractor } from '../figure.js';
 import { fit } from '../mirror.js';
 import { say, hush } from '../voice.js';
-import { play, force, silenced, unlockAudio } from '../sound.js';
+import { play, force, quietNow, unlockAudio } from '../sound.js';
 import { startMusic, stopMusic } from '../music.js';
 import { store } from '../store.js';
 import { AREAS, MONSTERS, STORY } from './data.js';
@@ -218,9 +218,9 @@ export class Intro {
     this.forced = false;                                            // 음성이나 음악을 꺼 둔 사람이 소리 단추를 눌렀는지. 이 이야기에서만 들려주고 크기 설정은 바꾸지 않는다
     const $ = s => root.querySelector(s); this.box = $('.intro'); this.canvas = $('[data-intro]'); this.line = $('.intro-line'); this.play = $('[data-introplay]'); this.mute = $('[data-introsound]'); this.go = $('.intro-go'); this.leave = $('[data-storyok]'); this.jump = $('[data-introskip]');
     this.still = calm.matches; this.page = atEnd ? STILLS.length : 0; this.time = atEnd ? INTRO_LENGTH : this.still ? STILLS[0].at : 0; this.playing = !this.still;
-    this.sound = !silenced() && !this.still && !!navigator.userActivation?.hasBeenActive;        // 누른 적이 없으면 브라우저가 소리를 막는다
+    this.sound = !quietNow() && !this.still && !!navigator.userActivation?.hasBeenActive;        // 누른 적이 없으면 브라우저가 소리를 막는다
     this.play.onclick = () => this.press(); this.mute.onclick = () => this.toggleSound(); this.jump.onclick = () => this.skip();
-    this.onKey = e => { if (e.target.closest?.('button, a, input, select') && e.key !== 'Escape' || e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat && !this.done) this.press(); } else if (e.key === 'Escape') this.skip(); else if (e.code === 'KeyM') this.toggleSound(); };
+    this.onKey = e => { if (e.code === 'KeyM' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) return this.toggleSound(); if (e.target.closest?.('button, a, input, select') && e.key !== 'Escape' || e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat && !this.done) this.press(); } else if (e.key === 'Escape') this.skip(); };
     this.onSize = () => this.#paint(); this.onHide = () => { if (document.hidden ? this.playing && !this.done : this.slept) { this.slept = document.hidden; this.#run(!document.hidden); } };
     document.addEventListener('keydown', this.onKey); document.addEventListener('visibilitychange', this.onHide); addEventListener('resize', this.onSize);
     document.fonts?.load(`40px ${FONT}`, GLYPHS).then(() => this.#paint(), () => {});
