@@ -67,8 +67,8 @@ function render() {
 let awake = false;                                   // 브라우저는 화면을 한 번 누르기 전에는 소리를 막는다
 /** 지금 화면에 맞는 배경음악: 모험 화면은 지도 음악, 설정에서는 들어 보기, 나머지는 조용히. 운동·이야기 화면은 스스로 튼다 */
 function music() { if (!awake || perform.now || intro) return; if (tab === 'game') startMusic('map'); else if (tab === 'settings' && view.trial) startMusic(view.trial); else stopMusic(); }
-for (const type of ['pointerdown', 'pointerup', 'keydown']) addEventListener(type, () => {
-  if (running() || navigator.userActivation?.isActive === false) return;      // 손가락은 뗄 때부터 누른 것으로 친다. 풀릴 때까지 누를 때마다 다시 해 본다
+for (const type of ['pointerdown', 'pointerup', 'click', 'keydown']) addEventListener(type, () => {
+  if ((awake && running()) || navigator.userActivation?.isActive === false) return;      // 손가락은 뗄 때부터 누른 것으로 친다. 풀릴 때까지 누를 때마다 다시 해 본다
   unlockAudio(); if (!awake) { awake = true; music(); }
 }, { capture: true });
 function toggleSound() {
@@ -76,7 +76,11 @@ function toggleSound() {
   if (on && !s.voice && !s.effects && !s.volume) for (const [k, v] of [['voice', true], ['effects', 2], ['volume', 1]]) store.set(k, v);      // 모두 꺼 둔 채로 켜기를 누르면 처음 크기로
   if (!on) view.trial = null; unlockAudio(); sync(); if (on) play('done');
   if (tab === 'settings' && !perform.now) { const y = scrollY; render(); scrollTo(0, y); fillCameras(); }
-  for (const b of document.querySelectorAll('.sound[data-sound]')) { const focus = b === document.activeElement, box = document.createElement('div'); box.innerHTML = soundButton(!on, b.className.replace(' sound', '')); const next = box.firstChild; b.replaceWith(next); if (focus) next.focus(); }
+  soundButtons();
+}
+/** 화면에 있는 소리 단추를 지금 상태에 맞게 바꾼다 */
+function soundButtons() {
+  for (const b of document.querySelectorAll('.sound[data-sound]')) { const focus = b === document.activeElement, box = document.createElement('div'); box.innerHTML = soundButton(quietNow(), b.className.replace(' sound', '')); const next = box.firstChild; b.replaceWith(next); if (focus) next.focus(); }
 }
 addEventListener('click', e => { if (e.target.closest?.('[data-sound]')) toggleSound(); });
 addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat && !intro && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest?.('input:not([type=checkbox]), select, textarea, dialog')) toggleSound(); });
@@ -457,7 +461,10 @@ who.addEventListener('change', e => {
 new MutationObserver(() => { if (tab === 'settings' && !result && main.querySelector('[data-camera]')?.options.length === 1 && !main.dataset.cam) { main.dataset.cam = 1; fillCameras().finally(() => delete main.dataset.cam); } }).observe(main, { childList: true });
 
 // 다른 탭에서 저장했을 때. 적던 내용이 있으면 지워지지 않게 다시 그리지 않는다
-store.onchange = () => { if (!busy && !intro && !view.edit && ![...main.querySelectorAll('input:not([type=checkbox]):not([type=file])')].some(i => i.value !== i.defaultValue)) render(); };
+store.onchange = () => {
+  if (quietNow() || !store.settings.volume) view.trial = null; sync(); soundButtons(); if (quietNow()) hush();        // 다른 탭에서 소리를 껐으면 운동 중이어도 바로 따른다
+  if (!busy && !intro && !view.edit && ![...main.querySelectorAll('input:not([type=checkbox]):not([type=file])')].some(i => i.value !== i.defaultValue)) render();
+};
 tab = location.hash.slice(1) in TABS ? location.hash.slice(1) : 'game'; view = startView();
 render();
 document.fonts?.ready.then(() => figures());
