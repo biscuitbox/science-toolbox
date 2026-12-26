@@ -14,7 +14,7 @@ window.Board = (function () {
   const CONFIG = {
     projectId: 'science-toolbox-7ff3d',
     authDomain: 'science-toolbox-7ff3d.firebaseapp.com',
-    apiKey: ''
+    apiKey: 'AIzaSyAuPvY_ka6th5yUV5bcdR7IzFG4vbUqwsY'
   };
 
   const KINDS = {
