@@ -8,6 +8,7 @@ import { listCameras } from './camera.js';
 import { Workout } from './workout.js';
 import { gameView, stageOf, settle, defenseResult, endingView, habitCard, habitTable, codeFor, useCode, paintGame } from './game/view.js';
 import { Defense } from './game/defense.js';
+import { Intro } from './game/intro.js';
 import { fitAmount, levelOf } from './game/rules.js';
 import { GEAR } from './game/data.js';
 import { openLink, linked } from './linkbox.js';
@@ -20,7 +21,7 @@ const TABS = { game: '모험', today: '오늘', workout: '운동', body: '기록
 const LIGHT = { near: '#15272F', far: '#7B9099', work: '#17597D', floor: '#C5D1D6', halo: '#FFFFFF' };
 const catOf = id => byId[id]?.cat;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-let tab = 'game', view = {}, result = null, busy = false;
+let tab = 'game', view = {}, result = null, busy = false, intro = null, shut = 0;      // shut: 이 시각까지 메뉴를 누를 수 없다
 
 // ── 인형 그림: data-fig="동작"이면 정지 자세, data-live면 움직임 ──
 const exOf = id => byId[id] ?? TESTS.find(t => t.ex.id === id)?.ex;
@@ -58,11 +59,14 @@ function render() {
   nav.innerHTML = Object.entries(TABS).map(([k, n]) => `<a href="#${k}" ${k === tab ? 'aria-current="page"' : ''}>${icon(k === 'settings' ? 'gear' : k)}<span>${n}</span></a>`).join('');
   main.innerHTML = (store.saveFailed ? '<p class="alert">이 브라우저에 기록을 저장하지 못했어요. 시크릿 창이거나 저장 공간이 꽉 찼을 수 있어요.</p>' : '') + (view.ending ? endingView() : result ? (result.stage ? defenseResult(result) : resultView()) : { game: () => gameView(view), today: todayView, workout: workoutView, body: bodyView, test: testView, settings: settingsView }[tab]());
   main.querySelectorAll('[data-chart]').forEach(drawChart);
+  intro?.stop(); intro = main.querySelector('.intro') ? new Intro(main, { atEnd: view.intro === 'end' }) : null; for (const el of document.querySelectorAll('.top, .skip')) el.inert = !!intro || Date.now() < shut;      // 이야기는 화면을 꽉 채운다
   figures();
 }
 const quietTest = () => { stopMusic(); const b = main.querySelector('[data-musictest]'); if (b) b.textContent = '들어 보기'; };
+/** 메뉴는 아니지만 주소가 있는 화면. 뒤로 가기로 지도에 돌아올 수 있다 */
+const INTROS = { '#story': 'story', '#tutorial': 'end' }, startView = () => (INTROS[location.hash] ? { intro: INTROS[location.hash] } : {});
 const go = t => { if (location.hash === '#' + t) { tab = t; render(); } else location.hash = t; };
-addEventListener('hashchange', () => { if (busy) return; stopMusic(); const t = location.hash.slice(1); tab = t in TABS ? t : 'game'; result = null; view = {}; render(); scrollTo(0, 0); main.focus({ preventScroll: true }); });
+addEventListener('hashchange', () => { if (busy) return; stopMusic(); const t = location.hash.slice(1); tab = t in TABS ? t : 'game'; result = null; view = startView(); render(); scrollTo(0, 0); main.focus({ preventScroll: true }); });
 
 // ── 오늘 ──
 function suggest() {
@@ -296,16 +300,29 @@ async function start(plan, virtual) {
   result = res.quit && !res.results.length ? null : { res, plan }; render(); scrollTo(0, 0); main.focus({ preventScroll: true });
 }
 /** 휴대폰 리모컨: 운동 중이면 운동 화면에, 아니면 지금 화면의 가장 큰 시작 단추에 */
-function remoteCommand(name) { if (perform.now) perform.now.command(name); else if (name === 'now' && !document.querySelector('dialog[open]')) main.querySelector('[data-play]:not(:disabled), [data-duogo], [data-start], [data-one], [data-close]')?.click(); }
-const remoteStatus = () => (perform.now ? { title: [...stage.querySelectorAll('.w-where > *')].map(e => e.textContent).join(' '), say: stage.querySelector('.w-say p')?.textContent ?? '' } : { title: '각도기 홈트', say: '컴퓨터에서 단계를 고르고 시작을 눌러요.' });
+function remoteCommand(name) { if (perform.now) perform.now.command(name); else if (intro) { if (name === 'pause') intro.press(); else if (!intro.done && ['now', 'skip'].includes(name)) intro.skip(); else if (name === 'now') startTutorial(false); } else if (name === 'now' && !document.querySelector('dialog[open]')) main.querySelector('[data-play]:not(:disabled), [data-duogo], [data-start], [data-one], [data-close]')?.click(); }
+const remoteStatus = () => (perform.now ? { title: [...stage.querySelectorAll('.w-where > *')].map(e => e.textContent).join(' '), say: stage.querySelector('.w-say p')?.textContent ?? '' } : intro ? { title: '각도기 수비대 이야기', say: intro.done ? '시작을 누르면 카메라로 배워요.' : '시작이나 건너뛰기를 누르면 넘어가요.' } : { title: '각도기 홈트', say: '컴퓨터에서 단계를 고르고 시작을 눌러요.' });
+const playerOf = p => ({ id: p.id, name: p.name, level: levelOf(store.gameOf(p.id).xp).level, sessions: store.sessionsOf(p.id), wear: store.gameOf(p.id).wear });
 async function startDefense(id, virtual, mode = 'solo') {
   if (busy) return;
-  const st = stageOf(id), one = p => ({ id: p.id, name: p.name, level: levelOf(store.gameOf(p.id).xp).level, sessions: store.sessionsOf(p.id), wear: store.gameOf(p.id).wear });
-  const mate = store.profiles.find(p => p.id === view.mate), players = [one(store.profile)];
-  if (mode !== 'solo') players.push(mate ? one(mate) : { id: 'guest', name: '손님', level: 3, sessions: [], wear: { hat: 'hat-cap', suit: 'suit-green' } });
+  const st = stageOf(id);
+  const mate = store.profiles.find(p => p.id === view.mate), players = [playerOf(store.profile)];
+  if (mode !== 'solo') players.push(mate ? playerOf(mate) : { id: 'guest', name: '손님', level: 3, sessions: [], wear: { hat: 'hat-cap', suit: 'suit-green' } });
   const res = await perform({ stage: st, mode, players, virtual }, Defense);
   result = res.players.some(p => p.items.length) ? { res, stage: st, prize: settle(res, st) } : null;
   render(); scrollTo(0, 0); main.focus({ preventScroll: true });
+}
+/** 튜토리얼은 기록을 남기지 않는다. 끝에 첫 성을 고르면 바로 이어 간다 */
+async function startTutorial(virtual) {
+  if (busy) return;
+  intro?.stop(); if (INTROS[location.hash]) history.replaceState(null, '', '#game');
+  const res = await perform({ lesson: true, stage: { name: '튜토리얼', area: 'blanket', waves: [] }, players: [playerOf(store.profile)], virtual }, Defense);
+  store.play(g => { g.story = true; if (res.won) g.tutorial = true; });
+  view = {}; result = null; render(); scrollTo(0, 0); main.focus({ preventScroll: true });
+  if (!res.next) return;
+  await new Promise(go => { addEventListener('popstate', go, { once: true }); setTimeout(go, 500); });        // 앞 화면의 뒤로 가기가 끝난 뒤에 새 화면을 연다
+  await new Promise(go => setTimeout(go, 120));
+  startDefense('blanket1', res.next === 'virtual');
 }
 async function startTest(t, virtual) {
   if (busy) return;
@@ -328,7 +345,8 @@ main.addEventListener('click', e => {
   else if (has('one')) start(single(d.one)); else if (has('onetry')) start(single(d.onetry), true);
   else if (has('test')) startTest(TESTS.find(t => t.id === d.test)); else if (has('testtry')) startTest(TESTS.find(t => t.id === d.testtry), true);
   else if (has('close')) { const t = result?.stage ? 'game' : 'today'; result = null; go(t); }
-  else if (has('storyok')) { view.ending = false; store.play(g => { g.story = true; }); result = null; go('game'); }
+  else if (has('tutorial')) startTutorial(d.tutorial === 'virtual');
+  else if (has('storyok')) { view.ending = view.intro = false; store.play(g => { g.story = true; }); result = null; shut = Date.now() + 400; go('game'); setTimeout(() => { for (const el of document.querySelectorAll('.top, .skip')) el.inert = !!intro || busy; }, 420); }      // 두 번 눌러도 그 자리에 나타난 메뉴가 눌리지 않게
   else if (has('ending')) { view.ending = true; render(); scrollTo(0, 0); }
   else if (has('mode')) { view = { mode: d.mode }; render(); }
   else if (has('stage')) { view.stage = d.stage; const y = scrollY; render(); scrollTo(0, y); if (innerWidth <= 900) main.querySelector('.stagecard').scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); }
@@ -346,7 +364,7 @@ main.addEventListener('click', e => {
   else if (has('raidsmall')) document.exitFullscreen?.();
   else if (has('raidfull')) document.getElementById('raid').requestFullscreen?.().catch(() => {});
   else if (has('raidend')) { if (confirm('우리 반 토벌을 끝내고 모은 힘을 지울까요? 되돌릴 수 없어요.')) { store.endRaid(); view = { mode: 'raid' }; render(); } }
-  else if (has('link')) openLink({ command: remoteCommand, status: remoteStatus, changed: () => { if (!busy) { const y = scrollY; render(); fillCameras(); scrollTo(0, y); } } });
+  else if (has('link')) openLink({ command: remoteCommand, status: remoteStatus, changed: () => { if (!busy && !intro) { const y = scrollY; render(); fillCameras(); scrollTo(0, y); } } });
   else if (has('musictest')) { if (hasBeat()) stopMusic(); else { unlockAudio(); startMusic(); } b.textContent = hasBeat() ? '멈추기' : '들어 보기'; }
   else if (has('again')) start(result.plan, result.res.virtual);
   else if (has('month')) { view.month = Math.min(0, (view.month ?? 0) + +d.month); render(); }
@@ -405,7 +423,7 @@ who.addEventListener('change', e => {
 new MutationObserver(() => { if (tab === 'settings' && !result && main.querySelector('[data-camera]')?.options.length === 1 && !main.dataset.cam) { main.dataset.cam = 1; fillCameras().finally(() => delete main.dataset.cam); } }).observe(main, { childList: true });
 
 // 다른 탭에서 저장했을 때. 적던 내용이 있으면 지워지지 않게 다시 그리지 않는다
-store.onchange = () => { if (!busy && !view.edit && ![...main.querySelectorAll('input:not([type=checkbox]):not([type=file])')].some(i => i.value !== i.defaultValue)) render(); };
-tab = location.hash.slice(1) in TABS ? location.hash.slice(1) : 'game';
+store.onchange = () => { if (!busy && !intro && !view.edit && ![...main.querySelectorAll('input:not([type=checkbox]):not([type=file])')].some(i => i.value !== i.defaultValue)) render(); };
+tab = location.hash.slice(1) in TABS ? location.hash.slice(1) : 'game'; view = startView();
 render();
 document.fonts?.ready.then(() => figures());

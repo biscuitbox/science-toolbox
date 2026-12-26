@@ -7,6 +7,7 @@ import { esc, icon, minutesText, dateText } from '../ui.js';
 import { AREAS, STAGES, MONSTERS, SKILLS, GROUPS, GEAR, STORY, WEEKLY } from './data.js';
 import { drawMonster, drawScene, drawHat, drawPieces, SUITS, AREA_COLORS } from './art.js';
 import { drawTower } from './castle.js';
+import { introHtml } from './intro.js';
 import { levelOf, isOpen, piecesOf, questsOf, dayOf, weekOf, starsOf, xpOf, raidPoints, makeCode, readCode, setSeconds, fitAmount } from './rules.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -19,16 +20,11 @@ const foesOf = s => [...new Set(s.waves.flatMap(w => (w.boss ? [w.boss] : w)))];
 
 export function gameView(view) {
   const g = store.game, lv = levelOf(g.xp), mode = view.mode ?? 'map';
-  if (!g.story && !Object.keys(g.stars).length && mode === 'map') return storyView('start');
+  if (view.intro || (!g.story && !Object.keys(g.stars).length && !store.sessions.length && mode === 'map')) return introHtml();
   return `<div class="ghead"><canvas class="hero" data-hero role="img" aria-label="내 수비대장"></canvas><div class="grow"><h1>각도기 수비대</h1>
       <p class="lv"><b>레벨 ${lv.level}</b> <span class="meter" role="img" aria-label="다음 레벨까지 ${lv.into}/${lv.need}"><i style="width:${(lv.into / lv.need) * 100}%"></i></span> <span class="coin">동전 ${g.coins}</span></p></div>
       <div class="tabs" role="group" aria-label="모험 메뉴">${Object.entries(MODES).map(([k, n]) => `<button data-mode="${k}" aria-pressed="${k === mode}">${n}</button>`).join('')}</div></div>
     ${{ map: mapView, duo: duoView, raid: raidView, book: bookView }[mode](view, g, lv)}`;
-}
-function storyView(part) {
-  return `<section class="sheet story"><canvas data-scene="${part === 'start' ? 'blanket' : 'peak'}" data-foe="later" data-foe-mood="${part === 'start' ? 'idle' : 'sleep'}" role="img" aria-label="미루기왕"></canvas><h1>${part === 'start' ? '각도기 수비대' : '각도기가 다시 180도'}</h1>${STORY[part].map(t => `<p>${t}</p>`).join('')}
-    ${part === 'start' ? `<ol class="how"><li>몬스터가 성문으로 몰려와요. 기술(운동 동작)을 하나 골라요.</li><li>동작을 한 번 바르게 할 때마다 탑이 공격해요. 빠르게보다 바르게 할 때 더 세요.</li><li>물결을 막으면 탑이 하나 늘어요. 다섯 성을 모두 지키면 각도기가 완성돼요.</li></ol>` : ''}
-    <div class="row"><button class="big" data-storyok>${part === 'start' ? '수비대장 되기' : '좋아요'}</button></div></section>`;
 }
 
 // ───────────── 지도 ─────────────
@@ -42,13 +38,13 @@ function mapView(view, g) {
   return `<div class="two wide-left"><div class="stack">
       <section class="sheet mapbox"><div class="map"><svg viewBox="0 0 1000 510" aria-hidden="true">${AREAS.map((a, i) => { const [x, y] = label(i); return `<path d="${wedge(i)}" fill="${AREA_COLORS[a.id].ground}" stroke="#fff" stroke-width="6"/><text x="${x.toFixed(0)}" y="${y.toFixed(0)}" text-anchor="middle" fill="${AREA_COLORS[a.id].ink}">${a.name}</text>`; }).join('')}</svg>
         <canvas class="pieces" data-pieces="${piecesOf(g.stars)}" role="img" aria-label="되찾은 각도기 조각 ${piecesOf(g.stars)}개"></canvas>
-        ${AREAS.map(a => `<div class="lane" style="--bg:${AREA_COLORS[a.id].bg};--ink:${AREA_COLORS[a.id].ink}"><b>${a.name}</b>${STAGES.filter(s => s.area === a.id).map(node).join('')}</div>`).join('')}</div></section>
+        ${AREAS.map(a => `<div class="lane" style="--bg:${AREA_COLORS[a.id].bg};--ink:${AREA_COLORS[a.id].ink}"><b>${a.name}</b>${STAGES.filter(s => s.area === a.id).map(node).join('')}</div>`).join('')}</div><div class="row"><a class="small" href="#tutorial">튜토리얼</a><a class="small" href="#story">이야기 다시 보기</a></div></section>
       ${questBox(g)}</div>
     <div class="stack"><section class="sheet stagecard" style="--a:${AREA_COLORS[sel.area].accent}">
       <canvas data-scene="${sel.area}" data-foe="${foes.at(-1)}" data-foe-mood="${g.book[foes.at(-1)] ? 'idle' : 'shadow'}" role="img" aria-label="${g.book[foes.at(-1)] ? MONSTERS[foes.at(-1)].name : '아직 만나지 못한 몬스터'}"></canvas>
       <p class="over">${area.name} ${sel.index + 1}단계</p><h2>${sel.name} ${g.stars[sel.id] ? starRow(g.stars[sel.id]) : ''}</h2><p class="muted">${sel.index === 0 ? area.intro : sel.boss ? '성을 노리는 대장이 나와요. 지키면 각도기 조각을 되찾아요.' : `몬스터 물결 ${sel.waves.length}번을 막아요.`}</p>
       <dl class="info"><div><dt>물결</dt><dd>${sel.waves.length}번</dd></div><div><dt>시간</dt><dd>약 ${minutesOf(sel)}분</dd></div><div><dt>마무리</dt><dd>${end.name}</dd></div></dl>
-      ${tired()}<div class="row"><button class="big" data-play="${sel.id}" ${open ? '' : 'disabled'}>${icon('camera')}${open ? '카메라로 출발' : '앞 단계를 먼저 지켜요'}</button><button class="big ghost" data-playtry="${sel.id}">카메라 없이 체험</button></div></section>
+      ${g.tutorial || Object.keys(g.stars).length ? '' : '<p class="note">처음이라면 튜토리얼로 1분 30초만 연습해 봐요. 지도 아래에 있어요.</p>'}${tired()}<div class="row"><button class="big" data-play="${sel.id}" ${open ? '' : 'disabled'}>${icon('camera')}${open ? '카메라로 출발' : '앞 단계를 먼저 지켜요'}</button><button class="big ghost" data-playtry="${sel.id}">카메라 없이 체험</button></div></section>
       ${habitCard()}</div></div>`;
 }
 /** 하루 40분 넘게 움직였으면 쉬라고 권한다 */
@@ -147,7 +143,7 @@ function nextGoals(p) {
   const list = [...new Set(p.items.map(i => i.ex))].map(id => ({ id, ...fitAmount(id, store.sessionsOf(p.id)) })).filter(x => x.why);
   return list.length ? `<p class="note">다음 목표: ${list.map(x => `${byId[x.id].name} ${x.from}→${x.amount}${byId[x.id].unit === 'reps' ? '회' : '초'}`).join(', ')}. 기록에 맞춰 바꿨어요.</p>` : '';
 }
-export const endingView = () => storyView('end');
+export const endingView = () => `<section class="sheet story"><canvas data-scene="peak" data-foe="later" data-foe-mood="sleep" role="img" aria-label="미루기왕"></canvas><h1>각도기가 다시 180도</h1>${STORY.end.map(t => `<p>${t}</p>`).join('')}<div class="row"><button class="big" data-storyok>좋아요</button></div></section>`;
 /** pick: 결과마다 하나. 같은 결과로 만든 코드는 늘 같아서 두 번 더할 수 없다 */
 export function codeFor(room, prize, pick) { return makeCode(room, prize.reduce((a, p) => a + p.points, 0), pick); }
 export function useCode(text) { const r = store.raid, c = r && readCode(r.room, text); return !c ? '코드를 다시 확인해 주세요. 방 번호가 다르거나 글자가 틀렸어요.' : store.addRaid(c.points, c.key) ? (store.saveFailed ? '더했지만 저장하지 못했어요.' : `힘을 ${c.points}만큼 보탰어요!`) : '이미 넣은 코드예요.'; }

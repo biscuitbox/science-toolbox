@@ -156,7 +156,9 @@ const PARTS = {
  * 인형 그리기. box = {x, y, w, h} 안에 view 범위를 맞춘다.
  * colors: {near, far, work, floor}
  */
-export function drawFigure(ctx, j, box, colors, { work = [], bounds, mirror = true, prop, dim } = {}) {
+export function drawFigure(ctx, j, box, colors, { work = [], bounds, mirror = true, prop, dim, outline, fat = 0 } = {}) {
+  // outline: 몸 전체에 두를 테두리 { color, width }. 굵게 한 번 그린 뒤 그 위에 그린다
+  if (outline) drawFigure(ctx, j, box, { near: outline.color, far: outline.color, work: outline.color, floor: 'transparent' }, { work, bounds, mirror, dim, fat: outline.width * 2 });
   const b = bounds ?? { x0: -0.45, x1: 0.45, y0: -1.05, y1: 0.05 };
   const s = Math.min(box.w / (b.x1 - b.x0), box.h / (b.y1 - b.y0));
   const ox = box.x + box.w / 2, oy = box.y + (box.h + s * (b.y1 - b.y0)) / 2 - b.y1 * s;
@@ -167,7 +169,7 @@ export function drawFigure(ctx, j, box, colors, { work = [], bounds, mirror = tr
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   if (dim) ctx.globalAlpha = dim;
   if (b.y1 < 0) { ctx.beginPath(); ctx.rect(box.x, box.y, box.w, box.h); ctx.clip(); }   // 상체만 보일 때
-  const line = (a, c, w, color) => { ctx.strokeStyle = color; ctx.lineWidth = w * s; ctx.beginPath(); ctx.moveTo(...X(a)); ctx.lineTo(...X(c)); ctx.stroke(); };
+  const line = (a, c, w, color) => { ctx.strokeStyle = color; ctx.lineWidth = w * s + fat; ctx.beginPath(); ctx.moveTo(...X(a)); ctx.lineTo(...X(c)); ctx.stroke(); };
   // 바닥과 소품
   ctx.strokeStyle = colors.floor; ctx.lineWidth = Math.max(2, 0.012 * s);
   ctx.beginPath(); ctx.moveTo(ox - (b.x1 - b.x0) / 2 * s * 0.96, oy + 0.012 * s); ctx.lineTo(ox + (b.x1 - b.x0) / 2 * s * 0.96, oy + 0.012 * s); ctx.stroke();
@@ -191,14 +193,14 @@ export function drawFigure(ctx, j, box, colors, { work = [], bounds, mirror = tr
   // 몸통
   const torsoColor = hot.has('torso') ? colors.work : colors.near;
   if (front) {
-    ctx.fillStyle = ctx.strokeStyle = torsoColor; ctx.lineWidth = 0.05 * s;
+    ctx.fillStyle = ctx.strokeStyle = torsoColor; ctx.lineWidth = 0.05 * s + fat;
     ctx.beginPath();
     [j.shoulderL, j.shoulderR, j.hipR, j.hipL].forEach((p, i) => { const q = X([p[0] * 1, p[1]]); i ? ctx.lineTo(...q) : ctx.moveTo(...q); });
     ctx.closePath(); ctx.fill(); ctx.stroke();
   } else line(j.chest, j.hip, 0.1, torsoColor);
   if (front) leg('L', colors.near);
   leg('R', colors.near);
-  ctx.fillStyle = colors.near; ctx.beginPath(); ctx.arc(...X(j.head), LEN.head * s, 0, 7); ctx.fill();
+  ctx.fillStyle = colors.near; ctx.beginPath(); ctx.arc(...X(j.head), LEN.head * s + fat / 2, 0, 7); ctx.fill();
   if (!front) { // 바라보는 쪽을 알려 주는 코
     const a = j.headLean * RAD;
     line([j.head[0] + Math.cos(a) * LEN.head * 0.9, j.head[1] + Math.sin(a) * LEN.head * 0.9], [j.head[0] + Math.cos(a) * LEN.head * 1.25, j.head[1] + Math.sin(a) * LEN.head * 1.25], 0.02, colors.near);
