@@ -62,7 +62,7 @@ export class Defense {
   #layout() {
     const gate = i => `<div class="g-gate" ${this.mode === 'duel' ? `style="--who:${COLORS[i]}"` : ''}><span>${this.mode === 'duel' ? esc(this.players[i].name) + '의 성문' : '성문'}</span><span class="g-hearts" role="img"></span></div>`;
     this.root.innerHTML = `<div class="g" data-state="load" data-many="${this.many}" ${this.lesson ? 'data-lesson' : ''}>
-      <header class="w-top"><div class="w-where"><b>${esc(this.stage.name)}</b><span class="w-step"></span></div><span class="w-fps"></span>
+      <header class="w-top"><div class="w-where"><b>${esc(this.stage.name)}</b><span class="w-step">${this.stepHtml ?? ''}</span></div><span class="w-fps"></span>
         <button type="button" class="w-btn" data-do="pause">${icon('pause')}<span>멈춤</span></button><button type="button" class="w-btn" data-do="skip">${icon('next')}<span>건너뛰기</span></button><button type="button" class="w-btn" data-do="end">${icon('close')}<span>끝내기</span></button></header>
       <div class="g-stage"><canvas class="g-field" role="img" aria-label="성으로 몰려오는 몬스터"></canvas>
         <div class="g-mirror"><canvas role="img" aria-label="거울 화면과 관절 표시"></canvas>${this.players.map(p => `<div class="g-count" data-i="${p.i}" style="--who:${p.color}">${this.many ? `<b>${esc(p.name)}</b>` : ''}<span class="g-num"></span><span class="g-goal"></span></div>`).join('')}
@@ -85,7 +85,7 @@ export class Defense {
   }
   /** 단추와 휴대폰 리모컨이 함께 쓰는 명령 */
   command(name) {
-    ({ pause: () => this.pause(), back: () => this.pause(), skip: () => this.skip(), now: () => { if (['show', 'rest', 'place', 'count'].includes(this.state)) this.skip(); }, end: () => this.askEnd(), more: () => { if (this.until) this.until += 10; }, retry: () => this.retry?.(), virtual: () => { this.virtual = this.swapped = true; this.#layout(); this.retry?.(); }, quit: () => this.finish(true), left: () => this.picked?.(0), right: () => this.picked?.(1) })[name]?.();
+    ({ pause: () => this.pause(), back: () => this.pause(), skip: () => this.skip(), now: () => { if (['show', 'rest', 'place', 'count'].includes(this.state)) this.skip(); }, end: () => this.askEnd(), more: () => { if (this.until) this.until += 10; }, retry: () => this.retry?.(), virtual: () => { this.virtual = true; this.swapped = this.lesson && !!this.fixing; this.#layout(); this.retry?.(); }, quit: () => this.finish(true), left: () => this.picked?.(0), right: () => this.picked?.(1) })[name]?.();
   }
   #state(s) { this.state = s; this.ui.box.dataset.state = s; }
   #over(html) { this.ui.over.hidden = !html; this.ui.over.innerHTML = html ?? ''; }
@@ -218,7 +218,7 @@ export class Defense {
     once();
     return {
       phase: (...a) => this.#phase(...a), show: (...a) => this.#show(...a), tell: (...a) => this.#tell(...a), num: (...a) => this.#num(...a), pop: p => this.#pop(p), demo: (...a) => this.#demo(...a), pick: (...a) => this.#pick(...a),
-      step: (n, all) => { ui().step.innerHTML = `${n}/${all}<span class="g-dots" aria-hidden="true">${Array.from({ length: all }, (_, i) => `<i class="${i < n - 1 ? 'did' : i === n - 1 ? 'on' : ''}"></i>`).join('')}</span>`; },
+      step: (n, all) => { ui().step.innerHTML = this.stepHtml = `${n}/${all}<span class="g-dots" aria-hidden="true">${Array.from({ length: all }, (_, i) => `<i class="${i < n - 1 ? 'did' : i === n - 1 ? 'on' : ''}"></i>`).join('')}</span>`; },
       bar: v => { ui().bar.style.transform = `scaleX(${clamp(v, 0, 1)})`; },
       big: on => ui().demo.classList.toggle('big', on),
       blink: () => ui().hearts[0].parentElement.classList.add('blink'),
@@ -229,7 +229,7 @@ export class Defense {
       virtual: async () => { this.virtual = true; this.source.stop(); this.#layout(); await this.#begin(); once(); },
     };
   }
-  #step(text) { this.ui.step.textContent = text; }
+  #step(text) { this.stepHtml = esc(text); this.ui.step.textContent = text; }
 
   /** 잠깐 보여 주는 알림 */
   async #show(html, seconds, voice) {

@@ -21,7 +21,7 @@ const TABS = { game: '모험', today: '오늘', workout: '운동', body: '기록
 const LIGHT = { near: '#15272F', far: '#7B9099', work: '#17597D', floor: '#C5D1D6', halo: '#FFFFFF' };
 const catOf = id => byId[id]?.cat;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-let tab = 'game', view = {}, result = null, busy = false, intro = null;
+let tab = 'game', view = {}, result = null, busy = false, intro = null, shut = 0;      // shut: 이 시각까지 메뉴를 누를 수 없다
 
 // ── 인형 그림: data-fig="동작"이면 정지 자세, data-live면 움직임 ──
 const exOf = id => byId[id] ?? TESTS.find(t => t.ex.id === id)?.ex;
@@ -59,7 +59,7 @@ function render() {
   nav.innerHTML = Object.entries(TABS).map(([k, n]) => `<a href="#${k}" ${k === tab ? 'aria-current="page"' : ''}>${icon(k === 'settings' ? 'gear' : k)}<span>${n}</span></a>`).join('');
   main.innerHTML = (store.saveFailed ? '<p class="alert">이 브라우저에 기록을 저장하지 못했어요. 시크릿 창이거나 저장 공간이 꽉 찼을 수 있어요.</p>' : '') + (view.ending ? endingView() : result ? (result.stage ? defenseResult(result) : resultView()) : { game: () => gameView(view), today: todayView, workout: workoutView, body: bodyView, test: testView, settings: settingsView }[tab]());
   main.querySelectorAll('[data-chart]').forEach(drawChart);
-  intro?.stop(); intro = main.querySelector('.intro') ? new Intro(main, { atEnd: view.intro === 'end' }) : null; for (const el of document.querySelectorAll('.top, .skip')) el.inert = !!intro;      // 이야기는 화면을 꽉 채운다
+  intro?.stop(); intro = main.querySelector('.intro') ? new Intro(main, { atEnd: view.intro === 'end' }) : null; for (const el of document.querySelectorAll('.top, .skip')) el.inert = !!intro || Date.now() < shut;      // 이야기는 화면을 꽉 채운다
   figures();
 }
 const quietTest = () => { stopMusic(); const b = main.querySelector('[data-musictest]'); if (b) b.textContent = '들어 보기'; };
@@ -346,7 +346,7 @@ main.addEventListener('click', e => {
   else if (has('test')) startTest(TESTS.find(t => t.id === d.test)); else if (has('testtry')) startTest(TESTS.find(t => t.id === d.testtry), true);
   else if (has('close')) { const t = result?.stage ? 'game' : 'today'; result = null; go(t); }
   else if (has('tutorial')) startTutorial(d.tutorial === 'virtual');
-  else if (has('storyok')) { view.ending = view.intro = false; store.play(g => { g.story = true; }); result = null; go('game'); const top = document.querySelector('.top'); top.inert = true; setTimeout(() => { top.inert = !!intro || busy; }, 400); }      // 두 번 눌러도 그 자리에 나타난 메뉴가 눌리지 않게
+  else if (has('storyok')) { view.ending = view.intro = false; store.play(g => { g.story = true; }); result = null; shut = Date.now() + 400; go('game'); setTimeout(() => { for (const el of document.querySelectorAll('.top, .skip')) el.inert = !!intro || busy; }, 420); }      // 두 번 눌러도 그 자리에 나타난 메뉴가 눌리지 않게
   else if (has('ending')) { view.ending = true; render(); scrollTo(0, 0); }
   else if (has('mode')) { view = { mode: d.mode }; render(); }
   else if (has('stage')) { view.stage = d.stage; const y = scrollY; render(); scrollTo(0, y); if (innerWidth <= 900) main.querySelector('.stagecard').scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); }

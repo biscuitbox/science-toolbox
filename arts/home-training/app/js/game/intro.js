@@ -244,7 +244,7 @@ export class Intro {
   toggleSound() {
     if (this.still || this.done) return;
     this.sound = !this.sound; if (!this.sound) hush(); else { audioContext(); this.forced = true; this.time = START[START.findLastIndex(s => this.time >= s)]; this.now = null; }
-    this.#show(); if (this.sound) this.#run(true);
+    if (this.sound) this.#run(true); else this.#show();
   }
   stop() { cancelAnimationFrame(this.raf); this.gone = true; document.removeEventListener('keydown', this.onKey); document.removeEventListener('visibilitychange', this.onHide); removeEventListener('resize', this.onSize); hush(); }
   #run(on) { this.playing = on; this.last = null; if (!on) hush(); else if (this.sound && !this.done && this.now !== null) this.#read(); this.#show(); cancelAnimationFrame(this.raf); this.raf = requestAnimationFrame(n => this.#loop(n)); }
