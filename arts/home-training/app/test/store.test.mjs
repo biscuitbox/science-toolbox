@@ -1,0 +1,26 @@
+// 저장한 기록이 새로 고친 뒤에도 남는지, 이상한 파일을 거르는지: node arts/home-training/app/test/store.test.mjs
+const box = {}; globalThis.localStorage = { getItem: k => box[k] ?? null, setItem: (k, v) => { box[k] = v; } };
+import assert from 'node:assert/strict';
+const a = (await import('../js/store.js?1')).store;
+a.editProfile({ name: '시험', birthYear: 1984, sex: 'f' });
+assert.ok(a.addBody({ date: '2026-12-01', weight: '60.5', height: '165', waist: '', pulse: '' }));
+assert.ok(!a.addBody({ date: '2026-12-02', weight: '', height: '', waist: '', pulse: '' }));
+assert.ok(a.addBody({ date: '2026-12-01', weight: '', height: '', waist: '70', pulse: '' }));
+a.addSession({ ts: Date.now(), name: '처음 근력', total: 600, active: 300, kcal: 20, items: [{ ex: 'squat', reps: 10, secs: null, acc: 90, faults: { lean: 2 } }] });
+a.addTest('chair', 12); a.addTest('chair', 15); a.addTest('chair', 9);
+a.saveRoutine({ id: 'rabc', name: '내 것', rest: 20, items: [['squat', 10, 2]] });
+a.set('level', 'easy');
+const b = (await import('../js/store.js?2')).store;
+assert.equal(b.profile.name, '시험'); assert.equal(b.grownUp, true); assert.deepEqual(b.body, [{ date: '2026-12-01', weight: 60.5, height: 165, waist: 70, pulse: null }]);
+assert.equal(b.sessions[0].items[0].faults.lean, 2); assert.equal(b.tests[0].value, 15); assert.equal(b.routines[0].id, 'rabc'); assert.equal(b.settings.level, 'easy');
+const saved = b.export();
+assert.throws(() => b.import('{"hello":1}')); assert.throws(() => b.import('글자'));
+b.import(JSON.stringify({ version: 1, profiles: [{ id: 'p1', name: '<b>x</b>', birthYear: 'abc' }, { id: '"><img', name: 'y' }], body: { p1: [{ date: 'x', weight: 5 }, { date: '2026-01-01', weight: 9999 }] } }));
+assert.equal(b.profiles.length, 1); assert.equal(b.profile.birthYear, null); assert.equal(b.body.length, 0);
+b.import(saved); assert.equal(b.profile.name, '시험'); b.removeProfile(); assert.equal(b.profile.name, '나'); assert.equal(b.body.length, 0);
+assert.equal(b.addTest('chair', 12), 12); assert.equal(b.addTest('chair', 9), 12);
+b.import(JSON.stringify({ version: 1, profiles: [{ id: 'p1', name: 'x' }], settings: { goalMin: 0, constructor: 'x' } })); assert.equal(b.settings.goalMin, 90);
+b.import(JSON.stringify({ version: 1, profiles: [{ id: 'p1', name: 'x' }], body: { p1: [{ date: '2026-99-99', weight: 60 }, { date: '2026-02-28', weight: 60 }] }, settings: { level: 'zzz' }, routines: [{ id: 'r1', name: '빈 것', items: [] }] }));
+assert.equal(b.body.length, 1); assert.equal(b.settings.level, 'normal'); assert.equal(b.routines.length, 0);
+b.reset(); assert.equal(b.tests.length, 0); assert.equal(b.routines.length, 0);
+console.log('저장 시험 통과');
