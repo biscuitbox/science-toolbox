@@ -486,6 +486,7 @@ textarea.bd-input { min-height: 9rem; line-height: 1.6; resize: vertical; }
     $('send').disabled = true; say('보내는 중이에요…');
     try {
       await B.add({ name, kind: pickedKind(), tool: $('tool').value, text });
+      B.notify(pickedKind());
       store.set('board-last', Date.now());
       $('text').value = ''; $('count').textContent = '0';
       say('잘 받았어요. 고마워요! 선생님이 확인하면 게시판에 보여요.');
