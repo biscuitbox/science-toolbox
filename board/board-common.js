@@ -16,7 +16,7 @@ window.Board = (function () {
     authDomain: 'science-toolbox-7ff3d.firebaseapp.com',
     apiKey: 'AIzaSyAuPvY_ka6th5yUV5bcdR7IzFG4vbUqwsY',
     // 새 글 메일 알림을 받을 앱스 스크립트 웹 앱 주소. 비워 두면 알림을 보내지 않습니다.
-    notifyUrl: ''
+    notifyUrl: 'https://script.google.com/macros/s/AKfycbxD1yWwuI8IAXVCpEj8_it3F_aMI7eVV3WjzPtW9jGN0aw36BODV-N4fRCT8vWtibH4KA/exec'
   };
 
   const KINDS = {
