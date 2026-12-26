@@ -3,13 +3,15 @@
 import { byId } from '../exercises.js';
 import { solve, poseAt, drawFigure, drawProtractor } from '../figure.js';
 import { fit } from '../mirror.js';
-import { say, hush, audioContext } from '../voice.js';
+import { say, hush } from '../voice.js';
+import { play, force, silenced, unlockAudio } from '../sound.js';
+import { startMusic, stopMusic } from '../music.js';
 import { store } from '../store.js';
 import { AREAS, MONSTERS, STORY } from './data.js';
 import { drawMonster, drawScene, drawHat, drawPieces, drawHit, SUITS, AREA_COLORS } from './art.js';
 import { drawGate, drawTower, drawShot } from './castle.js';
 
-const LENGTHS = [4.6, 6.2, 3.8, 5.3, 6.8, 4.6], WIPE = 0.6;
+const LENGTHS = STORY.lengths, WIPE = 0.6;
 const START = LENGTHS.reduce((a, d) => [...a, a.at(-1) + d], [0]);
 /** 자막마다 [장면, 장면 안의 시각]. STORY.start의 차례와 같다 */
 const CUES = [[0, 0], [1, 0], [1, 3.9], [2, 0], [3, 0], [4, 0], [5, 0]];
@@ -191,24 +193,15 @@ export function drawIntro(c, W, H, t, d = 1) {
 
 // ───────────── 소리 ─────────────
 // [시각, 종류]. 장면의 시각을 바꾸면 소리도 따라간다
-const S = (n, list) => list.map(([t, k]) => [START[n] + t, k]);
-const SOUNDS = [
+const S = (n, list) => list.map(([t, ...k]) => [START[n] + t, ...k]);
+export const CUE_SOUNDS = [
   ...S(0, [[0.3, 'rise'], [0.8, 'pop'], [1.1, 'pop'], [1.35, 'pop']]),
   ...S(1, [[HIT - 0.45, 'fall'], [HIT, 'thud'], [1.7, 'pop'], [TAP, 'tap'], [TAP + 0.35, 'crack'], [SPLIT, 'break'], [4.7, 'pop']]),
-  ...S(2, [0, 1, 2, 3, 4].flatMap(i => [[i * 0.16, 'whoosh'], [1.05 + i * 0.22, `note${i}`]])),
+  ...S(2, [0, 1, 2, 3, 4].flatMap(i => [[i * 0.16, 'whoosh'], [1.05 + i * 0.22, 'note', i]])),
   ...S(3, [[0.3, 'horn'], ...[0.6, 1.05, 1.5, 1.95, 2.4].map(t => [t, 'march']), [HUSH, 'yawn'], [ALARM, 'ring'], [ALARM + 0.5, 'march']]),
-  ...S(4, BLOWS.flatMap(([, , , t0, rep]) => [[Math.max(0, t0 - 0.35), 'pop'], [t0 + rep, 'shoot'], [t0 + rep + 0.32, 'hit'], [t0 + rep + 1.05, 'twinkle']])),
-  ...S(5, [[1.05, 'note4'], [1.3, 'pop'], [1.7, 'fanfare'], [3.35, 'pop']]), ...START.slice(2, -1).map(t => [t, 'whoosh']),
+  ...S(4, BLOWS.flatMap(([, , , t0, rep]) => [[Math.max(0, t0 - 0.35), 'pop'], [t0 + rep, 'cardio'], [t0 + rep + 0.32, 'hit'], [t0 + rep + 1.05, 'twinkle']])),
+  ...S(5, [[1.05, 'note', 4], [1.3, 'pop'], [1.7, 'fanfare'], [3.35, 'pop']]), ...START.slice(2, -1).map(t => [t, 'whoosh']),
 ].sort((a, b) => a[0] - b[0]);
-function sound(kind) {
-  const ctx = audioContext(); if (!ctx || ctx.state !== 'running') return;
-  const now = ctx.currentTime;
-  const env = (vol, len, t = now) => { const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + len); g.connect(ctx.destination); return g; };
-  const tone = (f, len, { to = f, type = 'triangle', vol = 0.12, wait = 0 } = {}) => { const o = ctx.createOscillator(), t = now + wait; o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + len); o.connect(env(vol, len, t)); o.start(t); o.stop(t + len + 0.02); };
-  const noise = (len, from, to, vol) => { const b = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * len), ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(); s.buffer = b; f.type = 'bandpass'; f.frequency.setValueAtTime(from, now); f.frequency.exponentialRampToValueAtTime(to, now + len); s.connect(f).connect(env(vol, len)); s.start(); };
-  if (kind.startsWith('note')) return tone([523, 587, 659, 784, 1047][+kind[4]], 0.4);
-  ({ rise: () => tone(196, 1, { to: 784 }), pop: () => tone(420, 0.12, { to: 880 }), fall: () => tone(1200, 0.5, { to: 160, type: 'sine' }), thud: () => { tone(120, 0.5, { to: 36, type: 'sine', vol: 0.5 }); noise(0.3, 300, 80, 0.3); }, crack: () => [0, 0.14, 0.26, 0.36, 0.44].forEach((w, i) => tone(1500 + i * 180, 0.04, { type: 'square', vol: 0.05, wait: w })), break: () => { noise(0.6, 5200, 900, 0.28); [1760, 2217, 2637, 1480].forEach((f, i) => tone(f, 0.3, { wait: i * 0.05, vol: 0.05 })); }, tap: () => tone(1320, 0.07, { type: 'sine', vol: 0.12 }), yawn: () => tone(330, 0.8, { to: 150, type: 'sine', vol: 0.12 }), ring: () => [0, 0.09, 0.18, 0.27, 0.36, 0.45].forEach((w, i) => tone(i % 2 ? 1568 : 1319, 0.08, { type: 'square', vol: 0.04, wait: w })), whoosh: () => noise(0.35, 400, 2200, 0.09), horn: () => { tone(147, 0.4, { type: 'sawtooth', vol: 0.06 }); tone(196, 0.6, { type: 'sawtooth', vol: 0.06, wait: 0.35 }); }, march: () => { tone(95, 0.16, { to: 50, type: 'sine', vol: 0.32 }); }, shoot: () => tone(500, 0.28, { to: 1500, type: 'square', vol: 0.05 }), hit: () => { noise(0.2, 1800, 300, 0.25); tone(220, 0.25, { to: 90, vol: 0.2 }); }, twinkle: () => { tone(2093, 0.12, { vol: 0.06 }); tone(2794, 0.25, { vol: 0.06, wait: 0.08 }); }, fanfare: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i === 5 ? 0.7 : 0.16, { wait: i * 0.13 })) })[kind]?.();
-}
 
 // ───────────── 재생 ─────────────
 /** 그림에 쓰는 글자. 글꼴이 글자 묶음으로 나뉘어 있어 쓸 것을 미리 다 불러온다 */
@@ -222,12 +215,12 @@ export const introHtml = () => `<section class="intro" aria-label="각도기 수
 /** introHtml()이 놓인 root에서 튼다. 움직임을 줄인 기기에서는 정지 그림을 한 장씩 넘긴다. atEnd: 끝 화면부터 */
 export class Intro {
   constructor(root, { atEnd = false } = {}) {
-    this.forced = false;                                            // 음성을 꺼 둔 사람이 소리 단추를 눌렀는지(설정은 바꾸지 않는다)
+    this.forced = false;                                            // 음성이나 음악을 꺼 둔 사람이 소리 단추를 눌렀는지. 이 이야기에서만 들려주고 크기 설정은 바꾸지 않는다
     const $ = s => root.querySelector(s); this.box = $('.intro'); this.canvas = $('[data-intro]'); this.line = $('.intro-line'); this.play = $('[data-introplay]'); this.mute = $('[data-introsound]'); this.go = $('.intro-go'); this.leave = $('[data-storyok]'); this.jump = $('[data-introskip]');
     this.still = calm.matches; this.page = atEnd ? STILLS.length : 0; this.time = atEnd ? INTRO_LENGTH : this.still ? STILLS[0].at : 0; this.playing = !this.still;
-    this.sound = store.settings.voice && !this.still && !!navigator.userActivation?.hasBeenActive;        // 누른 적이 없으면 브라우저가 소리를 막는다
+    this.sound = !silenced() && !this.still && !!navigator.userActivation?.hasBeenActive;        // 누른 적이 없으면 브라우저가 소리를 막는다
     this.play.onclick = () => this.press(); this.mute.onclick = () => this.toggleSound(); this.jump.onclick = () => this.skip();
-    this.onKey = e => { if (e.target.closest?.('button, a, input, select') && e.key !== 'Escape' || e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat && !this.done) this.press(); } else if (e.key === 'Escape') this.skip(); else if (e.key.toLowerCase() === 'm') this.toggleSound(); };
+    this.onKey = e => { if (e.target.closest?.('button, a, input, select') && e.key !== 'Escape' || e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat && !this.done) this.press(); } else if (e.key === 'Escape') this.skip(); else if (e.code === 'KeyM') this.toggleSound(); };
     this.onSize = () => this.#paint(); this.onHide = () => { if (document.hidden ? this.playing && !this.done : this.slept) { this.slept = document.hidden; this.#run(!document.hidden); } };
     document.addEventListener('keydown', this.onKey); document.addEventListener('visibilitychange', this.onHide); addEventListener('resize', this.onSize);
     document.fonts?.load(`40px ${FONT}`, GLYPHS).then(() => this.#paint(), () => {});
@@ -243,16 +236,20 @@ export class Intro {
   /** 켜면 지금 장면의 처음으로 돌아가 읽는 소리와 그림을 맞춘다 */
   toggleSound() {
     if (this.still || this.done) return;
-    this.sound = !this.sound; if (!this.sound) hush(); else { audioContext(); this.forced = true; this.time = START[START.findLastIndex(s => this.time >= s)]; this.now = null; }
+    this.sound = !this.sound; store.set('muted', !this.sound); force(this.sound);
+    if (!this.sound) { hush(); stopMusic(); } else { unlockAudio(); this.forced = true; this.time = START[START.findLastIndex(s => this.time >= s)]; this.now = null; }
     if (this.sound) this.#run(true); else this.#show();
   }
-  stop() { cancelAnimationFrame(this.raf); this.gone = true; document.removeEventListener('keydown', this.onKey); document.removeEventListener('visibilitychange', this.onHide); removeEventListener('resize', this.onSize); hush(); }
-  #run(on) { this.playing = on; this.last = null; if (!on) hush(); else if (this.sound && !this.done && this.now !== null) this.#read(); this.#show(); cancelAnimationFrame(this.raf); this.raf = requestAnimationFrame(n => this.#loop(n)); }
+  stop() { cancelAnimationFrame(this.raf); this.gone = true; document.removeEventListener('keydown', this.onKey); document.removeEventListener('visibilitychange', this.onHide); removeEventListener('resize', this.onSize); hush(); stopMusic(); force(false); }
+  #run(on) {
+    this.playing = on; this.last = null; if (on && this.sound && !this.done) startMusic('intro', { at: this.time }); else stopMusic();
+    if (!on) hush(); else if (this.sound && !this.done && this.now !== null) this.#read(); this.#show(); cancelAnimationFrame(this.raf); this.raf = requestAnimationFrame(n => this.#loop(n));
+  }
   #loop(now) {
     if (this.gone) return;
     const dt = this.last === null ? 0 : Math.min(0.1, (now - this.last) / 1000), was = this.time; this.last = now;
     if (this.playing) {
-      this.time += dt; if (this.sound) for (const [t, k] of SOUNDS) if (t >= was && t < this.time) sound(k);
+      this.time += dt; if (this.sound) for (const [t, k, n] of CUE_SOUNDS) if (t >= was && t < this.time) play(k, { n });
       if (this.done !== was >= INTRO_LENGTH || LINES[this.now + 1]?.at <= this.time) this.#show();
     }
     this.#paint(); if (this.playing) this.raf = requestAnimationFrame(n => this.#loop(n));

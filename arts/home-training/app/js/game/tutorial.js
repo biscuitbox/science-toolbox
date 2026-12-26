@@ -2,7 +2,8 @@
 //  어느 단계든 갇히지 않게 시간이 지나면 지원군이 대신해 주고, 기록(횟수·경험치·별)은 남기지 않는다.
 import { Judge, visibility } from '../engine.js';
 import { byId } from '../exercises.js';
-import { say, beep } from '../voice.js';
+import { say } from '../voice.js';
+import { play } from '../sound.js';
 import { store } from '../store.js';
 
 const PICKS = ['stepjack', 'highknee'], FOE = 'roll', BLOWS = 3;
@@ -41,7 +42,7 @@ export async function teach(g, T) {
       gone = nag = 0; seen += dt; if (seen > until) T.tell(ask(), 'wait');
       const r = fresh && p.fresh ? (p.r = p.judge.update(p.m, now / 1000)) : null;
       T.bar(p.r?.progress ?? 0);
-      for (const e of r?.events ?? []) if (e.type === 'rep') { T.pop(p); beep('rep'); }
+      for (const e of r?.events ?? []) if (e.type === 'rep') { T.pop(p); play('rep'); }
       return each({ dt, seen, events: r?.events ?? [], tip });
     }, () => 'skip');
     p.judge = null; p.r = null; T.act(); T.bar(0); T.big(false);
@@ -59,7 +60,7 @@ export async function teach(g, T) {
       if (g.time > 15 && !g.virtual) T.act('카메라 없이 배우기', 'virtual');
       return ok > (g.virtual ? 1.8 : 1) ? true : undefined;
     }, () => 'skip');
-    g.outline = null; T.act(); if (end === true) beep('done');
+    g.outline = null; T.act(); if (end === true) play('done');
     return end;
   }
 
@@ -85,7 +86,7 @@ export async function teach(g, T) {
     } });
     if (end === 'virtual') return end;
     if (end === 'rep') T.num(p, 1, '');
-    f.build('cardio'); beep('build'); await wait(0.45); f.shoot('cardio', 22, { sharp: true }); beep('shot');
+    f.build('cardio'); play('build'); await wait(0.45); f.shoot('cardio', 22, { sharp: true }); play('cardio');
     await result('한 번 바르게 = 한 방!', 'good', end === 'rep' ? '별 대포가 깨어났어요' : '이번에는 지원군이 대신 쐈어요', 2.6, '한 번 바르게 하면 한 방이에요.');
   }
 
@@ -101,7 +102,7 @@ export async function teach(g, T) {
       return seen > (g.virtual ? 60 : peak >= 0.3 ? 15 : 12) ? 'shown' : undefined;
     } });
     if (end === 'virtual' || end === 'skip') return end;
-    p.bad = new Set(ask.joints); beep('miss'); T.puff();
+    p.bad = new Set(ask.joints); play('miss'); T.puff();
     const deg = v => Math.round(30 + 108 * k * v);
     await result(end === 'less' ? '조금 모자라면 안 나가요' : ask.shown, 'fix', end === 'less' && ex.id === 'stepjack' ? `${deg(peak)}° / 목표 ${k === 1 ? ex.arc.target : deg(1)}°` : '횟수도 그대로예요', 2.8);
     p.bad = null; T.demo(false);
@@ -111,7 +112,7 @@ export async function teach(g, T) {
   async function block() {
     let did = 0, hearts = 5; f.hearts = hearts; f.wave([FOE], { hp: 100, seconds: 14 }); if (!f.towers.length) f.build('cardio');
     T.num(p, '0', `/ ${BLOWS}`); T.blink(); T.fact('몬스터가 닿으면 성문 칸이 줄어요', 'good'); let factEnd = 4.5;
-    const foe = f.foes[0], last = () => { if (!f.clear) { f.shoot('cardio', foe.hp, { sharp: true }); beep('shot'); } };
+    const foe = f.foes[0], last = () => { if (!f.clear) { f.shoot('cardio', foe.hp, { sharp: true }); play('cardio'); } };
     const end = await watch({ ask: () => ['이불말이를 막아요!', '두 번 더!', '한 번 더!'][did], button: ['한 번 더 하기', 'good'], each({ dt, seen, events, tip }) {
       if (seen > factEnd) T.fact(null);
       foe.hp = Math.max(foe.hp, 10); f.update(dt); if (!f.hearts) f.recover();
@@ -121,7 +122,7 @@ export async function teach(g, T) {
         if (e.type !== 'rep') continue;
         did++; T.num(p, did, `/ ${BLOWS}`);
         if (did >= BLOWS) { last(); return 'clear'; }
-        f.shoot('cardio', foe.hp / (BLOWS - did + 1) / 1.25, { sharp: e.score >= 95 }); beep('shot'); say(did === 1 ? '두 번 더!' : '한 번 더!');
+        f.shoot('cardio', foe.hp / (BLOWS - did + 1) / 1.25, { sharp: e.score >= 95 }); play('cardio'); say(did === 1 ? '두 번 더!' : '한 번 더!');
         if (did === 1) { T.fact('이불말이의 약점은 별 대포예요', 'good'); factEnd = seen + 3; }
       }
       return seen > (g.virtual ? 90 : 35) ? 'helped' : undefined;
@@ -129,12 +130,12 @@ export async function teach(g, T) {
     T.fact(null);
     if (end === 'virtual') return end;
     if (end !== 'clear') last();
-    await wait(0.4); beep('win'); await result('막았어요!', 'good', end === 'clear' ? null : '마지막은 지원군이 도왔어요', 1.8);
+    await wait(0.4); play('clear'); await result('막았어요!', 'good', end === 'clear' ? null : '마지막은 지원군이 도왔어요', 1.8);
   }
 
   // 6. 물결을 막으면 탑이 자란다
   async function tower() {
-    T.num(p, '', ''); T.demo(false); f.build('cardio'); beep('build');
+    T.num(p, '', ''); T.demo(false); f.build('cardio'); play('build');
     await result('별 대포가 더 강해졌어요!', 'good', '물결을 막으면 탑이 서거나 강해져요', 3.6, '별 대포가 더 강해졌어요. 물결을 막으면 탑이 서거나 강해져요.');
   }
 

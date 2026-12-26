@@ -29,4 +29,7 @@ assert.deepEqual([c.game.xp, c.game.stars.blanket1, c.game.claimed.length, c.rai
 assert.deepEqual([c.sessions[0].wins[0], c.sessions[0].stage, c.sessions[0].items[0].goal], ['roll', 'blanket1', 12]);
 b.import(JSON.stringify({ version: 1, profiles: [{ id: 'p1', name: 'x' }], game: { p1: { xp: 'a', stars: { '<b>': 1, blanket1: 9 }, wear: { hat: '"><x' }, claimed: ['<i>'] } }, raid: { room: 'x' } })); assert.deepEqual([b.game.xp, Object.keys(b.game.stars).length, b.game.wear.hat, b.game.claimed[0], b.raid], [0, 0, 'x', 'i', null]);
 b.reset(); assert.equal(b.tests.length, 0); assert.equal(b.routines.length, 0);
+// 소리: 예전 파일에서 '음성과 효과음'을 꺼 둔 사람은 계속 조용하게, 그 밖에는 처음 크기로
+const kept = settings => { b.import(JSON.stringify({ version: 1, profiles: [{ id: 'p1', name: 'x' }], settings })); const { voice, effects, volume, music } = b.settings; return [voice, effects, volume, music]; };
+assert.deepEqual(kept({ voice: false }), [false, 0, 0, 'auto']); assert.deepEqual(kept({ voice: false, effects: 3 }), [false, 3, 1, 'auto']); assert.deepEqual(kept({ music: 'dance', effects: 1.5, volume: 9 }), [true, 2, 1, 'dance']); assert.deepEqual(kept({ music: 'off' }), [true, 2, 1, 'off']);
 console.log('저장 시험 통과');

@@ -3,7 +3,8 @@ import { EXERCISES, byId, CATS, ROUTINES, TESTS, FAULTS, ADVICE, estimate } from
 import { solve, poseAt, drawFigure } from './figure.js';
 import { store, today, weekly, daysAgo } from './store.js';
 import { lineChart, weekBars } from './charts.js';
-import { unlockAudio, say } from './voice.js';
+import { say, hush } from './voice.js';
+import { unlockAudio, play, tune, quietNow } from './sound.js';
 import { listCameras } from './camera.js';
 import { Workout } from './workout.js';
 import { gameView, stageOf, settle, defenseResult, endingView, habitCard, habitTable, codeFor, useCode, paintGame } from './game/view.js';
@@ -13,8 +14,8 @@ import { fitAmount, levelOf } from './game/rules.js';
 import { GEAR } from './game/data.js';
 import { openLink, linked } from './linkbox.js';
 import { remote } from './camera.js';
-import { TRACKS, loadSong, songName, startMusic, stopMusic, hasBeat } from './music.js';
-import { esc, icon, dateText, minutesText, fmt, signed } from './ui.js';
+import { TRACKS, loadSong, songName, startMusic, stopMusic, sync } from './music.js';
+import { esc, icon, dateText, minutesText, fmt, signed, soundButton, josa } from './ui.js';
 
 const main = document.getElementById('main'), stage = document.getElementById('stage'), nav = document.getElementById('nav'), who = document.getElementById('who');
 const TABS = { game: '모험', today: '오늘', workout: '운동', body: '기록', test: '측정', settings: '설정' };
@@ -60,13 +61,32 @@ function render() {
   main.innerHTML = (store.saveFailed ? '<p class="alert">이 브라우저에 기록을 저장하지 못했어요. 시크릿 창이거나 저장 공간이 꽉 찼을 수 있어요.</p>' : '') + (view.ending ? endingView() : result ? (result.stage ? defenseResult(result) : resultView()) : { game: () => gameView(view), today: todayView, workout: workoutView, body: bodyView, test: testView, settings: settingsView }[tab]());
   main.querySelectorAll('[data-chart]').forEach(drawChart);
   intro?.stop(); intro = main.querySelector('.intro') ? new Intro(main, { atEnd: view.intro === 'end' }) : null; for (const el of document.querySelectorAll('.top, .skip')) el.inert = !!intro || Date.now() < shut;      // 이야기는 화면을 꽉 채운다
-  figures();
+  figures(); music();
 }
-const quietTest = () => { stopMusic(); const b = main.querySelector('[data-musictest]'); if (b) b.textContent = '들어 보기'; };
+// ── 소리 ──
+let awake = false;                                   // 브라우저는 화면을 한 번 누르기 전에는 소리를 막는다
+/** 지금 화면에 맞는 배경음악: 모험 화면은 지도 음악, 설정에서는 들어 보기, 나머지는 조용히. 운동·이야기 화면은 스스로 튼다 */
+function music() { if (!awake || perform.now || intro) return; if (tab === 'game') startMusic('map'); else if (tab === 'settings' && view.trial) startMusic(view.trial); else stopMusic(); }
+for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => { if (!awake) { awake = true; unlockAudio(); music(); } }, { capture: true });
+function toggleSound() {
+  const on = quietNow(), s = store.settings; store.set('muted', !on); if (!on) hush();
+  if (on && !s.voice && !s.effects && !s.volume) for (const [k, v] of [['voice', true], ['effects', 2], ['volume', 1]]) store.set(k, v);      // 모두 꺼 둔 채로 켜기를 누르면 처음 크기로
+  unlockAudio(); sync(); if (on) play('done');
+  if (tab === 'settings' && !perform.now) { const y = scrollY; render(); scrollTo(0, y); fillCameras(); }
+  for (const b of document.querySelectorAll('.sound[data-sound]')) { const focus = b === document.activeElement, box = document.createElement('div'); box.innerHTML = soundButton(!on, b.className.replace(' sound', '')); const next = box.firstChild; b.replaceWith(next); if (focus) next.focus(); }
+}
+addEventListener('click', e => { if (e.target.closest?.('[data-sound]')) toggleSound(); });
+addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat && !intro && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest?.('input:not([type=checkbox]), select, textarea, dialog')) toggleSound(); });
+const TRIALS = { blanket: '이불 들판', forest: '구부정 숲', cave: '삐걱 동굴', desert: '소파 사막', peak: '번개 봉우리' };
+/** 들어 보기. '지역마다 다르게'는 누를 때마다 다음 지역의 곡 */
+function tryMusic(next) {
+  const names = Object.keys(TRIALS); view.trial = names[next ? (names.indexOf(view.trial) + 1) % names.length : Math.max(0, names.indexOf(view.trial))];
+}
+const redraw = () => { const y = scrollY; render(); scrollTo(0, y); fillCameras(); };
 /** 메뉴는 아니지만 주소가 있는 화면. 뒤로 가기로 지도에 돌아올 수 있다 */
 const INTROS = { '#story': 'story', '#tutorial': 'end' }, startView = () => (INTROS[location.hash] ? { intro: INTROS[location.hash] } : {});
 const go = t => { if (location.hash === '#' + t) { tab = t; render(); } else location.hash = t; };
-addEventListener('hashchange', () => { if (busy) return; stopMusic(); const t = location.hash.slice(1); tab = t in TABS ? t : 'game'; result = null; view = startView(); render(); scrollTo(0, 0); main.focus({ preventScroll: true }); });
+addEventListener('hashchange', () => { if (busy) return; const t = location.hash.slice(1); tab = t in TABS ? t : 'game'; result = null; view = startView(); render(); scrollTo(0, 0); main.focus({ preventScroll: true }); });
 
 // ── 오늘 ──
 function suggest() {
@@ -258,19 +278,22 @@ function testView() {
 }
 
 // ── 설정 ──
+const LEVELS = { 0: '끄기', 1: '작게', 2: '보통', 3: '크게' };
 function settingsView() {
-  const s = store.settings, radio = (key, opts) => `<div class="tabs" role="group">${Object.entries(opts).map(([v, n]) => `<button data-set="${key}" data-v="${v}" aria-pressed="${String(s[key]) === v}">${n}</button>`).join('')}</div>`;
-  const check = (key, text) => `<label class="switch"><input type="checkbox" data-check="${key}" ${s[key] ? 'checked' : ''}><span>${text}</span></label>`;
+  const s = store.settings, radio = (key, opts, name = '') => `<div class="tabs ${name}" role="group">${Object.entries(opts).map(([v, n]) => `<button data-set="${key}" data-v="${v}" aria-pressed="${String(s[key]) === v}">${n}</button>`).join('')}</div>`;
+  const check = (key, text, off = false) => `<label class="switch"><input type="checkbox" data-check="${key}" ${s[key] ? 'checked' : ''} ${off ? 'disabled' : ''}><span>${text}</span></label>`;
   return `<h1>설정</h1><div class="narrow stack">
     <section class="sheet"><h2>카메라와 인식</h2><label class="field">카메라 <select data-camera><option value="">기본 카메라</option></select></label><p class="muted small-text">카메라 이름은 한 번 허용한 뒤에 보여요.</p>
       <h3>인식 모델</h3>${radio('model', { auto: '자동', full: '정확하게', lite: '빠르게' })}<p class="muted small-text">자동은 정확한 모델로 시작하고, 컴퓨터가 느리면 빠른 모델로 바꿔요. 빠른 모델은 옆모습에서 겹친 다리를 헷갈릴 수 있어요.</p>
       <h3>동작 기준</h3>${radio('level', { easy: '쉬움', normal: '보통', hard: '어려움' })}<p class="muted small-text">한 번으로 세는 데 필요한 깊이와 각도가 달라져요.</p></section>
     <section class="sheet"><h2>자동 난이도와 디펜스</h2>${check('auto', '지난 기록에 맞춰 목표 횟수 바꾸기')}<p class="muted small-text">두 번 이어서 목표를 다 하고 정확도가 85% 이상이면 조금 올리고, 힘들었으면 조금 내려요. 기본의 절반에서 두 배 사이에서만 바뀌어요.</p>
       ${check('gameFloor', '디펜스에 바닥 동작도 쓰기 (매트가 있을 때)')}${check('gameBottle', '디펜스에 물병 동작도 쓰기')}${check('quietOnly', '뛰지 않는 동작만')}<h3>물결 사이 쉬는 시간</h3>${radio('gameRest', { 10: '10초', 15: '15초', 30: '30초', 45: '45초' })}</section>
-    <section class="sheet"><h2>박자 음악</h2><p>디펜스할 때 나오는 음악이에요. 박자에 맞춰 움직이면 공격이 조금 세져요.</p>${radio('music', Object.fromEntries(Object.entries(TRACKS).map(([k, t]) => [k, t.name])))}
-      ${s.music === 'mine' ? `<div class="row"><label class="btn ghost filebtn">노래 파일 고르기<input type="file" accept="audio/*" data-song></label><span>${esc(songName() || '아직 고르지 않았어요. 고르기 전에는 수비대 행진이 나와요')}</span></div><label class="field inline">빠르기(1분에 몇 박) <input type="number" data-bpm min="60" max="180" value="${s.bpm}"></label><p class="muted small-text">노래는 이 창을 닫을 때까지만 기억하고 어디에도 보내지 않아요.</p>` : ''}<p class="formnote" role="status" data-songnote></p>${s.music === 'off' ? '' : '<button class="btn ghost" data-musictest>들어 보기</button>'}</section>
+    <section class="sheet"><h2>소리</h2>${quietNow() ? `<div class="hushed"><b>지금 모든 소리가 꺼져 있어요</b><button class="btn" data-sound>소리 켜기</button></div>` : ''}
+      ${check('voice', '음성 안내')}${check('countVoice', '횟수를 소리 내어 세기', !s.voice)}<button class="btn ghost" data-saytest>음성 들어 보기</button>
+      <h3>효과음 크기</h3>${radio('effects', LEVELS)}<h3>배경음악 크기</h3>${radio('volume', LEVELS)}<p class="muted small-text">음성 안내가 나오는 동안에는 음악이 저절로 작아져요.</p>
+      <h3>운동 음악</h3>${radio('music', TRACKS, 'songs')}<p class="muted small-text">디펜스에서 박자에 맞춰 움직이면 공격이 조금 세져요.${s.music === 'auto' ? ' 쉬는 시간과 대장전에도 곡이 바뀌어요.' : ''}</p>
+      ${s.music === 'mine' ? `<div class="row"><label class="btn ghost filebtn">노래 파일 고르기<input type="file" accept="audio/*" data-song></label><span>${esc(songName() || '아직 고르지 않았어요. 고르기 전에는 수비대 행진이 나와요')}</span></div><label class="field inline">빠르기(1분에 몇 박) <input type="number" data-bpm min="60" max="180" value="${s.bpm}"></label><p class="muted small-text">노래는 이 창을 닫을 때까지만 기억하고 어디에도 보내지 않아요.</p>` : ''}${s.music === 'off' ? '' : `<div class="row"><button class="btn ghost" data-musictest>${view.trial ? '음악 멈추기' : '음악 들어 보기'}</button>${view.trial && s.music === 'auto' ? '<button class="btn ghost" data-musicnext>다음 곡</button>' : ''}</div>`}<p class="formnote" role="status" data-songnote>${view.trial ? (s.music === 'auto' ? `${TRIALS[view.trial]}의 음악이에요` : `${josa(s.music === 'mine' && !songName() ? TRACKS.march : TRACKS[s.music], '이', '가')} 나오고 있어요`) : ''}</p></section>
     <section class="sheet"><h2>휴대폰을 카메라나 리모컨으로</h2><p>${linked() ? `휴대폰이 이어져 있어요. ${remote.stream ? '휴대폰 카메라로 동작을 봐요.' : '리모컨으로 쓰고 있어요.'}` : '웹캠이 없거나 멀리서 조작하고 싶을 때, QR 두 번으로 휴대폰을 이어요. 앱을 깔지 않아도 돼요.'}</p><button class="btn ${linked() ? 'danger' : ''}" data-link>${linked() ? '연결 끊기' : '휴대폰 연결하기'}</button></section>
-    <section class="sheet"><h2>소리</h2>${check('voice', '음성과 효과음')}${check('countVoice', '횟수를 소리 내어 세기')}<button class="btn ghost" data-saytest>소리 들어 보기</button></section>
     <section class="sheet"><h2>일주일 목표</h2><label class="field inline">운동 시간(분) <input type="number" data-goal min="10" max="1000" step="10" value="${s.goalMin}"></label></section>
     <section class="sheet"><h2>개인정보</h2><p>카메라 영상은 이 컴퓨터 안에서 관절 위치를 찾는 데만 쓰고, 저장하거나 인터넷으로 보내지 않아요. 몸 기록과 운동 기록은 이 브라우저에만 저장돼요. 여럿이 쓰는 컴퓨터라면 다 쓴 뒤 '모든 기록 지우기'를 눌러요.</p>
       <div class="row"><button class="btn" data-export>기록 내보내기</button><label class="btn ghost filebtn">기록 불러오기<input type="file" accept="application/json,.json" data-import></label><button class="btn danger" data-wipe>${esc(store.profile.name)} 기록 지우기</button><button class="btn danger" data-wipeall>이 브라우저의 모든 기록 지우기</button></div><p class="formnote" role="status"></p></section>
@@ -348,24 +371,29 @@ main.addEventListener('click', e => {
   else if (has('tutorial')) startTutorial(d.tutorial === 'virtual');
   else if (has('storyok')) { view.ending = view.intro = false; store.play(g => { g.story = true; }); result = null; shut = Date.now() + 400; go('game'); setTimeout(() => { for (const el of document.querySelectorAll('.top, .skip')) el.inert = !!intro || busy; }, 420); }      // 두 번 눌러도 그 자리에 나타난 메뉴가 눌리지 않게
   else if (has('ending')) { view.ending = true; render(); scrollTo(0, 0); }
-  else if (has('mode')) { view = { mode: d.mode }; render(); }
-  else if (has('stage')) { view.stage = d.stage; const y = scrollY; render(); scrollTo(0, y); if (innerWidth <= 900) main.querySelector('.stagecard').scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); }
+  else if (has('mode')) { view = { mode: d.mode }; play('open'); render(); }
+  else if (has('stage')) { view.stage = d.stage; play('open'); const y = scrollY; render(); scrollTo(0, y); if (innerWidth <= 900) main.querySelector('.stagecard').scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); }
   else if (has('nextstage')) { result = null; view = { stage: d.nextstage }; tab = 'game'; history.replaceState(null, '', '#game'); render(); scrollTo(0, 0); }
   else if (has('play')) startDefense(d.play); else if (has('playtry')) startDefense(d.playtry, true);
   else if (has('duogo')) startDefense(d.duogo, false, view.duo ?? 'duo'); else if (has('duotry')) startDefense(d.duotry, true, view.duo ?? 'duo');
   else if (has('duo')) { view.duo = d.duo; render(); }
-  else if (has('claim')) { store.play(g => { if (!g.claimed.includes(d.claim)) { g.claimed.push(d.claim); g.coins += +d.prize; g.xp += 10; } }); const y = scrollY; render(); scrollTo(0, y); }
+  else if (has('claim')) { store.play(g => { if (!g.claimed.includes(d.claim)) { g.claimed.push(d.claim); g.coins += +d.prize; g.xp += 10; } }); play('coin'); const y = scrollY; render(); scrollTo(0, y); }
   else if (has('water')) { store.setHabit({ water: Math.max(0, Math.min(30, (store.habit()?.water ?? 0) + +d.water)) }); const y = scrollY; render(); scrollTo(0, y); }
   else if (has('meal')) { store.setHabit({ meals: { [d.meal]: store.habit()?.meals[d.meal] === +d.v ? null : +d.v } }); const y = scrollY; render(); scrollTo(0, y); }
   else if (has('wear')) { store.play(g => { g.wear[d.wear.split('-')[0]] = d.wear; }); const y = scrollY; render(); scrollTo(0, y); }
-  else if (has('buy')) { const x = GEAR.find(g => g.id === d.buy); store.play(g => { if (g.coins >= x.price && !g.owned.includes(x.id)) { g.coins -= x.price; g.owned.push(x.id); g.wear[x.kind] = x.id; } }); const y = scrollY; render(); scrollTo(0, y); }
+  else if (has('buy')) { const x = GEAR.find(g => g.id === d.buy); store.play(g => { if (g.coins >= x.price && !g.owned.includes(x.id)) { g.coins -= x.price; g.owned.push(x.id); g.wear[x.kind] = x.id; } }); play('coin'); const y = scrollY; render(); scrollTo(0, y); }
   else if (has('foepick')) { view.foe = d.foepick; const y = scrollY; render(); scrollTo(0, y); if (innerWidth <= 900) main.querySelector('.stagecard')?.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); }
-  else if (has('raidadd')) { if (!result.added) { result.added = store.addRaid(result.prize.reduce((a, p) => a + p.points, 0)); render(); } }
+  else if (has('raidadd')) { if (!result.added) { result.added = store.addRaid(result.prize.reduce((a, p) => a + p.points, 0)); play('coin'); render(); } }
   else if (has('raidsmall')) document.exitFullscreen?.();
   else if (has('raidfull')) document.getElementById('raid').requestFullscreen?.().catch(() => {});
   else if (has('raidend')) { if (confirm('우리 반 토벌을 끝내고 모은 힘을 지울까요? 되돌릴 수 없어요.')) { store.endRaid(); view = { mode: 'raid' }; render(); } }
   else if (has('link')) openLink({ command: remoteCommand, status: remoteStatus, changed: () => { if (!busy && !intro) { const y = scrollY; render(); fillCameras(); scrollTo(0, y); } } });
-  else if (has('musictest')) { if (hasBeat()) stopMusic(); else { unlockAudio(); startMusic(); } b.textContent = hasBeat() ? '멈추기' : '들어 보기'; }
+  else if (has('musictest') || has('musicnext')) {
+    if (has('musictest') && view.trial) view.trial = null;
+    else if (store.settings.muted || !store.settings.volume) { main.querySelector('[data-songnote]').textContent = store.settings.muted ? '소리가 꺼져 있어요. 위에서 소리를 먼저 켜 주세요.' : '배경음악 크기를 먼저 켜 주세요.'; return; }
+    else tryMusic(has('musicnext'));
+    redraw(); main.querySelector(`[data-${view.trial && has('musicnext') ? 'musicnext' : 'musictest'}]`)?.focus({ preventScroll: true });
+  }
   else if (has('again')) start(result.plan, result.res.virtual);
   else if (has('month')) { view.month = Math.min(0, (view.month ?? 0) + +d.month); render(); }
   else if (has('cat')) { view = { cat: d.cat }; render(); }
@@ -380,7 +408,7 @@ main.addEventListener('click', e => {
   else if (has('removeplan')) { if (confirm('이 루틴을 지울까요?')) { store.removeRoutine(view.edit.id); view = { cat: view.cat }; render(); } }
   else if (has('range')) { view.range = +d.range; const y = scrollY; render(); scrollTo(0, y); }
   else if (has('delbody')) { if (confirm(`${d.delbody} 기록을 지울까요?`)) { store.removeBody(d.delbody); render(); } }
-  else if (has('set')) { store.set(d.set, typeof store.settings[d.set] === 'number' ? +d.v : d.v); stopMusic(); const y = scrollY; render(); scrollTo(0, y); fillCameras(); }
+  else if (has('set')) { store.set(d.set, typeof store.settings[d.set] === 'number' ? +d.v : d.v); if (d.set === 'music' && d.v === 'off') view.trial = null; redraw(); sync(); if (d.set === 'effects') play('rep', { n: 6 }); main.querySelector(`[data-set="${d.set}"][data-v="${d.v}"]`)?.focus({ preventScroll: true }); }
   else if (has('saytest')) { unlockAudio(); say('좋아요. 가슴을 세우고 천천히 앉아요.'); }
   else if (has('export')) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([store.export()], { type: 'application/json' })); a.download = `홈트기록-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
   else if (has('wipe')) { if (confirm(`${store.profile.name}의 이름과 몸 기록, 운동 기록, 측정 기록을 모두 지울까요? 내 루틴과 설정은 남아요. 되돌릴 수 없어요.`)) { store.removeProfile(); render(); fillCameras(); } }
@@ -391,13 +419,13 @@ main.addEventListener('change', async e => {
   if ('plan' in d) { view.plan = t.value; render(); }
   else if ('quiet' in d) { store.set('quietOnly', t.checked); render(); }
   else if ('hide' in d) { store.set('hideWeight', t.checked); render(); }
-  else if ('check' in d) store.set(d.check, t.checked);
+  else if ('check' in d) { store.set(d.check, t.checked); if (d.check === 'voice') { if (!t.checked) hush(); redraw(); main.querySelector('[data-check=voice]').focus({ preventScroll: true }); } }
   else if ('camera' in d) store.set('camera', t.value);
   else if ('habit' in d) { store.setHabit({ [d.habit]: t.value }); render(); }
   else if ('mate' in d) view.mate = t.value;
   else if ('duostage' in d) { view.duoStage = t.value; render(); }
-  else if ('bpm' in d) { quietTest(); store.set('bpm', Math.max(60, Math.min(180, Math.round(+t.value) || 110))); t.value = store.settings.bpm; }
-  else if ('song' in d && t.files[0]) { const note = main.querySelector('[data-songnote]'); quietTest(); note.textContent = '노래의 빠르기를 찾고 있어요.'; try { const n = await loadSong(t.files[0]); render(); fillCameras(); main.querySelector('[data-songnote]').textContent = `1분에 ${n}박으로 어림했어요. 다르면 숫자를 고쳐 주세요.`; } catch { note.textContent = '이 파일은 재생할 수 없어요. mp3나 m4a 파일을 골라 주세요.'; } }
+  else if ('bpm' in d) { store.set('bpm', Math.max(60, Math.min(180, Math.round(+t.value) || 110))); t.value = store.settings.bpm; }
+  else if ('song' in d && t.files[0]) { const note = main.querySelector('[data-songnote]'); view.trial = null; stopMusic(); note.textContent = '노래의 빠르기를 찾고 있어요.'; try { const n = await loadSong(t.files[0]); render(); fillCameras(); main.querySelector('[data-songnote]').textContent = `1분에 ${n}박으로 어림했어요. 다르면 숫자를 고쳐 주세요.`; } catch { note.textContent = '이 파일은 재생할 수 없어요. mp3나 m4a 파일을 골라 주세요.'; } }
   else if ('goal' in d) { const n = Math.max(10, Math.min(1000, +t.value || 90)); t.value = n; store.set('goalMin', n); }
   else if ('amount' in d) view.amount = Math.max(1, Math.min(300, +t.value || 1));
   else if ('add' in d && t.value) { const x = byId[t.value]; view.edit.items.push([x.id, x.amount, 1]); render(); }

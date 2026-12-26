@@ -261,3 +261,11 @@ summary { cursor: pointer; font-weight: 700; min-height: 32px; }
 }
 @media (max-width: 720px) and (max-height: 740px) { .g[data-lesson] { grid-template-rows: 56px minmax(0, 1fr) 10px 84px; } .g[data-lesson] .w-say p { font-size: 28px; line-height: 1.1; } .intro { grid-template-rows: 60px 64vw auto; } .intro-line { min-height: 92px; } .intro-bar { padding: 10px 16px; } }
 @media (max-width: 720px) and (orientation: landscape) { .intro { grid-template-rows: minmax(0, 1fr) auto; } .intro canvas { grid-row: 1; } .intro-bar { grid-row: 2; display: flex; padding: 6px 10px; gap: 8px; } .intro-line { font-size: 18px; min-height: 0; order: 0; } .intro-bar .w-btn { min-height: 44px; } .intro-go { flex-direction: row; gap: 8px; } .intro-go p { display: none; } .intro-go .w-row { flex-direction: row; } .intro-go .w-big { min-height: 44px; padding: 0 10px; font-size: 15px; } }
+
+/* ───── 소리 ───── */
+.sound .i { flex: none; } .w-btn.sound[data-off] { border: 2px solid var(--hi); } .small.sound { min-height: 44px; } .small.sound[data-off] { border: 2px solid var(--hi); color: var(--ink); font-weight: 700; }
+.hushed { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 14px; margin-bottom: 12px; border: 2px solid var(--hi); border-radius: 8px; } .switch:has(:disabled) { color: var(--muted); cursor: default; }
+@media (max-width: 720px) {
+  .w-top .sound, .ghead .sound { width: 44px; padding: 0; justify-content: center; } .w-top .sound .i { display: block; } :is(.w-top, .ghead) .sound span { display: none; }
+  .tabs.songs { display: grid; grid-template-columns: 1fr 1fr; justify-self: stretch; } .tabs.songs button { border: 0; border-bottom: 1px solid var(--line); } .tabs.songs button:nth-child(odd) { border-right: 1px solid var(--line); } .tabs.songs button:nth-last-child(-n + 2) { border-bottom: 0; }
+}
