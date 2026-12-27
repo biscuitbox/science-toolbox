@@ -3,12 +3,13 @@
 import { BodyReader, Judge, visibility } from '../engine.js';
 import { solve, poseAt, drawFigure } from '../figure.js';
 import { byId, SIDE } from '../exercises.js';
-import { say, beep, hush, countWord } from '../voice.js';
+import { say, hush, countWord } from '../voice.js';
 import { CameraSource, VirtualSource } from '../camera.js';
 import { store } from '../store.js';
-import { icon, esc, josa } from '../ui.js';
+import { icon, esc, josa, soundButton } from '../ui.js';
 import { C, fit, drawBody } from '../mirror.js';
-import { startMusic, stopMusic, onBeat, hasBeat, quiet as musicQuiet } from '../music.js';
+import { startMusic, stopMusic, prepare, pickSong, onBeat, hasBeat } from '../music.js';
+import { play, holdMusic, quietNow } from '../sound.js';
 import { SKILLS, MONSTERS, GROUPS } from './data.js';
 import { drawMonster, drawScene, drawHat, drawHit, drawPieces, SUITS, HIT_COLORS } from './art.js';
 import { drawGate, drawTower, drawShot } from './castle.js';
@@ -41,6 +42,7 @@ export class Defense {
 
   run() {
     this.#layout();
+    const area = this.stage.area ?? 'blanket'; prepare([...new Set((this.lesson ? [area] : [area, `rest:${area}`, ...(this.stage.boss ? [`boss:${area}`] : [])]).map(pickSong))].filter(id => id && id !== 'mine'));      // 준비하는 동안 음악도 그려 둔다
     this.onKey = e => {
       const button = this.root.contains(e.target) && e.target.closest('button');
       if (e.code === 'Space' && !button) { e.preventDefault(); if (!e.repeat) this.pause(); }
@@ -63,7 +65,7 @@ export class Defense {
     const gate = i => `<div class="g-gate" ${this.mode === 'duel' ? `style="--who:${COLORS[i]}"` : ''}><span>${this.mode === 'duel' ? esc(this.players[i].name) + '의 성문' : '성문'}</span><span class="g-hearts" role="img"></span></div>`;
     this.root.innerHTML = `<div class="g" data-state="load" data-many="${this.many}" ${this.lesson ? 'data-lesson' : ''}>
       <header class="w-top"><div class="w-where"><b>${esc(this.stage.name)}</b><span class="w-step">${this.stepHtml ?? ''}</span></div><span class="w-fps"></span>
-        <button type="button" class="w-btn" data-do="pause">${icon('pause')}<span>멈춤</span></button><button type="button" class="w-btn" data-do="skip">${icon('next')}<span>건너뛰기</span></button><button type="button" class="w-btn" data-do="end">${icon('close')}<span>끝내기</span></button></header>
+        ${soundButton(quietNow())}<button type="button" class="w-btn" data-do="pause">${icon('pause')}<span>멈춤</span></button><button type="button" class="w-btn" data-do="skip">${icon('next')}<span>건너뛰기</span></button><button type="button" class="w-btn" data-do="end">${icon('close')}<span>끝내기</span></button></header>
       <div class="g-stage"><canvas class="g-field" role="img" aria-label="성으로 몰려오는 몬스터"></canvas>
         <div class="g-mirror"><canvas role="img" aria-label="거울 화면과 관절 표시"></canvas>${this.players.map(p => `<div class="g-count" data-i="${p.i}" style="--who:${p.color}">${this.many ? `<b>${esc(p.name)}</b>` : ''}<span class="g-num"></span><span class="g-goal"></span></div>`).join('')}
           ${this.lesson ? '<div class="g-act" hidden></div>' : this.virtual ? '<div class="w-sim"><div role="group" aria-label="가상 인물의 동작"><button type="button" data-sim="good" aria-pressed="true">바른 동작</button><button type="button" data-sim="partial" aria-pressed="false">덜 움직이기</button><button type="button" data-sim="bad" aria-pressed="false">자주 하는 실수</button></div></div>' : ''}</div>
@@ -117,13 +119,13 @@ export class Defense {
       source.onended = () => { if (this.ended) return; this.#lose(); this.cut = true; };
       break;
     }
-    this.#awake(); this.#over(null); this.cut = false; this.last = null;
+    holdMusic(false); this.#awake(); this.#over(null); this.cut = false; this.last = null;
     cancelAnimationFrame(this.raf);
     const loop = now => { if (this.ended) return; this.raf = requestAnimationFrame(loop); this.#tick(now); };
     this.raf = requestAnimationFrame(loop);
   }
   #stuck(title, help, canTry) {
-    this.#state('error'); this.#tell('카메라를 확인해 주세요', 'fix'); hush(); musicQuiet(true);
+    this.#state('error'); this.#tell('카메라를 확인해 주세요', 'fix'); hush(); holdMusic(true);
     this.#over(`<h2>${esc(title)}</h2><p>${esc(help)}</p><div class="w-row"><button type="button" class="w-big" data-do="retry">다시 해 보기</button>${canTry ? '<button type="button" class="w-big ghost" data-do="virtual">카메라 없이 체험</button>' : '<button type="button" class="w-big ghost" data-do="quit">여기서 끝내기</button>'}</div>`);
     return new Promise(go => { this.retry = go; });
   }
@@ -144,7 +146,7 @@ export class Defense {
       this.fixing = true;
       const state = this.state, over = this.paused ? this.kept : this.ui.over.innerHTML;     // 멈춤 창이 떠 있었다면 그 밑에 있던 것을 되살린다
       if (this.paused) { this.paused = false; this.#pauseButton(); }
-      this.#stuck('카메라 연결이 끊겼어요', '카메라를 다시 연결하고 눌러 주세요. 몬스터도 기다리고 있어요.', this.lesson).then(() => this.#begin()).then(() => { this.fixing = false; this.#state(state); this.#over(over); musicQuiet(false); if (this.swapped) { this.swapped = false; this.#settle('virtual'); } }, () => {});
+      this.#stuck('카메라 연결이 끊겼어요', '카메라를 다시 연결하고 눌러 주세요. 몬스터도 기다리고 있어요.', this.lesson).then(() => this.#begin()).then(() => { this.fixing = false; this.#state(state); this.#over(over); holdMusic(false); if (this.swapped) { this.swapped = false; this.#settle('virtual'); } }, () => {});
       return;
     }
     if (this.fixing || !this.phase) { this.#draw(now, dt); return; }
@@ -170,16 +172,16 @@ export class Defense {
 
   // ───────────── 이야기 순서 ─────────────
   async #script() {
+    this.#song();
     if (this.lesson) { this.next = await teach(this, this.#lessonTools()); this.won = true; return; }
     const { stage } = this, opt = { quiet: store.settings.quietOnly, floor: store.settings.gameFloor && !this.many, bottle: store.settings.gameBottle && !this.many, front: this.many, level: Math.min(...this.players.map(p => p.level)) };
-    startMusic();
     this.#draw(performance.now(), 0);
     this.#step('몸풀기');
     await this.#show(`<h2>${esc(stage.name)}</h2><p>몬스터가 오기 전에 몸을 풀며 탑을 하나 깨워요.</p>`, 2.6, `${stage.name}. 먼저 몸을 풀며 탑을 깨워요.`);
     const warm = WARM[this.players[0].items.length + Math.floor(Math.random() * 2) & 1];
     await this.#ready(warm); await this.#set(warm, { part: 0.6 });
     for (const f of this.fields) f.build('cardio');
-    beep('build'); await this.#show('<h2>별 대포를 세웠어요</h2><p>탑은 물결마다 혼자서도 조금씩 막아 줘요.</p>', 2.4, '별 대포를 세웠어요.');
+    play('build'); await this.#show('<h2>별 대포를 세웠어요</h2><p>탑은 물결마다 혼자서도 조금씩 막아 줘요.</p>', 2.4, '별 대포를 세웠어요.');
 
     for (const [i, w] of stage.waves.entries()) {
       const foes = w.boss ? [w.boss] : w;
@@ -187,17 +189,18 @@ export class Defense {
       for (let round = 0; ; round++) {
         const left = round ? [...new Set(this.fields.flatMap(f => f.alive.map(x => x.id)))] : foes;
         await this.#rest(left, round, w);
-        const id = await this.#choose(offer({ ...opt, foes: left, used: this.used }), left);
+        this.#song(w.boss ? 'boss' : ''); const id = await this.#choose(offer({ ...opt, foes: left, used: this.used }), left);
         this.used.push(id); this.group = SKILLS[id].group;
         await this.#ready(id);
         const goals = this.players.map(p => unitsOf(byId[id], this.#goal(p, id))), seconds = setSeconds(id, Math.max(...this.players.map(p => this.#goal(p, id))));
         for (const f of this.fields) if (round) { if (!f.clear) f.regroup(seconds); } else f.wave(foes, { hp: waveHp(w, i), seconds, boss: !!w.boss });
+        if (!round) play(w.boss ? 'boss' : 'foe');
         await this.#set(id, { boss: !!w.boss, goals });
         const last = !w.boss || round >= w.sets + 1;
         for (const f of this.fields) { f.build(this.group); if (this.group === 'flex') f.heal(); if (last && !f.clear) { this.helped = true; for (const x of f.alive) x.hp = 0; } }
         if (this.mode === 'duel') for (const p of this.players) if (!this.here.includes(p)) for (const x of this.fieldOf(p).alive) x.hp = 0;
         const clear = this.fields.every(f => f.clear);
-        beep(clear ? 'win' : 'build');
+        play(clear ? 'clear' : 'build');
         const tower = `${this.fields[0].towers.find(t => t.group === this.group).level > 1 ? josa(GROUPS[this.group].tower, '이', '가') + ' 더 강해졌어요' : josa(GROUPS[this.group].tower, '을', '를') + ' 세웠어요'}`;
         await this.#show(clear ? `<h2>${w.boss ? `${esc(MONSTERS[w.boss].name)}, 물러가다` : '물결을 막았어요'}</h2><p>${this.helped ? '남은 몬스터는 지원군이 돌려보냈어요. ' : ''}${tower}.</p>` : `<h2>${josa(MONSTERS[w.boss].name, '이', '가')} 물러나 숨을 골라요</h2><p>${tower}. 한 번 더 막으면 돼요.</p>`, 2.6, clear ? `막았어요! ${tower}.` : `잘하고 있어요. ${tower}.`);
         this.helped = false;
@@ -205,9 +208,9 @@ export class Defense {
       }
     }
     this.won = true;
-    this.#step('마무리');
+    this.#step('마무리'); stopMusic(0.3); play('win');
     await this.#show('<h2>성을 지켰어요!</h2><p>천천히 늘려 주면 보물 상자가 열려요.</p>', 2.8, '성을 지켰어요! 마무리로 몸을 천천히 늘려요.');
-    const end = this.many && byId[stage.end].view !== 'front' ? 'reach' : stage.end; this.group = 'flex';
+    const end = this.many && byId[stage.end].view !== 'front' ? 'reach' : stage.end; this.group = 'flex'; this.#song('rest');
     await this.#ready(end); await this.#set(end, { part: 1 });
     this.wins = this.fields.map(f => f.down);
   }
@@ -229,6 +232,8 @@ export class Defense {
       virtual: async () => { this.virtual = true; this.source.stop(); this.#layout(); await this.#begin(); once(); },
     };
   }
+  /** 이 지역의 음악. kind: ''(물결) | 'boss' | 'rest' */
+  #song(kind = '') { const area = this.stage.area ?? 'blanket'; startMusic(kind ? `${kind}:${area}` : area); }
   #step(text) { this.stepHtml = esc(text); this.ui.step.textContent = text; }
 
   /** 잠깐 보여 주는 알림 */
@@ -240,7 +245,7 @@ export class Defense {
 
   /** 쉬면서 다음 물결 보기. 첫 물결 앞은 짧게 */
   async #rest(foes, round, w) {
-    const first = !this.used.length, seconds = first ? 6 : Math.max(10, store.settings.gameRest), count = {};
+    this.#song('rest'); const first = !this.used.length, seconds = first ? 6 : Math.max(10, store.settings.gameRest), count = {};
     for (const f of round ? foes : w.boss ? foes : w) count[f] = (count[f] ?? 0) + 1;
     this.until = seconds; this.ex = null; this.cards = Object.keys(count);
     this.#over(`<div class="g-next"><p>${first ? '첫 물결이 다가와요' : '숨을 고르며 물을 마셔요'}</p><div class="w-left">${seconds}</div><div class="g-foes">${Object.entries(count).map(([id, n]) => `<div><canvas data-foe="${id}"></canvas><b>${MONSTERS[id].name}${n > 1 ? ` × ${n}` : ''}</b><small class="g-weak" style="--c:${HIT_COLORS[MONSTERS[id].weak]}">약점: ${GROUPS[MONSTERS[id].weak].name} · ${GROUPS[MONSTERS[id].weak].tower}</small></div>`).join('')}</div><div class="w-row"><button type="button" class="w-big ghost" data-do="more">10초 더 쉬기</button><button type="button" class="w-big" data-do="now">바로 가기</button></div></div>`);
@@ -248,7 +253,7 @@ export class Defense {
     say(w.boss && !round ? `${MONSTERS[w.boss].name} 등장. ${MONSTERS[w.boss].line}` : first ? '첫 물결이 다가와요.' : `${seconds}초 쉬어요.`);
     await this.#phase('rest', () => {
       const left = Math.max(0, Math.ceil(this.until - this.time)), el = this.ui.over.querySelector('.w-left');
-      if (el && el.textContent !== String(left)) { el.textContent = left; if (left <= 3 && left) beep('tick'); }
+      if (el && el.textContent !== String(left)) { el.textContent = left; if (left <= 3 && left) play('tick'); }
       return this.time >= this.until ? true : undefined;
     }, () => true);
     this.until = 0; this.#over(null);
@@ -268,7 +273,7 @@ export class Defense {
     this.ui.cards.innerHTML = cards.map((k, i) => `<button type="button" data-pick="${i}" style="--c:${k.color ?? HIT_COLORS.cardio}"><span class="g-hand">${i ? '오른손' : '왼손'}</span><canvas ${k.canvas}></canvas><b>${k.title}</b>${k.more ?? ''}<i></i></button>`).join('');
     this.ui.cards.hidden = false; this.ex = null;
     this.#tell(text, 'wait'); say(voice);
-    const held = [0, 0], fills = [...this.ui.cards.querySelectorAll('i')]; let choice, both = 0, told = null;
+    const held = [0, 0], rung = [0, 0], fills = [...this.ui.cards.querySelectorAll('i')]; let choice, both = 0, told = null;
     this.picked = i => { choice = i; };
     const hand = m => { const l = m.L.wristUp > 0.3, r = m.R.wristUp > 0.3; return l && r ? 2 : l ? 0 : r ? 1 : null; };
     const i = await this.#phase('choose', dt => {
@@ -276,11 +281,11 @@ export class Defense {
       const hands = this.players.map(p => (p.m ? hand(p.m) : null)).filter(v => v !== null), up = hands.find(v => v < 2) ?? null;
       both = up === null && hands.length ? both + dt : 0;
       const more = both > 0.6 ? '한 손만 들어요' : hint?.(this.time) ?? text; this.#tell(more, 'wait'); if (more !== text && more !== told) { told = more; say(more); }
-      for (const k of [0, 1]) { held[k] = up === k ? held[k] + dt : Math.max(0, held[k] - dt * 2); fills[k].style.transform = `scaleX(${Math.min(1, held[k] / 1.2)})`; if (held[k] >= 1.2) choice ??= k; }
+      for (const k of [0, 1]) { held[k] = up === k ? held[k] + dt : Math.max(0, held[k] - dt * 2); fills[k].style.transform = `scaleX(${Math.min(1, held[k] / 1.2)})`; const n = Math.floor(held[k] * 4); if (n > rung[k]) play('hand', { n: n - 1 }); rung[k] = n; if (held[k] >= 1.2) choice ??= k; }
       return choice ?? (this.time > limit ? late : undefined);
     }, () => late);
     this.picked = null; if (this.virtual) this.source.hand = null;
-    beep('go'); this.ui.cards.hidden = true;
+    play('pick'); this.ui.cards.hidden = true;
     return i;
   }
 
@@ -306,7 +311,7 @@ export class Defense {
       const again = await this.#phase('count', (dt, now, fresh) => {
         if (trouble() && this.here.some(p => !p.m || visibility(ex, p.m))) { if ((lost += dt) > 0.8) return true; } else lost = 0;
         const n = 3 - Math.floor(this.time);
-        if (n !== shown && n > 0) { shown = n; beep('tick'); this.#banner(`<div class="w-three">${n}</div>`); this.#tell(ex.how[1] ?? ex.how[0], 'wait'); }
+        if (n !== shown && n > 0) { shown = n; play('tick'); this.#banner(`<div class="w-three">${n}</div>`); this.#tell(ex.how[1] ?? ex.how[0], 'wait'); }
         if (fresh && ex.adaptive) for (const p of this.players) if (p.m) p.base.push(ex.signal(p.m));
         return n <= 0 ? false : undefined;
       }, () => false);
@@ -318,7 +323,7 @@ export class Defense {
   /** 한 세트. goals가 있으면 물결을 막고, 없으면(몸풀기·마무리) 횟수만 채운다 */
   async #set(id, { goals, part = 1, boss = false }) {
     const ex = byId[id], group = SKILLS[id]?.group ?? 'flex', hold = ex.unit === 'hold', each = ex.sides === 'each', fight = !!goals;
-    beep('go'); say('시작'); this.note = null; this.fight = fight; this.part = part;
+    play('go'); say('시작'); this.note = null; this.fight = fight; this.part = part;
     for (const p of this.players) {
       p.goal = this.#goal(p, id, part); p.units = unitsOf(ex, p.goal); p.did = 0; p.gone = 0; p.lastRep = null; p.side = 'L'; p.free = false;
       const b = p.base.sort((a, c) => a - c); p.judge = new Judge(ex, { level: store.settings.level, baseline: b.length ? b[b.length >> 1] : undefined });
@@ -338,18 +343,18 @@ export class Defense {
         const r = (p.r = p.judge.update(p.m, now / 1000)), who = this.many ? `${p.name}: ` : '';
         for (const e of r.events) {
           if (e.type === 'rep') {
-            const beat = hasBeat() && p.lastRep !== null && onBeat(now / 1000 - p.lastRep); p.lastRep = now / 1000;
+            const near = hasBeat() && p.lastRep !== null && onBeat(now / 1000 - p.lastRep), beat = near && p.near; p.near = near; p.lastRep = now / 1000;       // 두 번 이어서 맞아야 박자로 친다
             this.#pop(p); if (!this.many) say(countWord(p.judge.reps), 'count');
-            if (fight) this.#fire(p, group, power({ goal: p.units, score: e.score, beat, level: p.level }), e.score >= 95); else beep('rep');
+            if (fight) this.#fire(p, group, power({ goal: p.units, score: e.score, beat, level: p.level }), e.score >= 95); else play('rep', { n: p.judge.reps });
             if (beat) p.beats = (p.beats ?? 0) + 1;
             if (e.fast) this.#note(who + '천천히 하면 더 세요', 'fix', 'tip'); else if (e.clean) this.#note(beat ? who + '박자가 딱 맞아요' : who + '좋아요, 그대로', 'good');
           }
-          if (e.type === 'partial') { beep('miss'); this.#note(who + e.message, 'fix', 'tip'); }
+          if (e.type === 'partial') { play('miss'); this.#note(who + e.message, 'fix', 'tip'); }
         }
         if (r.faults[0]) this.#note(who + r.faults[0].msg, 'fix', 'tip'); else if (r.hint) this.#note(who + r.hint, 'wait', this.time > 3 ? 'tip' : null); else if (hold && r.ok) this.#note(who + '좋아요, 그대로', 'good');
         p.bad = new Set(r.faults[0]?.joints ?? []);
         if (hold) { const n = Math.floor(credit(p)); while (p.did < n) { p.did++; if (fight) this.#fire(p, group, power({ goal: p.units, score: 90, level: p.level }), false); } } else p.did = p.judge.reps;
-        if (each) { if (r.ok && p.judge.hold[r.side] < p.goal) p.side = r.side; if (p.judge.hold[p.side] >= p.goal) { const o = p.side === 'L' ? 'R' : 'L'; if (p.judge.hold[o] < p.goal) { p.side = o; beep('done'); this.note = null; this.#note(who + '이제 반대쪽', 'good', 'main'); } } }
+        if (each) { if (r.ok && p.judge.hold[r.side] < p.goal) p.side = r.side; if (p.judge.hold[p.side] >= p.goal) { const o = p.side === 'L' ? 'R' : 'L'; if (p.judge.hold[o] < p.goal) { p.side = o; play('turn'); this.note = null; this.#note(who + '이제 반대쪽', 'good', 'main'); } } }
       }
       if (!this.note) this.#note(ex.how.at(-1), 'wait');
       if (away < this.players.length) { this.active += dt; if (this.players.some(p => !p.free && p.gone <= 0.8)) spent += dt; if (kg) this.kcal += ((ex.met * 3.5 * kg) / 200) * (dt / 60); }
@@ -380,14 +385,14 @@ export class Defense {
   }
 
   // ───────────── 공격과 효과 ─────────────
-  #fire(p, group, value, sharp) { beep('shot'); this.fieldOf(p).shoot(group, value, { who: p.i, sharp }); }
+  #fire(p, group, value, sharp) { play(group); if (sharp) play('sharp'); this.fieldOf(p).shoot(group, value, { who: p.i, sharp }); }
   #effects(now) {
     for (const [i, f] of this.fields.entries()) for (const e of f.take()) {
       const at = now + (e.auto ? 260 : 300);
-      if (e.type === 'hit') { this.shots.push({ i, foe: e.foe, group: e.group, from: now, to: at, auto: e.auto, sharp: e.sharp, who: e.who }); this.hits.push({ i, foe: e.foe, group: e.group, at, auto: e.auto }); if (!e.auto) this.floats.push({ i, foe: e.foe, at, text: Math.max(1, Math.round(e.value)), weak: e.weak }); }
-      if (e.type === 'down') { this.sleepers.push({ i, foe: e.foe, x: e.foe.x, at }); if (this.time > 0) setTimeout(() => !this.ended && beep('done'), 280); }
-      if (e.type === 'bump') { beep('bump'); this.#note('성문에 부딪혔어요, 다시 밀어내요', 'wait'); }
-      if (e.type === 'fall') { this.fell = true; this.note = null; this.#note('성문을 고쳤어요, 다시 해 봐요', 'wait', 'main'); }
+      if (e.type === 'hit') { if (e.auto) play(e.group, { quiet: true }); this.shots.push({ i, foe: e.foe, group: e.group, from: now, to: at, auto: e.auto, sharp: e.sharp, who: e.who }); this.hits.push({ i, foe: e.foe, group: e.group, at, auto: e.auto }); if (!e.auto) this.floats.push({ i, foe: e.foe, at, text: Math.max(1, Math.round(e.value)), weak: e.weak }); }
+      if (e.type === 'down') { this.sleepers.push({ i, foe: e.foe, x: e.foe.x, at }); if (this.time > 0) setTimeout(() => !this.ended && play('sleep'), 280); }
+      if (e.type === 'bump') { play('gate'); this.#note('성문에 부딪혔어요, 다시 밀어내요', 'wait'); }
+      if (e.type === 'fall') { this.fell = true; this.note = null; play('mend'); this.#note('성문을 고쳤어요, 다시 해 봐요', 'wait', 'main'); }
     }
     const old = (list, ms) => { while (list.length && now - list[0].at > ms) list.shift(); };
     this.shots = this.shots.filter(s => now < s.to); old(this.hits, 450); old(this.floats, 750); old(this.sleepers, 1700);
@@ -402,7 +407,7 @@ export class Defense {
   #pauseButton() { this.ui.pause.innerHTML = this.paused ? `${icon('play')}<span>계속</span>` : `${icon('pause')}<span>멈춤</span>`; }
   pause(auto) {
     if (!this.phase || this.fixing) return;
-    this.paused = auto === true ? true : !this.paused; this.#pauseButton(); hush(); musicQuiet(this.paused); this.#lose();
+    this.paused = auto === true ? true : !this.paused; this.#pauseButton(); hush(); holdMusic(this.paused); this.#lose();
     if (this.paused) { this.kept = this.ui.over.innerHTML; this.#over('<h2>잠시 멈췄어요</h2><p>몬스터도 함께 쉬고 있어요.</p><div class="w-row"><button type="button" class="w-big" data-do="back">계속하기</button><button type="button" class="w-big ghost" data-do="quit">여기서 끝내기</button></div>'); } else { this.#over(this.kept); this.note = null; }
   }
   askEnd() { if (this.fixing || !this.phase || (!this.lesson && !this.players.some(p => p.items.length || p.judge))) this.finish(true); else if (!this.paused) this.pause(); }
@@ -411,7 +416,7 @@ export class Defense {
   finish(quit) {
     if (this.ended) return;
     if (!this.lesson) for (const p of this.players) if (p.judge && this.ex) this.#record(p, this.ex, this.part);
-    this.ended = true; cancelAnimationFrame(this.raf); this.source?.stop(); this.lock?.release?.().catch(() => {}); hush(); stopMusic();
+    this.ended = true; cancelAnimationFrame(this.raf); this.source?.stop(); this.lock?.release?.().catch(() => {}); hush(); holdMusic(false); stopMusic();
     document.removeEventListener('keydown', this.onKey); document.removeEventListener('visibilitychange', this.onHide);
     this.phase?.reject(END); this.phase = null; this.root.onclick = null; this.root.innerHTML = '';
     this.done({ next: this.next ?? null, quit: quit || !this.won, won: !!this.won, passed: !!this.passed, virtual: !!this.virtual, mode: this.mode, falls: this.fields.map(f => f.falls), hearts: this.fields.map(f => f.hearts), wins: this.fields.map(f => f.down), players: this.players.map(p => ({ id: p.id, name: p.name, items: p.items, beats: p.beats ?? 0, left: !!p.left })), total: Math.round(this.total), active: Math.round(this.active), kcal: store.latest('weight') ? Math.round(this.kcal) : null });

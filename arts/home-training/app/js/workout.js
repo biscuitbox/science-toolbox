@@ -3,10 +3,12 @@ import { BodyReader, Judge, visibility } from './engine.js';
 import { solve, poseAt, drawFigure } from './figure.js';
 import { C, fit, drawBody } from './mirror.js';
 import { byId, SIDE } from './exercises.js';
-import { say, beep, hush, countWord } from './voice.js';
+import { say, hush, countWord } from './voice.js';
+import { play, holdMusic, quietNow } from './sound.js';
+import { startMusic, stopMusic } from './music.js';
 import { CameraSource, VirtualSource } from './camera.js';
 import { store } from './store.js';
-import { icon, esc } from './ui.js';
+import { icon, esc, soundButton } from './ui.js';
 
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -31,6 +33,7 @@ export class Workout {
     this.onHide = () => { if (!document.hidden) this.#awake(); if (document.hidden && !this.paused && ['place', 'count', 'go', 'rest'].includes(this.state)) this.pause(true); };
     document.addEventListener('keydown', this.onKey); document.addEventListener('visibilitychange', this.onHide);
     document.activeElement?.blur();             // 가려진 시작 버튼이 스페이스바로 다시 눌리지 않게
+    if (!this.test) startMusic(this.queue.every(q => q.ex.cat === 'stretch') ? 'calm' : 'march');       // 측정할 때는 박자에 끌리지 않게 음악을 틀지 않는다
     this.#begin();
     return this.promise;
   }
@@ -44,6 +47,7 @@ export class Workout {
         <header class="w-top">
           <div class="w-where"><b>${esc(this.plan?.name ?? this.test.name)}</b><span class="w-step"></span></div>
           <span class="w-fps" title="카메라 장면을 1초에 몇 장 읽는지"></span>
+          ${soundButton(quietNow())}
           <button type="button" class="w-btn" data-do="pause">${icon('pause')}<span>멈춤</span></button>
           <button type="button" class="w-btn" data-do="skip">${icon('next')}<span>건너뛰기</span></button>
           <button type="button" class="w-btn" data-do="end">${icon('close')}<span>끝내기</span></button>
@@ -88,11 +92,11 @@ export class Workout {
     source.onended = () => {
       if (this.ended) return;
       if (this.judge && !this.test) { this.judge.lost(); this.kept = this.judge; }      // 하던 세트는 이어서 센다
-      this.judge = null; this.paused = false; this.#pauseButton(); hush();
+      this.judge = null; this.paused = false; this.#pauseButton(); hush(); holdMusic(true);
       this.#state('error'); this.#tell('카메라를 확인해 주세요', 'fix');
       this.#over(`<h2>카메라 연결이 끊겼어요</h2><p>카메라를 다시 연결하고 눌러 주세요. ${this.test ? '측정은 처음부터 다시 해요.' : '지금까지 한 운동은 남아 있어요.'}</p><div class="w-row"><button type="button" class="w-big" data-do="retry">${this.test ? '다시 재기' : '이어서 하기'}</button><button type="button" class="w-big ghost" data-do="quit">여기서 끝내기</button></div>`);
     };
-    this.#awake();
+    this.#awake(); holdMusic(false);
     this.#over(null); this.#place();
     cancelAnimationFrame(this.raf); this.lastTick = null;
     const loop = now => { if (this.ended) return; this.raf = requestAnimationFrame(loop); this.#tick(now); };
@@ -130,7 +134,7 @@ export class Workout {
   pause(auto) {
     if (!['place', 'count', 'go', 'rest'].includes(this.state)) return;
     this.paused = auto === true ? true : !this.paused;
-    this.#pauseButton(); hush(); this.judge?.lost();
+    this.#pauseButton(); hush(); holdMusic(this.paused); this.judge?.lost();
     this.note = null; this.#tell(this.paused ? '쉬었다가 이어서 해요' : this.state === 'rest' ? '숨을 고르며 쉬어요' : '이어서 해요', 'wait');
     if (this.paused) this.#over('<h2>잠시 멈췄어요</h2><p>물을 한 모금 마셔도 좋아요.</p><div class="w-row"><button type="button" class="w-big" data-do="back">계속하기</button><button type="button" class="w-big ghost" data-do="quit">여기서 끝내기</button></div>');
     else if (this.state === 'rest') this.#restPanel(); else this.#over(null);
@@ -167,13 +171,13 @@ export class Workout {
     } else if (this.state === 'count') {
       if (!m || visibility(ex, m)) { if ((this.bad = (this.bad ?? 0) + dt) > 0.8) { this.bad = 0; this.#over(null); this.#place(); return; } } else this.bad = 0;
       const n = 3 - Math.floor(this.since);
-      if (n !== this.left && n > 0) { this.left = n; beep('tick'); this.#over(`<div class="w-three">${n}</div>`); this.#tell(ex.how[ex.how.length > 1 ? 1 : 0], 'wait'); }
+      if (n !== this.left && n > 0) { this.left = n; play('tick'); this.#over(`<div class="w-three">${n}</div>`); this.#tell(ex.how[ex.how.length > 1 ? 1 : 0], 'wait'); }
       if (m && lm && ex.adaptive) this.baseline.push(ex.signal(m));
       if (n <= 0) {
         const b = this.baseline.sort((a, c) => a - c);
         this.judge = this.kept ?? new Judge(ex, { level: this.test ? 'normal' : this.level, baseline: b.length ? b[b.length >> 1] : undefined, grace: this.test?.grace });
         this.kept = null;
-        this.#over(null); this.#state('go'); beep('go'); say('시작', 'main'); this.note = null; this.goodSaid = false;
+        this.#over(null); this.#state('go'); play('go'); say('시작', 'main'); this.note = null; this.goodSaid = false;
       }
     } else if (this.state === 'go') this.#go(m, lm, now, dt);
     else if (this.state === 'rest') this.#rest(dt);
@@ -194,8 +198,8 @@ export class Workout {
     if (m && lm && !hidden) {
       const r = this.r = j.update(m, now / 1000);
       for (const e of r.events) {
-        if (e.type === 'rep') { beep('rep'); this.#pop(j.reps); say(countWord(j.reps), 'count'); if (e.fast) this.#note('조금 천천히 해요', 'fix', now, 'tip'); else if (e.clean) this.#note('좋아요, 그대로', 'good', now); }
-        if (e.type === 'partial') { beep('miss'); this.#note(e.message, 'fix', now, 'tip'); }
+        if (e.type === 'rep') { play('rep', { n: j.reps }); this.#pop(j.reps); say(countWord(j.reps), 'count'); if (e.fast) this.#note('조금 천천히 해요', 'fix', now, 'tip'); else if (e.clean) this.#note('좋아요, 그대로', 'good', now); }
+        if (e.type === 'partial') { play('miss'); this.#note(e.message, 'fix', now, 'tip'); }
       }
       if (r.faults[0]) this.#note(r.faults[0].msg, 'fix', now, 'tip');
       else if (r.hint) this.#note(r.hint, 'wait', now, this.setTime > 3 ? 'tip' : null);
@@ -214,7 +218,7 @@ export class Workout {
       const goal = `/ ${amount}초${each ? ` <b>${SIDE[now2.side]}</b>` : ''}`;
       if (this.goalText !== goal) this.ui.goal.innerHTML = this.goalText = goal;
       if (each) {
-        for (const s of ['L', 'R']) if (j.hold[s] >= amount && !j['done' + s]) { j['done' + s] = true; if (j.hold[s === 'L' ? 'R' : 'L'] < amount) { beep('done'); this.note = null; this.#note('이제 반대쪽', 'good', now, 'main'); } }
+        for (const s of ['L', 'R']) if (j.hold[s] >= amount && !j['done' + s]) { j['done' + s] = true; if (j.hold[s === 'L' ? 'R' : 'L'] < amount) { play('turn'); this.note = null; this.#note('이제 반대쪽', 'good', now, 'main'); } }
         if (j.hold.L >= amount && j.hold.R >= amount) this.#setDone();
       } else if (j.hold.all >= amount) this.#setDone();
     }
@@ -247,7 +251,7 @@ export class Workout {
       if (this.since >= t.seconds) this.#testDone(v || null);
     }
   }
-  #testDone(value) { beep('done'); this.value = value; this.finish(false); }
+  #testDone(value) { play('done'); this.value = value; this.finish(false); }
 
   /** 안내 문장은 한 번 뜨면 1.6초는 둔다. 교정은 다른 말보다 먼저 */
   #note(text, tone, now, voice) {
@@ -267,7 +271,7 @@ export class Workout {
     if (j.reps || j.partials || secs >= 1) this.results.push({ ex: ex.id, reps: ex.unit === 'reps' ? j.reps : null, secs: ex.unit === 'hold' ? Math.round(secs) : null, acc: j.accuracy(), goal: this.item.amount, base: this.item.base ?? this.item.amount, faults: { ...j.faultCount } });
     this.judge = null; this.setTime = 0; this.r = null; this.faultJoints = null;
   }
-  #setDone() { this.#record(); beep('done'); this.#next(false); }
+  #setDone() { this.#record(); play(this.index + 1 < this.queue.length ? 'done' : 'win'); this.#next(false); }
   #next(skipped) {
     this.#over(null);
     if (this.index + 1 >= this.queue.length) return this.finish(false);
@@ -283,7 +287,7 @@ export class Workout {
   }
   #rest() {
     const left = Math.ceil(this.until - this.since), el = this.ui.over.querySelector('.w-left');
-    if (el && el.textContent !== String(Math.max(0, left))) { el.textContent = Math.max(0, left); if (left <= 3 && left > 0) beep('tick'); }
+    if (el && el.textContent !== String(Math.max(0, left))) { el.textContent = Math.max(0, left); if (left <= 3 && left > 0) play('tick'); }
     if (left <= 0) { this.#over(null); this.#place(); }
   }
 
@@ -291,7 +295,7 @@ export class Workout {
     if (this.ended) return;
     if (!this.test) this.#record();
     this.ended = true;
-    cancelAnimationFrame(this.raf); this.source?.stop(); this.lock?.release?.().catch(() => {}); hush();
+    cancelAnimationFrame(this.raf); this.source?.stop(); this.lock?.release?.().catch(() => {}); hush(); holdMusic(false); stopMusic();
     document.removeEventListener('keydown', this.onKey); document.removeEventListener('visibilitychange', this.onHide);
     this.root.onclick = null; this.root.innerHTML = '';
     const kg = store.latest('weight');

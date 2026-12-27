@@ -3,7 +3,8 @@ import { store, today } from '../store.js';
 import { byId } from '../exercises.js';
 import { solve, poseAt, drawFigure } from '../figure.js';
 import { fit } from '../mirror.js';
-import { esc, icon, minutesText, dateText } from '../ui.js';
+import { esc, icon, minutesText, dateText, soundButton } from '../ui.js';
+import { quietNow } from '../sound.js';
 import { AREAS, STAGES, MONSTERS, SKILLS, GROUPS, GEAR, STORY, WEEKLY } from './data.js';
 import { drawMonster, drawScene, drawHat, drawPieces, SUITS, AREA_COLORS } from './art.js';
 import { drawTower } from './castle.js';
@@ -23,7 +24,7 @@ export function gameView(view) {
   if (view.intro || (!g.story && !Object.keys(g.stars).length && !store.sessions.length && mode === 'map')) return introHtml();
   return `<div class="ghead"><canvas class="hero" data-hero role="img" aria-label="내 수비대장"></canvas><div class="grow"><h1>각도기 수비대</h1>
       <p class="lv"><b>레벨 ${lv.level}</b> <span class="meter" role="img" aria-label="다음 레벨까지 ${lv.into}/${lv.need}"><i style="width:${(lv.into / lv.need) * 100}%"></i></span> <span class="coin">동전 ${g.coins}</span></p></div>
-      <div class="tabs" role="group" aria-label="모험 메뉴">${Object.entries(MODES).map(([k, n]) => `<button data-mode="${k}" aria-pressed="${k === mode}">${n}</button>`).join('')}</div></div>
+      ${soundButton(quietNow(), 'small ghost')}<div class="tabs" role="group" aria-label="모험 메뉴">${Object.entries(MODES).map(([k, n]) => `<button data-mode="${k}" aria-pressed="${k === mode}">${n}</button>`).join('')}</div></div>
     ${{ map: mapView, duo: duoView, raid: raidView, book: bookView }[mode](view, g, lv)}`;
 }
 
