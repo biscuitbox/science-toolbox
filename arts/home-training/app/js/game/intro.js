@@ -209,7 +209,7 @@ const GLYPHS = [...new Set(AREAS.map(a => a.name).join('') + Object.values(MONST
 
 export const introHtml = () => `<section class="intro" aria-label="각도기 수비대 이야기"><canvas data-intro role="img" aria-label="각도기 수비대 이야기를 보여 주는 움직이는 그림"></canvas>
     <button type="button" class="w-btn intro-skip" data-introskip>건너뛰기</button>
-    <div class="intro-bar"><div class="intro-go" tabindex="-1" hidden><p>몸으로 배워 볼까요? 1분 30초면 돼요.</p><div class="w-row"><button type="button" class="w-big" data-tutorial="camera">카메라로 배우기</button><button type="button" class="w-big ghost" data-tutorial="virtual">카메라 없이 배우기</button></div></div>
+    <div class="intro-bar"><div class="intro-go" tabindex="-1" hidden><p>몸으로 배워 볼까요? 2분이면 돼요.</p><div class="w-row"><button type="button" class="w-big" data-tutorial="camera">카메라로 배우기</button><button type="button" class="w-big ghost" data-tutorial="virtual">카메라 없이 배우기</button></div></div>
       <button type="button" class="w-btn" data-introplay></button><p class="intro-line" aria-live="polite"></p><button type="button" class="w-btn" data-introsound></button><button type="button" class="w-btn" data-storyok>지도로 가기</button></div></section>`;
 
 /** introHtml()이 놓인 root에서 튼다. 움직임을 줄인 기기에서는 정지 그림을 한 장씩 넘긴다. atEnd: 끝 화면부터 */

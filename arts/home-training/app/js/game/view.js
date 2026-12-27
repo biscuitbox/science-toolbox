@@ -1,11 +1,11 @@
-// 모험 메뉴: 지도, 둘이 함께, 우리 반, 도감과 꾸미기, 디펜스 결과
+// 모험 메뉴: 지도, 둘이 함께, 우리 반, 도감과 꾸미기. 게임 안의 결과와 메뉴는 lobby.js
 import { store, today } from '../store.js';
 import { byId } from '../exercises.js';
 import { solve, poseAt, drawFigure } from '../figure.js';
 import { fit } from '../mirror.js';
-import { esc, icon, minutesText, dateText, soundButton } from '../ui.js';
+import { esc, icon, dateText, soundButton } from '../ui.js';
 import { quietNow } from '../sound.js';
-import { AREAS, STAGES, MONSTERS, SKILLS, GROUPS, GEAR, STORY, WEEKLY } from './data.js';
+import { AREAS, STAGES, MONSTERS, SKILLS, GROUPS, GEAR, WEEKLY } from './data.js';
 import { drawMonster, drawScene, drawHat, drawPieces, SUITS, AREA_COLORS } from './art.js';
 import { drawTower } from './castle.js';
 import { introHtml } from './intro.js';
@@ -13,18 +13,20 @@ import { levelOf, isOpen, piecesOf, questsOf, dayOf, weekOf, starsOf, xpOf, raid
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const MODES = { map: '모험 지도', duo: '둘이 함께', raid: '우리 반', book: '도감·꾸미기' };
+/** 게임에 나가는 사람 */
+export const playerOf = p => ({ id: p.id, name: p.name, level: levelOf(store.gameOf(p.id).xp).level, sessions: store.sessionsOf(p.id), wear: store.gameOf(p.id).wear });
 export const stageOf = id => STAGES.find(s => s.id === id);
-const starRow = n => `<span class="stars" role="img" aria-label="별 ${n}개">${[1, 2, 3].map(i => `<i class="${i <= n ? 'on' : ''}">★</i>`).join('')}</span>`;
-const nowStage = g => STAGES.find(s => isOpen(s, g.stars) && !g.stars[s.id]) ?? STAGES.at(-1);
-const minutesOf = s => { let t = 100; for (const w of s.waves) for (let k = 0; k < (w.boss ? w.sets : 1); k++) t += setSeconds('squat', 12) + 30 + store.settings.gameRest; return Math.round(t / 60); };
-const foesOf = s => [...new Set(s.waves.flatMap(w => (w.boss ? [w.boss] : w)))];
+export const starRow = n => `<span class="stars" role="img" aria-label="별 ${n}개">${[1, 2, 3].map(i => `<i class="${i <= n ? 'on' : ''}">★</i>`).join('')}</span>`;
+export const nowStage = g => STAGES.find(s => isOpen(s, g.stars) && !g.stars[s.id]) ?? STAGES.at(-1);
+export const minutesOf = s => { let t = 100; for (const w of s.waves) for (let k = 0; k < (w.boss ? w.sets : 1); k++) t += setSeconds('squat', 12) + 30 + store.settings.gameRest; return Math.round(t / 60); };
+export const foesOf = s => [...new Set(s.waves.flatMap(w => (w.boss ? [w.boss] : w)))];
 
 export function gameView(view) {
   const g = store.game, lv = levelOf(g.xp), mode = view.mode ?? 'map';
   if (view.intro || (!g.story && !Object.keys(g.stars).length && !store.sessions.length && mode === 'map')) return introHtml();
   return `<div class="ghead"><canvas class="hero" data-hero role="img" aria-label="내 수비대장"></canvas><div class="grow"><h1>각도기 수비대</h1>
       <p class="lv"><b>레벨 ${lv.level}</b> <span class="meter" role="img" aria-label="다음 레벨까지 ${lv.into}/${lv.need}"><i style="width:${(lv.into / lv.need) * 100}%"></i></span> <span class="coin">동전 ${g.coins}</span></p></div>
-      ${soundButton(quietNow(), 'small ghost')}<div class="tabs" role="group" aria-label="모험 메뉴">${Object.entries(MODES).map(([k, n]) => `<button data-mode="${k}" aria-pressed="${k === mode}">${n}</button>`).join('')}</div></div>
+      ${mode === 'map' ? `<button class="big enter" data-enter>${icon('camera')}성 안으로 들어가기<small>손동작으로 골라요</small></button>` : ''}${soundButton(quietNow(), 'small ghost')}<div class="tabs" role="group" aria-label="모험 메뉴">${Object.entries(MODES).map(([k, n]) => `<button data-mode="${k}" aria-pressed="${k === mode}">${n}</button>`).join('')}</div></div>
     ${{ map: mapView, duo: duoView, raid: raidView, book: bookView }[mode](view, g, lv)}`;
 }
 
@@ -35,9 +37,9 @@ function mapView(view, g) {
   const spot = s => { const a = Math.PI * (1 - (s.areaIndex + (s.index + 0.5) / 4) / 5), r = 0.86; return [50 + Math.cos(a) * r * 48, 96 - Math.sin(a) * r * 90]; };
   const wedge = i => { const p = (deg, r) => { const a = Math.PI - (deg * Math.PI) / 180; return `${(500 + Math.cos(a) * r).toFixed(1)},${(500 - Math.sin(a) * r).toFixed(1)}`; }; return `M${p(i * 36, 490)}A490,490 0 0 1 ${p(i * 36 + 36, 490)}L${p(i * 36 + 36, 318)}A318,318 0 0 0 ${p(i * 36, 318)}Z`; };
   const label = i => { const a = Math.PI * (1 - (i + 0.5) / 5); return [500 + Math.cos(a) * 246, 508 - Math.sin(a) * 262]; };
-  const node = s => { const n = g.stars[s.id] ?? 0, ok = isOpen(s, g.stars); return `<button class="node ${s.boss ? 'boss' : ''} ${n ? 'won' : ''} ${s === cur && ok ? 'cur' : ''}" style="--x:${spot(s)[0].toFixed(1)}%;--y:${spot(s)[1].toFixed(1)}%;--a:${AREA_COLORS[s.area].accent}" data-stage="${s.id}" aria-pressed="${s === sel}" aria-label="${AREAS[s.areaIndex].name} ${s.index + 1}단계 ${s.name}${n ? `, 별 ${n}개` : ok ? '' : ', 아직 잠김'}">${n ? icon('check') : s.boss ? '성' : s.index + 1}</button>`; };
+  const node = s => { const n = g.stars[s.id] ?? 0, ok = isOpen(s, g.stars); return `<button class="node ${s.boss ? 'boss' : ''} ${n ? 'won' : ''} ${s === cur && ok ? 'cur' : ''}" style="--x:${spot(s)[0].toFixed(1)}%;--y:${spot(s)[1].toFixed(1)}%;--a:${AREA_COLORS[s.area].ground}" data-stage="${s.id}" aria-pressed="${s === sel}" aria-label="${AREAS[s.areaIndex].name} ${s.index + 1}단계 ${s.name}${n ? `, 별 ${n}개` : ok ? '' : ', 아직 잠김'}">${n ? icon('check') : s.boss ? '성' : s.index + 1}</button>`; };
   return `<div class="two wide-left"><div class="stack">
-      <section class="sheet mapbox"><div class="map"><svg viewBox="0 0 1000 510" aria-hidden="true">${AREAS.map((a, i) => { const [x, y] = label(i); return `<path d="${wedge(i)}" fill="${AREA_COLORS[a.id].ground}" stroke="#fff" stroke-width="6"/><text x="${x.toFixed(0)}" y="${y.toFixed(0)}" text-anchor="middle" fill="${AREA_COLORS[a.id].ink}">${a.name}</text>`; }).join('')}</svg>
+      <section class="sheet mapbox"><div class="map"><svg viewBox="0 0 1000 510" aria-hidden="true">${AREAS.map((a, i) => { const [x, y] = label(i); return `<path d="${wedge(i)}" fill="${AREA_COLORS[a.id].ground}" stroke="var(--surface)" stroke-width="6"/><text x="${x.toFixed(0)}" y="${y.toFixed(0)}" text-anchor="middle" fill="${AREA_COLORS[a.id].ground}">${a.name}</text>`; }).join('')}</svg>
         <canvas class="pieces" data-pieces="${piecesOf(g.stars)}" role="img" aria-label="되찾은 각도기 조각 ${piecesOf(g.stars)}개"></canvas>
         ${AREAS.map(a => `<div class="lane" style="--bg:${AREA_COLORS[a.id].bg};--ink:${AREA_COLORS[a.id].ink}"><b>${a.name}</b>${STAGES.filter(s => s.area === a.id).map(node).join('')}</div>`).join('')}</div><div class="row"><a class="small" href="#tutorial">튜토리얼</a><a class="small" href="#story">이야기 다시 보기</a></div></section>
       ${questBox(g)}</div>
@@ -45,7 +47,7 @@ function mapView(view, g) {
       <canvas data-scene="${sel.area}" data-foe="${foes.at(-1)}" data-foe-mood="${g.book[foes.at(-1)] ? 'idle' : 'shadow'}" role="img" aria-label="${g.book[foes.at(-1)] ? MONSTERS[foes.at(-1)].name : '아직 만나지 못한 몬스터'}"></canvas>
       <p class="over">${area.name} ${sel.index + 1}단계</p><h2>${sel.name} ${g.stars[sel.id] ? starRow(g.stars[sel.id]) : ''}</h2><p class="muted">${sel.index === 0 ? area.intro : sel.boss ? '성을 노리는 대장이 나와요. 지키면 각도기 조각을 되찾아요.' : `몬스터 물결 ${sel.waves.length}번을 막아요.`}</p>
       <dl class="info"><div><dt>물결</dt><dd>${sel.waves.length}번</dd></div><div><dt>시간</dt><dd>약 ${minutesOf(sel)}분</dd></div><div><dt>마무리</dt><dd>${end.name}</dd></div></dl>
-      ${g.tutorial || Object.keys(g.stars).length ? '' : '<p class="note">처음이라면 튜토리얼로 1분 30초만 연습해 봐요. 지도 아래에 있어요.</p>'}${tired()}<div class="row"><button class="big" data-play="${sel.id}" ${open ? '' : 'disabled'}>${icon('camera')}${open ? '카메라로 출발' : '앞 단계를 먼저 지켜요'}</button><button class="big ghost" data-playtry="${sel.id}">카메라 없이 체험</button></div></section>
+      ${g.tutorial || Object.keys(g.stars).length ? '' : '<p class="note">처음이라면 튜토리얼로 2분만 연습해 봐요. 지도 아래에 있어요.</p>'}${tired()}<div class="row"><button class="big" data-play="${sel.id}" ${open ? '' : 'disabled'}>${icon('camera')}${open ? '카메라로 출발' : '앞 단계를 먼저 지켜요'}</button><button class="big ghost" data-playtry="${sel.id}">카메라 없이 체험</button></div></section>
       ${habitCard()}</div></div>`;
 }
 /** 하루 40분 넘게 움직였으면 쉬라고 권한다 */
@@ -126,25 +128,12 @@ export function settle(res, stage) {
   }
   return prize;
 }
-export function defenseResult({ res, stage, prize, code, added }) {
-  const me = prize[0], next = STAGES[STAGES.findIndex(s => s.id === stage.id) + 1], raid = store.raid, name = p => (res.players.length > 1 ? `<h3>${esc(p.name)}</h3>` : '');
-  const duel = res.mode === 'duel' && res.won ? prize.map(p => p.hearts - p.falls * 5 + p.acc / 1000) : null;
-  const apart = res.players.some(p => p.left || !p.items.length), title = res.won ? (apart && duel ? '끝까지 성을 지켰어요' : duel ? (Math.abs(duel[0] - duel[1]) < 0.02 ? '둘 다 멋지게 지켰어요' : `${esc(prize[duel[0] > duel[1] ? 0 : 1].name)}의 성문이 더 튼튼했어요`) : '성을 지켰어요!') : '오늘은 여기까지';
-  return `<section class="sheet dres"><p class="over">${AREAS[stage.areaIndex].name} ${stage.name}${res.virtual ? ' · 체험(기록하지 않음)' : ''}</p><h1>${title} ${me.stars ? starRow(me.stars) : ''}</h1>
-    <p class="muted">모두 ${minutesText(res.total)}, 그중 움직인 시간 ${minutesText(res.active)}. ${res.won && res.passed ? '건너뛴 물결은 지원군이 막아 줘서 별은 받지 못했어요. 한 운동은 모두 기록했어요.' : res.won && res.mode === 'duel' ? '성문이 더 많이 남은 쪽이 이겨요. 비슷하면 둘 다 잘한 거예요.' : res.won ? '별은 성을 지키면 하나, 평균 정확도 80% 이상이면 하나, 성문이 열리지 않으면 하나예요.' : '여기까지 한 운동도 모두 기록했어요.'.replace(res.virtual ? /.*/ : /$^/, '체험은 기록하지 않아요.')}</p>
-    ${!res.virtual && me.xp !== undefined ? `<div class="facts">${prize.map(p => (p.coins === undefined ? '' : `<div class="fact"><span>${res.players.length > 1 ? esc(p.name) + ' ' : ''}경험치</span><b>+${p.xp}</b><em>${p.up ? `레벨 ${p.level} 달성!` : `레벨 ${p.level}`}</em></div><div class="fact"><span>동전</span><b>+${p.coins}</b><em>꾸미기에 써요</em></div>`)).join('')}</div>` : ''}
-    ${me.learned?.length ? `<p class="note">새 기술을 배웠어요: ${me.learned.join(', ')}</p>` : ''}${me.piece ? `<div class="gotpiece"><canvas data-pieces="${piecesOf(store.game.stars)}"></canvas><p><b>각도기 조각을 되찾았어요!</b></p></div>` : ''}</section>
-    ${prize.map(p => `<section class="sheet">${name(p)}<div class="tbl"><table><thead><tr><th scope="col">동작</th><th scope="col">한 만큼</th><th scope="col">정확도</th></tr></thead><tbody>${p.items.map(it => `<tr><th scope="row">${byId[it.ex].name}</th><td>${it.reps ?? it.secs}${it.reps !== null ? '회' : '초'} <small>/ 목표 ${it.goal}${byId[it.ex].sides === 'each' ? '씩 좌우' : ''}</small></td><td>${it.acc ?? '—'}${it.acc !== null ? '%' : ''}</td></tr>`).join('')}</tbody></table></div>${p.beats ? `<p class="muted">박자에 딱 맞춘 횟수 ${p.beats}번</p>` : ''}${res.virtual ? '' : nextGoals(p)}</section>`).join('')}
-    ${!res.virtual && me.points ? `<section class="sheet"><h2>우리 반 토벌에 보태기</h2>${added ? `<p class="note">${esc(raid?.name ?? '우리 반')}에 힘을 ${prize.reduce((a, p) => a + p.points, 0)}만큼 보탰어요.</p>` : raid ? `<p>이 컴퓨터에 있는 "${esc(raid.name)}"에 힘을 ${prize.reduce((a, p) => a + p.points, 0)}만큼 더할 수 있어요.</p><button class="btn" data-raidadd>힘 보태기</button>` : `<form data-form="mycode" class="row"><label class="field inline">선생님 화면의 방 번호 <input name="room" type="number" min="10" max="99" required></label><button class="btn">코드 만들기</button></form>${code ? `<p class="code" role="status">${code}</p><p class="muted">이 코드를 선생님 화면에 넣어요. 이름은 들어 있지 않고 모은 힘(${prize.reduce((a, p) => a + p.points, 0)})만 들어 있어요.</p>` : ''}`}</section>` : ''}
-    <div class="row">${me.all ? '<button class="big" data-ending>이야기의 끝 보기</button>' : ''}${res.won && next && res.mode === 'solo' && !res.virtual ? `<button class="big ${me.all ? 'ghost' : ''}" data-nextstage="${next.id}">다음 단계 보기</button>` : ''}<button class="big ghost" data-close>지도로</button></div>`;
-}
 /** 자동 난이도가 다음 목표를 바꿨으면 알려 준다 */
-function nextGoals(p) {
+export function nextGoals(p) {
   if (!store.settings.auto) return '';
   const list = [...new Set(p.items.map(i => i.ex))].map(id => ({ id, ...fitAmount(id, store.sessionsOf(p.id)) })).filter(x => x.why);
-  return list.length ? `<p class="note">다음 목표: ${list.map(x => `${byId[x.id].name} ${x.from}→${x.amount}${byId[x.id].unit === 'reps' ? '회' : '초'}`).join(', ')}. 기록에 맞춰 바꿨어요.</p>` : '';
+  return list.length ? `다음 목표: ${list.map(x => `${byId[x.id].name} ${x.from}→${x.amount}${byId[x.id].unit === 'reps' ? '회' : '초'}`).join(', ')}. 기록에 맞춰 바꿨어요.` : '';
 }
-export const endingView = () => `<section class="sheet story"><canvas data-scene="peak" data-foe="later" data-foe-mood="sleep" role="img" aria-label="미루기왕"></canvas><h1>각도기가 다시 180도</h1>${STORY.end.map(t => `<p>${t}</p>`).join('')}<div class="row"><button class="big" data-storyok>좋아요</button></div></section>`;
 /** pick: 결과마다 하나. 같은 결과로 만든 코드는 늘 같아서 두 번 더할 수 없다 */
 export function codeFor(room, prize, pick) { return makeCode(room, prize.reduce((a, p) => a + p.points, 0), pick); }
 export function useCode(text) { const r = store.raid, c = r && readCode(r.room, text); return !c ? '코드를 다시 확인해 주세요. 방 번호가 다르거나 글자가 틀렸어요.' : store.addRaid(c.points, c.key) ? (store.saveFailed ? '더했지만 저장하지 못했어요.' : `힘을 ${c.points}만큼 보탰어요!`) : '이미 넣은 코드예요.'; }

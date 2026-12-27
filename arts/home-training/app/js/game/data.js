@@ -84,7 +84,7 @@ export const STORY = {
 
 /** 꾸미기. 능력치는 없다(운동으로만 강해진다) */
 export const GEAR = [
-  { id: 'hat-none', kind: 'hat', name: '모자 없음', price: 0 }, { id: 'hat-band', kind: 'hat', name: '땀띠', price: 0 },
+  { id: 'hat-none', kind: 'hat', name: '모자 없음', price: 0 }, { id: 'hat-band', kind: 'hat', name: '땀밴드', price: 0 },
   { id: 'hat-leaf', kind: 'hat', name: '새싹', price: 60 }, { id: 'hat-cone', kind: 'hat', name: '고깔', price: 90 }, { id: 'hat-cap', kind: 'hat', name: '챙모자', price: 120 },
   { id: 'hat-horn', kind: 'hat', name: '뿔투구', price: 200 }, { id: 'hat-crown', kind: 'hat', name: '각도기 왕관', price: 0, need: 'peak4', needText: '미루기왕을 이기면 받아요' },
   { id: 'suit-blue', kind: 'suit', name: '하늘 옷', price: 0 }, { id: 'suit-green', kind: 'suit', name: '숲 옷', price: 60 }, { id: 'suit-orange', kind: 'suit', name: '노을 옷', price: 60 },
