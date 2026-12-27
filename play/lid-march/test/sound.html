@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><title>소리 시험</title><p>개발용: 구호 다섯 개를 미리 그려 소리 크기를 잰다.</p>
+<script type="module">
+import * as snd from '../js/sound.js';
+import { COMMANDS } from '../js/beat.js';
+// 한 바퀴씩: 전진, 공격(때림), 방어(막음), 힘 모으기, 폭발. heat: 피버 단계
+window.render = async ({ zone = 0, heat = 0, bpm = 108, ids = Object.keys(COMMANDS), sr = 44100 } = {}) => {
+  const beat = 60 / bpm, len = ids.length * 8 * beat + 1, c = new OfflineAudioContext(2, len * sr, sr); snd.build(c);
+  let b = 0; for (const id of ids) for (let n = 0; n < 8; n++, b++) {
+    const t = 0.05 + b * beat; snd.backing(b, t, beat, { zone, mine: n < 4, calling: true, heat });
+    if (n < 4) snd.drum(COMMANDS[id].beats[n], { t: t + 0.004, perfect: n === 3 }); else snd.chant(id, n - 4, t, beat, { zone, heat });
+    if (n === 6 && id === 'attack') for (let i = 0; i < 4; i++) { snd.fx('shoot', t + i * beat / 4 - 0.1); snd.fx(i === 3 ? 'crit' : 'hurt', t + i * beat / 4 + beat * 0.3); }
+    if (n === 7) snd.fx({ guard: 'block', charge: 'charge', burst: 'burst', march: 'catch', attack: 'down' }[id], t + beat * 0.3);
+  }
+  const out = await c.startRendering(); return [out.getChannelData(0), out.getChannelData(1), sr];
+};
+</script>
