@@ -96,7 +96,7 @@ body[data-mode='body'] .zone { gap: 10px; padding-bottom: 10px; } body[data-mode
   #panel h1 { --n: 3; } .moves { gap: 10px; } .moves div { width: 78px; } .moves svg { width: 66px; height: 66px; } .zones { gap: 12px; } .zone { padding: 0 8px 12px; } .zone h3 { margin: 0 -8px; } .big.lids svg { width: 77px; height: 56px; }
 }
 @media (max-width: 380px) and (orientation: portrait) { .drum b { font-size: var(--f2); } }
-@media (max-width: 340px) { :root { --cell: 28px; } }
+@media (max-width: 340px) { :root { --cell: 28px; } body:not([data-mode='body']) .call svg { width: 18px; height: 18px; } }
 @media (max-height: 600px) { #fever, #say { grid-row: 2; grid-column: 1; } #say { z-index: 1; } }
 /* 휴대폰 가로: 양쪽 엄지로 두 개씩 */
 @media (max-height: 520px) and (orientation: landscape) {

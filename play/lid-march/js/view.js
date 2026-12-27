@@ -48,12 +48,13 @@ export class View {
     c.save(); c.translate(-Math.round(this.cam / U), 0);
     if (this.ring && t - this.ring.t < 0.45) { const u = (t - this.ring.t) / 0.45; for (const j of this.ring.perfect ? [0, 1] : [0]) { c.globalAlpha = 1 - u; ring(c, this.x - 90, G + 12, 90 + ease(u) * (320 - j * 110), 18 + ease(u) * (40 - j * 14), 16 * (1 - u) + 4, this.ring.color); } c.globalAlpha = 1; }
     if (b?.stage.end < 1e6) goal(c, b.stage.end, G, zone);
-    if (b) this.#foes(c, t, G, p, top); this.#army(c, t, pos, p, G, beat);
+    this.omens = []; if (b) this.#foes(c, t, G, p, top); this.#army(c, t, pos, p, G, beat);
     for (const s of this.shots) { const u = (t - s.t) / s.d; if (u < 0 || u > 1) continue; const a = this.#seat(s.unit), tx = s.foe ? s.foe.x : this.x + 330, ty = s.foe ? G - foeTop(s.foe.kind) * 0.5 : G; shot(c, [a.x, G - a.top], [tx, ty], u, s.big, a.kind); }
     this.shots = this.shots.filter(s => t - s.t < s.d);
     for (const s of this.bits) { const u = (t - s.t) / (s.star ? 0.2 : 0.5); if (u < 0 || u > 1) continue; if (s.star) star(c, s.x, G - s.y, (s.big ? 105 : 52) * (0.5 + ease(u) * 0.6), s.big); else scraps(c, s.x, G - s.y, u, s.color, s.seed); }
     this.bits = this.bits.filter(s => t - s.t < 0.6);
     if (this.bundle) this.#bundle(c, t, G, top);
+    for (const [act, x, y] of this.omens) omen(c, act, x, y, this.calm ? 0 : t);      // 막을 때를 알리는 판은 보따리보다 앞에
     const since = t - this.burst; if (since > 0 && since < 0.7) for (let i = 0; i < (this.calm ? 1 : 3); i++) { const u = clamp(since / 0.7 - i * 0.1); c.globalAlpha = 1 - u; const q = 60 + u * (this.calm ? 200 : 800); ring(c, this.x, G - 60, q, q, (this.calm ? 9 : 34) * (1 - u) + 5, [GOLD, RED, PAPER][i], true); } c.globalAlpha = 1;
     for (const o of this.words) { const u = (t - o.t) / 1.1; if (u > 1 || !o.s || (this.mine && u > 0.4 && /^\d+$/.test(o.s))) continue; c.globalAlpha = u > 0.7 ? (1 - u) / 0.3 : 1; const z = o.size * (u < 0.06 ? 0.7 : 1), e = half(o.s, o.size); label(c, o.s, Math.min(this.cam + W - e, Math.max(this.cam + e, o.x)), Math.min(G - 40, Math.max(top + z * 0.6 + 8, G - o.y - ease(u * 2) * 34)), z, o.color); } c.globalAlpha = 1;
     this.words = this.words.filter(o => t - o.t < 1.1);
@@ -61,7 +62,8 @@ export class View {
   }
   #bundle(c, t, G, top) {
     const { kind, off } = this.bundle, u = clamp((t - this.bundle.t) / 0.7), up = off ? ease((t - off) / 0.8) * 700 : 0; if (off && t - off > 0.8) { this.bundle = null; return; }
-    gift(c, kind, this.x + 60 + Math.sin(t * 2) * 12, Math.min(G - 130, Math.max(top + 100, G - 270)) - (1 - ease(u)) * 420 - up + Math.sin(t * 3.4) * 8, ITEMS[kind].name);
+    this.bundle.dx = lerp(this.bundle.dx ?? 60, this.mine && this.omens.some(o => o[1] - this.x < 190) ? -90 : 60, 0.12);      // 예고판이 가까우면 뒤로 비켜 준다
+    gift(c, kind, this.x + this.bundle.dx + Math.sin(t * 2) * 12, Math.min(G - 130, Math.max(top + 100, G - 270)) - (1 - ease(u)) * 420 - up + Math.sin(t * 3.4) * 8, ITEMS[kind].name);
   }
   #foes(c, t, G, p, roof) {
     const b = this.battle, sq = squash(p, this.calm ? 0.2 : 0.6);
@@ -72,7 +74,7 @@ export class View {
       foe(c, f.kind, x, G + 16, { t: this.calm ? 0 : t, act: this.mine && ['big', 'open'].includes(act) ? act : act === 'open' ? act : null, hurt: clamp(1 - (t - v.hurt) / 0.25), shut: t - v.hurt < 0.3, weak: v.weak, hop, spin, sq, cracked: f.cracked });
       const top = foeTop(f.kind);
       if (v.hp < f.max || near) { gauge(c, f.x, G - top - 18, FOES[f.kind].boss ? 210 : 74, v.hp / f.max); }
-      if (this.mine && near && v.hp > 0 && t - this.big > 0.9) { const side = top > 230 || G - top - 62 < roof + 40; omen(c, act, side ? f.x - FOES[f.kind].w / 2 - 50 : f.x, Math.max(roof + 40, G - (top > 230 ? 275 : side ? top : top + 62)), this.calm ? 0 : t); }      // 위쪽 판에 가리거나 키가 크면 옆에 띄운다
+      if (this.mine && near && v.hp > 0 && t - this.big > 0.9) { const side = top > 230 || G - top - 62 < roof + 40; this.omens.push([act, side ? f.x - FOES[f.kind].w / 2 - 50 : f.x, Math.max(roof + 40, G - (top > 230 ? 275 : side ? top : top + 62))]); }      // 위쪽 판에 가리거나 키가 크면 옆에 띄운다
     }
   }
   #units() { return this.battle?.units ?? ['tong', 'kko', 'gil', 'tong', 'kko', 'gil'].map(kind => ({ kind })); }
