@@ -2,10 +2,10 @@
 
 /** 북 네 개. 몸동작 하나가 북 하나다 */
 export const DRUMS = {
-  kung: { name: '쿵', move: '허벅지 치기', shape: 'circle', color: '#F0523D', key: 'D' },
-  ttak: { name: '딱', move: '손뼉', shape: 'square', color: '#FFC72E', key: 'F' },
-  chaeng: { name: '챙', move: '만세', shape: 'triangle', color: '#3E8EF0', key: 'J' },
-  ppi: { name: '삐', move: '양팔 벌리기', shape: 'drop', color: '#FFFFFF', key: 'K' },
+  kung: { name: '쿵', move: '허벅지 치기', shape: 'circle', color: '#f0523d', key: 'D' },
+  ttak: { name: '딱', move: '손뼉', shape: 'square', color: '#ffcc38', key: 'F' },
+  chaeng: { name: '챙', move: '만세', shape: 'triangle', color: '#3e8ef0', key: 'J' },
+  ppi: { name: '삐', move: '양팔 벌리기', shape: 'drop', color: '#fffaea', key: 'K' },
 };
 export const ORDER = ['kung', 'ttak', 'chaeng', 'ppi'];
 const K = 'kung', T = 'ttak', C = 'chaeng', P = 'ppi';

@@ -27,6 +27,10 @@ const calm = () => save.set.calm ?? sysCalm.matches;
 const view = new View($('#scene')); let mode = 'keys', camera = null, demo = false, reader = new MoveReader(save.set.arm), body = new Body(), lastBody = null, missing = 0;
 snd.setVolume(save.set.volume);
 
+/** 글자 한 칸의 크기(--t): 화면 점의 정수 배로 맞춰 픽셀 글꼴이 번지지 않게 한다 */
+function sizeText() { const d = devicePixelRatio || 1, w = innerWidth, h = innerHeight, want = Math.max(1.3, h > w ? Math.min(w / 250, h / 500) : Math.min(w / 640, h / 370)); document.documentElement.style.setProperty('--t', `${Math.max(1, Math.round(want * d)) / d}px`); }
+sizeText(); addEventListener('resize', sizeText);
+
 // ── 박자 시계 ── 모든 것은 소리 시계에 맞춘다
 const AHEAD = 0.13; let run = null;              // run: 지금 하고 있는 판
 const tempo = zone => 60 / (ZONES[zone].bpm * (mode === 'body' ? BODY_TEMPO : 1) * (save.set.slow ? 0.85 : 1));
@@ -133,7 +137,7 @@ function marks(r, hits) {
   if (r.right) r.right.forEach((ok, i) => { if (!ok && mine[i]) mine[i].dataset.ok = 0; });
   if (r.id && r.id !== 'drill') document.querySelectorAll('#board .half:last-child .cell').forEach((e, i) => { e.innerHTML = `<b>${COMMANDS[r.id].song[i].map(s => s[0]).join('')}</b>`; });
 }
-function half(on) { const h = document.querySelectorAll('#board .half'); h.forEach((e, i) => e.toggleAttribute('data-on', on === (i ? 'army' : 'mine'))); $('#field').style.setProperty('--edge', on === 'mine' ? '#FFF6E0' : '#2B1712'); run.pulse = on === 'mine'; }
+function half(on) { const h = document.querySelectorAll('#board .half'); h.forEach((e, i) => e.toggleAttribute('data-on', on === (i ? 'army' : 'mine'))); $('#field').style.setProperty('--edge', on === 'mine' ? '#fffaea' : '#24101c'); run.pulse = on === 'mine'; }
 const say = s => { if ($('#say').textContent !== s) $('#say').textContent = s; };
 const teach = () => { const L = LESSONS[run.lesson]; return mode === 'body' ? L.text : L.keys ?? L.text; };
 function drawCalls() {
@@ -189,7 +193,7 @@ function tell(then, again = false) {
 }
 function telling(now) {
   if (page.dataset.screen !== 'intro') { tale = null; return; }
-  const t = now / 1000 - tale.from, [w, h] = view.resize(); intro.draw(view.c, w, h, t, calm());
+  const t = now / 1000 - tale.from; intro.draw(view.canvas, view.c, t, calm());
   while (intro.CUES[tale.cue]?.[0] < t + 0.05) { const [at, go] = intro.CUES[tale.cue++]; if (snd.ready() && at > t - 0.3) go(snd.now() + Math.max(0, at - t)); }
   const s = intro.lineAt(t), p = $('#tale'); if (p.textContent !== s) p.textContent = s; if (t > intro.LENGTH) tale.end();
 }
@@ -209,7 +213,7 @@ const ready = () => ask('한 손을 들어 골라요', '손을 어깨 위로 들
 function map() {
   run = null; view.reset(null); const top = Object.keys(save.cleared).length, open = i => i <= top; const list = STAGES.map((s, i) => [`${i + 1}. ${s.name}`, () => play(i)]);
   const next = Math.min(top, STAGES.length - 1);
-  show('map', `<h2>어디로 갈까요?</h2><div class="zones">${ZONES.map((z, k) => `<div class="zone" style="--z:${z.sky}" ${k === 3 ? 'data-dark' : ''}><h3>${z.name}</h3>${STAGES.map((s, i) => [s, i]).filter(([s]) => s.zone === k).map(([s, i]) => `<button type="button" class="pick ${i === next ? 'main' : ''}" data-pick="${i}" ${open(i) ? '' : 'disabled'}>${s.name}<small>${open(i) ? (save.cleared[i] ? lids(save.cleared[i]) : '새 단계') : '잠김'}</small></button>`).join('')}</div>`).join('')}</div>`, list);
+  show('map', `<h2>어디로 갈까요?</h2><div class="zones">${ZONES.map((z, k) => `<div class="zone" style="--z:${z.sky};--sky:url(img/${k < 3 ? 'sky' + k : 'far3'}.png);--far:url(img/far${k}.png);--pic:url(img/mid${k}.png)"><h3>${z.name}</h3>${STAGES.map((s, i) => [s, i]).filter(([s]) => s.zone === k).map(([s, i]) => `<button type="button" class="pick ${i === next ? 'main' : ''}" data-pick="${i}" ${open(i) ? '' : 'disabled'}>${s.name}<small>${open(i) ? (save.cleared[i] ? lids(save.cleared[i]) : '새 단계') : '잠김'}</small></button>`).join('')}</div>`).join('')}</div>`, list);
   const extra = [['처음 배우기', () => begin(SCHOOL, { lesson: 0 })], ...(mode === 'body' ? [['박자 맞추기', () => begin(SCHOOL, { sync: true })]] : []), ['설정', () => settings(map)], ['첫 화면', title]], row = panel.querySelector('.row'); picks = [...list, ...extra]; row.innerHTML = extra.map(([n], i) => `<button type="button" class="pick" data-pick="${list.length + i}">${n}</button>`).join('');
 }
 const play = (i, easy = 1) => begin(STAGES[i], { index: i, easy });
@@ -273,11 +277,11 @@ function point(p, dt) {
 }
 function mirror(f) {
   const cv = $('#cam'), r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1), w = Math.round(r.width * d), h = Math.round(r.height * d); if (!w) return; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } else if (!f && performance.now() - zone.t > 260) return;
-  const c = cv.getContext('2d'), v = camera.video, A = camera.aspect, k = Math.max(w / A, h), vw = k * A, x0 = (w - vw) / 2, y0 = (h - k) / 2; c.save(); c.translate(w, 0); c.scale(-1, 1); c.drawImage(v, x0, y0, vw, k); c.restore(); c.fillStyle = 'rgba(43,23,18,.28)'; c.fillRect(0, 0, w, h);
+  const c = cv.getContext('2d'), v = camera.video, A = camera.aspect, k = Math.max(w / A, h), vw = k * A, x0 = (w - vw) / 2, y0 = (h - k) / 2; c.save(); c.translate(w, 0); c.scale(-1, 1); c.drawImage(v, x0, y0, vw, k); c.restore(); c.fillStyle = 'rgba(36,16,28,.3)'; c.fillRect(0, 0, w, h);
   const b = lastBody; if (!b) return; const u = b.unit * k, ox = x0 + vw - b.cx * vw, oy = y0 + b.cy * k, P = q => [ox + q.x * u, oy - q.y * u], lit = performance.now() - zone.t < 220 ? zone.id : null;
   const spots = { chaeng: [[-0.55, 1.35], [0.55, 1.35]], ppi: [[-1.75, 0], [1.75, 0]], ttak: [[0, -0.5]], kung: [[-0.42, -1.5], [0.42, -1.5]] };
-  if (page.dataset.screen === 'play') for (const id of ORDER) for (const [x, y] of spots[id]) { const [px, py] = P({ x, y }); c.beginPath(); c.arc(px, py, u * (lit === id ? 0.42 : 0.26), 0, 7); c.globalAlpha = lit === id ? 0.95 : 0.4; c.fillStyle = DRUMS[id].color; c.fill(); c.globalAlpha = 1; c.lineWidth = 2 * d; c.strokeStyle = '#2B1712'; c.stroke(); }
-  c.lineCap = c.lineJoin = 'round'; for (const [col, t] of [['#2B1712', 11], ['#FFF6E0', 6]]) { c.strokeStyle = col; c.lineWidth = t * d * 0.8; c.beginPath(); c.moveTo(...P(b.left)); c.lineTo(...P(b.elbowL)); c.lineTo(...P({ x: -0.5, y: 0 })); c.lineTo(...P({ x: 0.5, y: 0 })); c.lineTo(...P(b.elbowR)); c.lineTo(...P(b.right)); c.stroke(); }
+  if (page.dataset.screen === 'play') for (const id of ORDER) for (const [x, y] of spots[id]) { const [px, py] = P({ x, y }); c.beginPath(); c.arc(px, py, u * (lit === id ? 0.42 : 0.26), 0, 7); c.globalAlpha = lit === id ? 0.95 : 0.4; c.fillStyle = DRUMS[id].color; c.fill(); c.globalAlpha = 1; c.lineWidth = 2 * d; c.strokeStyle = '#24101c'; c.stroke(); }
+  c.lineCap = c.lineJoin = 'round'; for (const [col, t] of [['#24101c', 11], ['#fffaea', 6]]) { c.strokeStyle = col; c.lineWidth = t * d * 0.8; c.beginPath(); c.moveTo(...P(b.left)); c.lineTo(...P(b.elbowL)); c.lineTo(...P({ x: -0.5, y: 0 })); c.lineTo(...P({ x: 0.5, y: 0 })); c.lineTo(...P(b.elbowR)); c.lineTo(...P(b.right)); c.stroke(); }
 }
 
 // ── 돌리기 ──
@@ -286,7 +290,7 @@ function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(0.1, (now - last) / 1000); last = now; look(dt); tick(); if (tale) { telling(now); return; }
   const t = run ? snd.heard() : now / 1000, beat = run?.beat ?? 0.56, pos = run ? (t - run.origin) / beat : t / beat;
   if (run?.live) { const p = ((pos % 1) + 1) % 1; $('#field').style.setProperty('--beat', run.pulse && !calm() ? Math.max(0, 1 - p * 3).toFixed(2) : 0); }
-  if (run) view.top = $('#score').getBoundingClientRect().bottom * Math.min(2, devicePixelRatio || 1); view.zoom = page.dataset.screen === 'title' ? 430 : null; view.calm = calm(); view.draw(t, Math.max(0, pos), run?.stage.zone ?? 0, beat);
+  if (run) view.top = $('#score').getBoundingClientRect().bottom; view.zoom = page.dataset.screen === 'title' ? 430 : null; view.calm = calm(); view.draw(t, Math.max(0, pos), run?.stage.zone ?? 0, beat);
 }
 setInterval(tick, 40);                                // 화면이 느려도 소리는 제때 예약한다
 title(); requestAnimationFrame(frame);
