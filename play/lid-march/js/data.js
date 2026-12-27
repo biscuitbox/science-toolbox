@@ -25,10 +25,10 @@ export const FOES = {
 };
 
 export const ZONES = [
-  { name: '옥상 장독대', sky: '#BFE3D6', ground: '#C96F4A', bpm: 108, root: 57 },
-  { name: '고추 말리는 마당', sky: '#F5C842', ground: '#A8552B', bpm: 114, root: 60 },
-  { name: '눈 온 김장 골목', sky: '#A9D3F0', ground: '#F4F9FC', bpm: 118, root: 55 },
-  { name: '냉동탑 속', sky: '#164650', ground: '#0D2D35', bpm: 124, root: 58 },
+  { name: '옥상 장독대', sky: '#5b4590', bpm: 108, root: 57 },
+  { name: '고추 말리는 마당', sky: '#8c3a4c', bpm: 114, root: 60 },
+  { name: '눈 온 김장 골목', sky: '#46467e', bpm: 118, root: 55 },
+  { name: '냉동탑 속', sky: '#1a4058', bpm: 124, root: 58 },
 ];
 export const BODY_TEMPO = 0.8;          // 몸동작으로 할 때는 이만큼 느리게
 
@@ -69,9 +69,9 @@ export const LESSONS = [
 
 /** 아이템 보따리. 방해꾼을 물리치거나 우두머리와 싸울 때 떨어지고, 장독 차례에 만세(챙)를 하면 받는다 */
 export const ITEMS = {
-  kimchi: { name: '묵은지', text: '체력 회복!', color: '#7DB343' },
-  bomb: { name: '고추 폭탄', text: '펑! 앞의 적 공격', color: '#F0523D' },
-  lid: { name: '솥뚜껑', text: '다음 공격을 막아 줘요', color: '#A3B0BB' },
-  oil: { name: '참기름', text: '세 차례 동안 공격 1.5배', color: '#FFC72E' },
-  soda: { name: '톡톡 식혜', text: '바로 피버!', color: '#FFF6E0' },
+  kimchi: { name: '묵은지', text: '체력 회복!', color: '#a4d060' },
+  bomb: { name: '고추 폭탄', text: '펑! 앞의 적 공격', color: '#ff7a5c' },
+  lid: { name: '솥뚜껑', text: '다음 공격을 막아 줘요', color: '#bcccd6' },
+  oil: { name: '참기름', text: '세 차례 동안 공격 1.5배', color: '#ffcc38' },
+  soda: { name: '톡톡 식혜', text: '바로 피버!', color: '#fffaea' },
 };

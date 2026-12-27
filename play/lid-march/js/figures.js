@@ -1,19 +1,23 @@
-// 몸동작 그림(SVG). 북의 모양과 색 위에 사람이 그 동작을 하고 있다.
+// 몸동작 그림(SVG). 한 칸이 1인 네모로만 그린다. 북의 모양과 색 위에 사람이 그 동작을 하고 있다.
 import { DRUMS } from './beat.js';
+/** 북 모양: [너비, 높이, 줄마다 반 너비(0~1), 사람이 서는 줄] */
 const SHAPE = {
-  circle: '<circle cx="50" cy="50" r="46"/>', square: '<rect x="5" y="5" width="90" height="90" rx="15"/>',
-  triangle: '<path d="M50 3Q55 3 58 9L97 86Q100 96 89 97H11Q0 96 3 86L42 9Q45 3 50 3Z"/>', drop: '<path d="M50 2C64 21 93 38 93 61C93 84 73 98 50 98S7 84 7 61C7 38 36 21 50 2Z"/>',
+  circle: [17, 17, t => Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 2)), 4], square: [15, 15, t => (t < 0.06 || t > 0.94 ? 0.88 : 1), 3],
+  triangle: [21, 18, t => 0.08 + t * 0.94, 7], drop: [19, 19, t => (t < 0.5 ? Math.sin(t / 0.5 * Math.PI / 2) ** 1.4 * 0.94 : Math.sqrt(Math.max(0, 1 - ((t - 0.5) / 0.52) ** 2)) * 0.94), 6],
 };
-// 팔 자세: [어깨 → 팔꿈치 → 손] 왼쪽만 적고 오른쪽은 뒤집는다
-const ARM = { kung: 'M43 48L30 58L41 70', ttak: 'M43 48L32 61L48 57', chaeng: 'M43 48L33 36L37 17', ppi: 'M43 48L30 49L15 47' };
-const MARK = { kung: 'M31 78l-7 5M69 78l7 5', ttak: 'M50 48v-1M42 44l-3-3M58 44l3-3', chaeng: '', ppi: '' };
+const span = (x, y, w, h = 1) => `M${x} ${y}h${w}v${h}h${-w}z`;
+const body = ([W, H, half]) => Array.from({ length: H }, (_, y) => { const w = Math.max(0, Math.round(half((y + 0.5) / H) * W / 2 - 0.5)); return span((W - 1) / 2 - w, y, w * 2 + 1); }).join('');
+/** 사람 9×10. o는 손 */
+const MAN = {
+  kung: '...###...|...###...|..#####..|.#.###.#.|#..###..#|#..###..#|.oo###oo.|..##.##..|..##.##..|.###.###.', ttak: '...###...|...###...|.........|.###o###.|##.ooo.##|.##.o.##.|...###...|..##.##..|..##.##..|.###.###.',
+  chaeng: 'oo.....oo|#..###..#|#..###..#|##.###.##|.#######.|..#####..|...###...|...###...|..##.##..|.###.###.', ppi: '...###...|...###...|.........|oo#####oo|oo#####oo|...###...|...###...|..##.##..|..##.##..|.###.###.',
+};
+const dots = (id, ch, x0, y0) => MAN[id].split('|').map((r, y) => [...r].map((q, x) => (q === ch ? span(x0 + x, y0 + y, 1) : '')).join('')).join('');
 export function move(id, cls = '') {
-  const d = DRUMS[id], low = id === 'chaeng' ? 9 : id === 'ppi' ? 4 : 0;
-  return `<svg class="${cls}" viewBox="0 0 100 100" role="img" aria-label="${d.name} (${d.move})"><g fill="${d.color}" stroke="#2B1712" stroke-width="3">${SHAPE[d.shape]}</g><g transform="translate(0 ${low})" fill="none" stroke="#2B1712" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="31" r="8" fill="#2B1712" stroke="none"/><path d="M50 46V65M50 65L42 84M50 65L58 84"/><path d="${ARM[id]}" stroke-width="7"/><path d="${ARM[id]}" stroke-width="7" transform="matrix(-1 0 0 1 100 0)"/>${MARK[id] ? `<path d="${MARK[id]}" stroke-width="4"/>` : ''}</g></svg>`;
+  const d = DRUMS[id], s = SHAPE[d.shape], x = (s[0] - 9) / 2, hand = id === 'ppi' ? '#e0372b' : '#fffaea';
+  return `<svg class="${cls}" viewBox="0 0 ${s[0]} ${s[1]}" shape-rendering="crispEdges" role="img" aria-label="${d.name} (${d.move})"><path fill="${d.color}" d="${body(s)}"/><path fill="#24101c" d="${dots(id, '#', x, s[3])}"/><path fill="${hand}" d="${dots(id, 'o', x, s[3])}"/></svg>`;
 }
 /** 화면 북: 모양과 이름 */
-export function pad(id) {
-  const d = DRUMS[id], y = d.shape === 'triangle' ? 70 : d.shape === 'drop' ? 64 : 53;
-  return `<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="${d.color}" stroke="#FFF6E0" stroke-width="4">${SHAPE[d.shape]}</g><text x="50" y="${y}" text-anchor="middle" dominant-baseline="middle" font-size="34" font-family="'Bagel Fat One','Black Han Sans',sans-serif" fill="#2B1712">${d.name}</text></svg>`;
-}
-export const lids = (n, big = '') => `<span class="lids ${big}" role="img" aria-label="뚜껑 훈장 ${n}개">${[0, 1, 2].map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
+export function pad(id) { const d = DRUMS[id], s = d.shape === 'triangle' ? [21, 18, t => 0.26 + t * 0.74] : SHAPE[d.shape]; return `<svg viewBox="0 0 ${s[0]} ${s[1] + 2}" shape-rendering="crispEdges" aria-hidden="true"><path fill="#6a2434" transform="translate(0 2)" d="${body(s)}"/><path fill="${d.color}" d="${body(s)}"/></svg><b>${d.name}</b>`; }
+const LID = '...###...|...###...|..#####..|.#######.|#########|#########';
+export const lids = (n, big = '') => `<span class="lids ${big}" role="img" aria-label="뚜껑 훈장 ${n}개">${[0, 1, 2].map(i => `<svg viewBox="-1 -1 11 8" shape-rendering="crispEdges" class="${i < n ? 'on' : ''}"><path class="e" d="${LID.split('|').map((r, y) => span(r.indexOf('#') - 1, y - 1, 9 - r.indexOf('#') * 2 + 2, 3)).join('')}"/><path d="${LID.split('|').map((r, y) => span(r.indexOf('#'), y, 9 - r.indexOf('#') * 2)).join('')}"/></svg>`).join('')}</span>`;
