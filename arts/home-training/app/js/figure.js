@@ -101,6 +101,9 @@ export function blend(a, b, k, view) {
   return out;
 }
 
+/** 게임을 조종하는 몸짓: 두 팔 X(멈춤), 한 손 들기(고르기) */
+export const GESTURES = { X: { arm: { to: [-0.1, -0.78], bend: 1 } }, L: { arm: [6, 5], armL: [165, 175] }, R: { arm: [6, 5], armR: [165, 175] } };
+
 const ease = k => (1 - Math.cos(Math.PI * k)) / 2;
 
 /** 시범의 t초 때 자세. demo.frames = [[머무는 초, 옮겨가는 초, 자세], …] */

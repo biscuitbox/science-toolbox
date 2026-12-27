@@ -1,6 +1,6 @@
 // 카메라와 MediaPipe 인식 모델. 영상은 이 기기 안에서만 처리하고 저장하거나 보내지 않는다.
 import { store } from './store.js';
-import { solve, poseAt, toLandmarks } from './figure.js';
+import { solve, poseAt, toLandmarks, GESTURES } from './figure.js';
 
 const here = p => new URL(p, import.meta.url).href;
 let landmarker = null, loadedModel = null, people = 1, slow = false;     // slow: 이 컴퓨터에서 정확한 모델이 버거운지
@@ -100,8 +100,8 @@ export class VirtualSource {
     if (this.last !== null && now - this.last < 32) return undefined;
     const dt = this.last === null ? 0 : Math.min(0.1, (now - this.last) / 1000); this.last = now;
     if (this.moving) this.clock = Math.min(this.limit ?? Infinity, this.clock + dt);
-    // hand: 게임에서 한 손을 들어 고르는 모습
-    if (this.hand) { const up = { arm: [6, 5], ['arm' + this.hand]: [165, 175] }; return this.#people([solve(up, 'front')], { x0: -0.45, x1: 0.45 }); }
+    // hand: 게임을 조종하는 몸짓('L' | 'R' 한 손 들기, 'X' 두 팔 엇갈리기)
+    if (this.hand) return this.#people([solve(GESTURES[this.hand], 'front')], { x0: -0.45, x1: 0.45 });
     const demo = this.demo(), b = demo.bounds ?? this.ex.demo.bounds ?? { x0: -0.45, x1: 0.45 };
     // 둘이 함께: 두 번째 사람은 조금 늦게 따라 한다
     return this.#people(Array.from({ length: this.count }, (_, i) => solve(this.moving ? poseAt(demo, Math.max(0, this.clock * (1 - i * 0.12)), this.ex.view) : demo.frames[0][2], this.ex.view)), b);

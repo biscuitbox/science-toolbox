@@ -1,4 +1,4 @@
-// 튜토리얼: 몸으로 배우는 여섯 단계. 화면과 카메라는 defense.js의 것을 그대로 쓰고, 여기에는 순서와 문장만 적는다.
+// 튜토리얼: 몸으로 배우는 일곱 단계. 화면과 카메라는 defense.js의 것을 그대로 쓰고, 여기에는 순서와 문장만 적는다.
 //  어느 단계든 갇히지 않게 시간이 지나면 지원군이 대신해 주고, 기록(횟수·경험치·별)은 남기지 않는다.
 import { Judge, visibility } from '../engine.js';
 import { byId } from '../exercises.js';
@@ -14,7 +14,7 @@ const ASK = {
 /** 일부러 덜 움직인 정도(0 = 가만히, 1 = 목표). 팔이나 무릎만 본다 */
 const moved = { stepjack: m => (Math.min(m.L.shoulder, m.R.shoulder) - 30) / 108, highknee: m => (0.68 - Math.min(m.L.kneeDrop, m.R.kneeDrop)) / 0.42 };
 
-/** g: Defense, T: 화면 도구. 돌려주는 값: 이어서 할 것('camera' | 'virtual' | null = 지도) */
+/** g: Defense, T: 화면 도구. 돌려주는 값: 이어서 할 것('camera' | 'virtual' | null = 성 안 메뉴) */
 export async function teach(g, T) {
   const p = g.players[0], f = g.fields[0];
   let ex = byId[PICKS[0]], pressed = null;
@@ -139,16 +139,31 @@ export async function teach(g, T) {
     await result('별 대포가 더 강해졌어요!', 'good', '물결을 막으면 탑이 서거나 강해져요', 3.6, '별 대포가 더 강해졌어요. 물결을 막으면 탑이 서거나 강해져요.');
   }
 
-  const steps = [stand, choose, once, less, block, tower];
+  // 7. 두 팔 X로 멈추기
+  async function halt() {
+    const ask = '두 팔을 가슴 앞에서 X로!'; g.ex = null; T.fact('손끝이 반대쪽 어깨를 향하게 올려요', 'good'); T.tell(ask, 'wait'); say('이번엔 멈추기예요. 두 팔을 가슴 앞에서 엑스로 엇갈려요. 손끝은 반대쪽 어깨를 향해요.');
+    if (g.virtual) T.act('X 만들기', 'x'); pressed = null;
+    const end = await T.phase('cross', () => {
+      const v = press(); if (v === 'virtual') return 'virtual'; if (v === 'x') { g.source.hand = 'X'; T.act(); }
+      T.tell(!p.m ? '카메라 앞에 서 주세요' : g.x > 0.2 ? '그대로 있어요' : ask, g.x > 0.2 ? 'good' : 'wait'); if (g.time > 15 && !g.virtual) T.act('카메라 없이 배우기', 'virtual');
+      return g.x >= 1 ? 'x' : g.time > (g.virtual ? 60 : 22) ? 'late' : undefined;
+    }, () => 'skip');
+    if (g.virtual) g.source.hand = null;
+    if (end === 'virtual' || end === 'skip') return end;
+    play(end === 'x' ? 'done' : 'open');
+    await result(end === 'x' ? '잘했어요, 이렇게 멈춰요' : '나중에 천천히 해 봐요', 'good', '다시 할 때는 한 손을 들어 골라요', 3.2, '운동하다 힘들면 이렇게 멈춰요. 다시 할 때는 한 손을 들어 골라요.');
+  }
+
+  const steps = [stand, choose, once, less, block, tower, halt];
   for (let i = 0; i < steps.length; i++) {
     T.step(i + 1, steps.length);
     if ((await steps[i]()) === 'virtual') { await T.virtual(); i--; }          // 카메라가 잘 안 되면 가상 인물로 바꿔 같은 단계를 다시
   }
   g.ex = null; g.won = true; T.demo(false);
-  await T.show('<h2>준비 끝!</h2><p>바르게 한 번, 탑이 한 방</p><p>안 보이면 몬스터도 기다려요</p><p>힘들면 언제든 멈춤</p>', 5, '준비 끝! 바르게 한 번이면 탑이 한 방. 힘들면 언제든 멈춰도 돼요.');
+  await T.show('<h2>준비 끝!</h2><p>바르게 한 번, 탑이 한 방</p><p>안 보이면 몬스터도 기다려요</p><p>힘들면 두 팔로 X</p>', 5, '준비 끝! 바르게 한 번이면 탑이 한 방. 힘들면 두 팔로 엑스를 만들어 멈춰요.');
   for (;;) {                                                             // 고르는 사이 카메라가 빠져 가상으로 바꾸면 카드를 다시 낸다
-    const cards = g.virtual ? [{ canvas: 'data-art="camera"', title: '카메라로<br>첫 성' }, { canvas: 'data-art="person"', title: '카메라 없이<br>첫 성' }] : [{ canvas: 'data-art="map"', title: '지도 보기' }, { canvas: 'data-art="gate"', title: '첫 성 지키기' }];
-    const i = await T.pick(cards, { text: g.virtual ? '이제 진짜 성을 지켜요' : '손을 들어 골라요', voice: g.virtual ? '이제 진짜 성을 지켜요.' : '왼손은 지도 보기, 오른손은 첫 성 지키기. 손을 들어 골라요.', limit: 90, sim: Infinity, late: null });
+    const cards = g.virtual ? [{ canvas: 'data-art="camera"', title: '카메라로<br>첫 성' }, { canvas: 'data-art="person"', title: '카메라 없이<br>첫 성' }] : [{ canvas: 'data-art="map"', title: '성 안 보기' }, { canvas: 'data-art="gate"', title: '첫 성 지키기' }];
+    const i = await T.pick(cards, { text: g.virtual ? '이제 진짜 성을 지켜요' : '손을 들어 골라요', voice: g.virtual ? '이제 진짜 성을 지켜요.' : '왼손은 성 안 보기, 오른손은 첫 성 지키기. 손을 들어 골라요.', limit: 90, sim: Infinity, late: null });
     if (i !== 'virtual') return i === null ? null : g.virtual ? ['camera', 'virtual'][i] : [null, 'camera'][i];
   }
 }

@@ -7,10 +7,10 @@ import { say, hush } from './voice.js';
 import { unlockAudio, play, quietNow, running } from './sound.js';
 import { listCameras } from './camera.js';
 import { Workout } from './workout.js';
-import { gameView, stageOf, settle, defenseResult, endingView, habitCard, habitTable, codeFor, useCode, paintGame } from './game/view.js';
+import { gameView, stageOf, playerOf, habitCard, habitTable, useCode, paintGame } from './game/view.js';
 import { Defense } from './game/defense.js';
 import { Intro } from './game/intro.js';
-import { fitAmount, levelOf } from './game/rules.js';
+import { fitAmount } from './game/rules.js';
 import { GEAR } from './game/data.js';
 import { openLink, linked } from './linkbox.js';
 import { remote } from './camera.js';
@@ -58,7 +58,8 @@ const planTime = p => minutesText(estimate(p.items.filter(i => byId[i[0]]), p.re
 function render() {
   who.innerHTML = `<label class="sr" for="whoSel">사용할 사람</label><select id="whoSel">${store.profiles.map(p => `<option value="${esc(p.id)}" ${p.id === store.profile.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}<option value="+">+ 사람 추가</option></select>`;
   nav.innerHTML = Object.entries(TABS).map(([k, n]) => `<a href="#${k}" ${k === tab ? 'aria-current="page"' : ''}>${icon(k === 'settings' ? 'gear' : k)}<span>${n}</span></a>`).join('');
-  main.innerHTML = (store.saveFailed ? '<p class="alert">이 브라우저에 기록을 저장하지 못했어요. 시크릿 창이거나 저장 공간이 꽉 찼을 수 있어요.</p>' : '') + (view.ending ? endingView() : result ? (result.stage ? defenseResult(result) : resultView()) : { game: () => gameView(view), today: todayView, workout: workoutView, body: bodyView, test: testView, settings: settingsView }[tab]());
+  document.body.dataset.tab = tab;
+  main.innerHTML = (store.saveFailed ? '<p class="alert">이 브라우저에 기록을 저장하지 못했어요. 시크릿 창이거나 저장 공간이 꽉 찼을 수 있어요.</p>' : '') + (result ? resultView() : { game: () => gameView(view), today: todayView, workout: workoutView, body: bodyView, test: testView, settings: settingsView }[tab]());
   main.querySelectorAll('[data-chart]').forEach(drawChart);
   intro?.stop(); intro = main.querySelector('.intro') ? new Intro(main, { atEnd: view.intro === 'end' }) : null; for (const el of document.querySelectorAll('.top, .skip')) el.inert = !!intro || Date.now() < shut;      // 이야기는 화면을 꽉 채운다
   figures(); music();
@@ -335,27 +336,21 @@ async function start(plan, virtual) {
 /** 휴대폰 리모컨: 운동 중이면 운동 화면에, 아니면 지금 화면의 가장 큰 시작 단추에 */
 function remoteCommand(name) { if (perform.now) perform.now.command(name); else if (intro) { if (name === 'pause') intro.press(); else if (!intro.done && ['now', 'skip'].includes(name)) intro.skip(); else if (name === 'now') startTutorial(false); } else if (name === 'now' && !document.querySelector('dialog[open]')) main.querySelector('[data-play]:not(:disabled), [data-duogo], [data-start], [data-one], [data-close]')?.click(); }
 const remoteStatus = () => (perform.now ? { title: [...stage.querySelectorAll('.w-where > *')].map(e => e.textContent).join(' '), say: stage.querySelector('.w-say p')?.textContent ?? '' } : intro ? { title: '각도기 수비대 이야기', say: intro.done ? '시작을 누르면 카메라로 배워요.' : '시작이나 건너뛰기를 누르면 넘어가요.' } : { title: '각도기 홈트', say: '컴퓨터에서 단계를 고르고 시작을 눌러요.' });
-const playerOf = p => ({ id: p.id, name: p.name, level: levelOf(store.gameOf(p.id).xp).level, sessions: store.sessionsOf(p.id), wear: store.gameOf(p.id).wear });
+/** 게임. id가 없으면 성 안 메뉴부터. 카메라를 끌 때까지 결과와 다음 단계가 게임 화면 안에서 이어지고, 저장도 거기서 한다 */
 async function startDefense(id, virtual, mode = 'solo') {
   if (busy) return;
-  const st = stageOf(id);
   const mate = store.profiles.find(p => p.id === view.mate), players = [playerOf(store.profile)];
   if (mode !== 'solo') players.push(mate ? playerOf(mate) : { id: 'guest', name: '손님', level: 3, sessions: [], wear: { hat: 'hat-cap', suit: 'suit-green' } });
-  const res = await perform({ stage: st, mode, players, virtual }, Defense);
-  result = res.players.some(p => p.items.length) ? { res, stage: st, prize: settle(res, st) } : null;
-  render(); scrollTo(0, 0); main.focus({ preventScroll: true });
+  await perform({ stage: stageOf(id), mode, players, virtual }, Defense);
+  delete view.stage; render(); scrollTo(0, 0); main.focus({ preventScroll: true });
 }
-/** 튜토리얼은 기록을 남기지 않는다. 끝에 첫 성을 고르면 바로 이어 간다 */
+/** 튜토리얼은 기록을 남기지 않는다. 끝나면 같은 화면에서 첫 성이나 성 안으로 이어진다 */
 async function startTutorial(virtual) {
   if (busy) return;
   intro?.stop(); if (INTROS[location.hash]) history.replaceState(null, '', '#game');
-  const res = await perform({ lesson: true, stage: { name: '튜토리얼', area: 'blanket', waves: [] }, players: [playerOf(store.profile)], virtual }, Defense);
-  store.play(g => { g.story = true; if (res.won) g.tutorial = true; });
+  await perform({ lesson: true, stage: { name: '튜토리얼', area: 'blanket', waves: [] }, players: [playerOf(store.profile)], virtual }, Defense);
+  store.play(g => { g.story = true; });
   view = {}; result = null; render(); scrollTo(0, 0); main.focus({ preventScroll: true });
-  if (!res.next) return;
-  await new Promise(go => { addEventListener('popstate', go, { once: true }); setTimeout(go, 500); });        // 앞 화면의 뒤로 가기가 끝난 뒤에 새 화면을 연다
-  await new Promise(go => setTimeout(go, 120));
-  startDefense('blanket1', res.next === 'virtual');
 }
 async function startTest(t, virtual) {
   if (busy) return;
@@ -367,7 +362,7 @@ async function startTest(t, virtual) {
 const behind = on => { for (const el of [main, document.querySelector('.top'), document.querySelector('.skip')]) el.inert = on; };
 function close() {
   perform.stop.abort(); perform.now = null; behind(false); if (history.state?.w) history.back();
-  stage.hidden = true; document.body.classList.remove('working'); setTimeout(() => { busy = false; }, 100);
+  stage.hidden = true; document.body.classList.remove('working'); setTimeout(() => { busy = false; figures(); }, 100);
 }
 const single = id => { const e = byId[id], n = +main.querySelector('[data-amount]')?.value || e.amount; return { id: 'one', name: e.name, rest: 20, items: [[id, Math.max(1, Math.min(300, n)), 1, e.amount]], single: true }; };
 
@@ -377,13 +372,12 @@ main.addEventListener('click', e => {
   if (has('start')) start(planOf(d.start)); else if (has('try')) start(planOf(d.try), true);
   else if (has('one')) start(single(d.one)); else if (has('onetry')) start(single(d.onetry), true);
   else if (has('test')) startTest(TESTS.find(t => t.id === d.test)); else if (has('testtry')) startTest(TESTS.find(t => t.id === d.testtry), true);
-  else if (has('close')) { const t = result?.stage ? 'game' : 'today'; result = null; go(t); }
+  else if (has('close')) { result = null; go('today'); }
   else if (has('tutorial')) startTutorial(d.tutorial === 'virtual');
-  else if (has('storyok')) { view.ending = view.intro = false; store.play(g => { g.story = true; }); result = null; shut = Date.now() + 400; go('game'); setTimeout(() => { for (const el of document.querySelectorAll('.top, .skip')) el.inert = !!intro || busy; }, 420); }      // 두 번 눌러도 그 자리에 나타난 메뉴가 눌리지 않게
-  else if (has('ending')) { view.ending = true; render(); scrollTo(0, 0); }
+  else if (has('storyok')) { view.intro = false; store.play(g => { g.story = true; }); result = null; shut = Date.now() + 400; go('game'); setTimeout(() => { for (const el of document.querySelectorAll('.top, .skip')) el.inert = !!intro || busy; }, 420); }      // 두 번 눌러도 그 자리에 나타난 메뉴가 눌리지 않게
   else if (has('mode')) { view = { mode: d.mode }; play('open'); render(); }
   else if (has('stage')) { view.stage = d.stage; play('open'); const y = scrollY; render(); scrollTo(0, y); if (innerWidth <= 900) main.querySelector('.stagecard').scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); }
-  else if (has('nextstage')) { result = null; view = { stage: d.nextstage }; tab = 'game'; history.replaceState(null, '', '#game'); render(); scrollTo(0, 0); }
+  else if (has('enter')) startDefense();
   else if (has('play')) startDefense(d.play); else if (has('playtry')) startDefense(d.playtry, true);
   else if (has('duogo')) startDefense(d.duogo, false, view.duo ?? 'duo'); else if (has('duotry')) startDefense(d.duotry, true, view.duo ?? 'duo');
   else if (has('duo')) { view.duo = d.duo; render(); }
@@ -393,7 +387,6 @@ main.addEventListener('click', e => {
   else if (has('wear')) { store.play(g => { g.wear[d.wear.split('-')[0]] = d.wear; }); const y = scrollY; render(); scrollTo(0, y); }
   else if (has('buy')) { const x = GEAR.find(g => g.id === d.buy); store.play(g => { if (g.coins >= x.price && !g.owned.includes(x.id)) { g.coins -= x.price; g.owned.push(x.id); g.wear[x.kind] = x.id; } }); play('coin'); const y = scrollY; render(); scrollTo(0, y); }
   else if (has('foepick')) { view.foe = d.foepick; const y = scrollY; render(); scrollTo(0, y); if (innerWidth <= 900) main.querySelector('.stagecard')?.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); }
-  else if (has('raidadd')) { if (!result.added) { result.added = store.addRaid(result.prize.reduce((a, p) => a + p.points, 0)); play('coin'); render(); } }
   else if (has('raidsmall')) document.exitFullscreen?.();
   else if (has('raidfull')) document.getElementById('raid').requestFullscreen?.().catch(() => {});
   else if (has('raidend')) { if (confirm('우리 반 토벌을 끝내고 모은 힘을 지울까요? 되돌릴 수 없어요.')) { store.endRaid(); view = { mode: 'raid' }; render(); } }
@@ -452,7 +445,6 @@ main.addEventListener('submit', e => {
   if (e.target.dataset.form === 'profile') { store.editProfile({ name: v('name').slice(0, 20) || '나', birthYear: v('birthYear') ? +v('birthYear') : null, sex: v('sex') || null }); render(); }
   else if (e.target.dataset.form === 'raid') { store.startRaid({ name: v('name') || '우리 반', goal: Math.max(100, Math.min(1e6, Math.round(+v('goal')) || 3000)) }); render(); }
   else if (e.target.dataset.form === 'code') { view.raidNote = useCode(v('code')); render(); main.querySelector('[name=code]')?.focus(); }
-  else if (e.target.dataset.form === 'mycode') { result.pick ??= Math.floor(Math.random() * 80000); result.code = codeFor(+v('room'), result.prize, result.pick); render(); main.querySelector('.code')?.scrollIntoView({ block: 'center' }); }
   else { const ok = store.addBody({ date: v('date'), weight: v('weight'), height: v('height'), waist: v('waist'), pulse: v('pulse') }); if (ok) { render(); main.querySelector('[data-form=body] .formnote').textContent = store.saveFailed ? '저장하지 못했어요.' : '기록했어요.'; } else e.target.querySelector('.formnote').textContent = '하나 이상 적어 주세요.'; }
 });
 who.addEventListener('change', e => {
