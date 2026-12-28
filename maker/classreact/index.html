@@ -158,6 +158,8 @@ footer { color: var(--muted); font-size: 14px; padding: 10px 0 40px; }
 @media (min-width: 721px) { .gallery:not(.two) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .gallery.gifs img { aspect-ratio: 4 / 3; }
 .gallery.gifs figcaption a { display: inline-block; padding: 8px 12px; }
+.gif-play { margin: 6px 0 2px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font-weight: 700; cursor: pointer; }
+.gif-play:hover { border-color: var(--accent); }
 @media (min-width: 721px) { .gallery.gifs { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }
 @media (max-width: 720px) { .gallery.gifs { grid-template-columns: minmax(0, 1fr); } }
 
@@ -384,23 +386,23 @@ footer { color: var(--muted); font-size: 14px; padding: 10px 0 40px; }
       </ol>
       <div class="note"><b>어떤 움짤을 넣을까?</b> 학생이 직접 만든 그림·움짤(허락 받기), 선생님이 만든 것, 자유 이용(CC0) 자료를 권장해요. 학기마다 <code>media</code> 안에 새 폴더(예: <code>2학기-학생작</code>)를 만들어 같은 구조로 넣으면, 리모컨의 <span class="menu">시즌 변경</span>으로 바꿔 쓸 수 있어요.</div>
 
-      <h4 id="pixel-gifs">바로 쓰는 픽셀아트 움짤 3개</h4>
-      <p>이 리모컨에 쓰려고 새로 그린 움짤이에요. 앱이 움짤을 보여 주는 시간(6초, 대박은 7초)에 맞춰 한 번에 끝나게 만들었어요.</p>
+      <h4 id="pixel-gifs">바로 쓰는 픽셀아트 움짤 3개 (효과음 포함)</h4>
+      <p>이 리모컨에 쓰려고 새로 그린 움짤이에요. 앱이 움짤을 보여 주는 시간(6초, 대박은 7초)에 맞춰 한 번에 끝나게 만들었어요. 효과음은 움짤과 이름이 같아서, 같은 폴더에 두면 앱이 알아서 함께 틀어요.</p>
       <div class="gallery gifs">
         <figure>
           <picture><source media="(prefers-reduced-motion: reduce)" srcset="gifs/clap_seal.png"><img src="gifs/clap/clap_seal.gif" width="800" height="600" loading="lazy" alt="무대 위 물개가 손뼉을 치고 양옆에서 아기 물개들이 나와 함께 박수 치는 픽셀아트, 글자 짝짝짝!"></picture>
-          <figcaption><b>박수</b> · <code>clap</code> 폴더<br>물개박수에 맞춰 "짝짝짝!"<br><a href="gifs/clap/clap_seal.gif" download>⬇ GIF 받기</a></figcaption>
+          <figcaption><b>박수</b> · <code>clap</code> 폴더<br>물개박수에 맞춰 "짝짝짝!"<br><button type="button" class="gif-play" data-gif="gifs/clap/clap_seal">🔊 소리와 함께 보기</button><br><a href="gifs/clap/clap_seal.gif" download>⬇ 움짤</a><a href="gifs/clap/clap_seal.wav" download>⬇ 효과음</a></figcaption>
         </figure>
         <figure>
           <picture><source media="(prefers-reduced-motion: reduce)" srcset="gifs/oops_seal.png"><img src="gifs/oops/oops_seal.gif" width="800" height="600" loading="lazy" alt="물개가 던진 농구공이 테두리를 돌다 밖으로 나오고 머리 위로 돌아오는 픽셀아트, 글자 아깝다! 한 번 더"></picture>
-          <figcaption><b>아쉬워</b> · <code>oops</code> 폴더<br>"아깝다!" 뒤에 "한 번 더"<br><a href="gifs/oops/oops_seal.gif" download>⬇ GIF 받기</a></figcaption>
+          <figcaption><b>아쉬워</b> · <code>oops</code> 폴더<br>"아깝다!" 뒤에 "한 번 더"<br><button type="button" class="gif-play" data-gif="gifs/oops/oops_seal">🔊 소리와 함께 보기</button><br><a href="gifs/oops/oops_seal.gif" download>⬇ 움짤</a><a href="gifs/oops/oops_seal.wav" download>⬇ 효과음</a></figcaption>
         </figure>
         <figure>
           <picture><source media="(prefers-reduced-motion: reduce)" srcset="gifs/combo_gourd.png"><img src="gifs/combo/combo_gourd.gif" width="800" height="600" loading="lazy" alt="물개들이 콩주머니를 던져 운동회 박을 터트리는 픽셀아트, 글자 대박!!"></picture>
-          <figcaption><b>대박</b> · <code>combo</code> 폴더<br>운동회 박이 터지며 "대박!!"<br><a href="gifs/combo/combo_gourd.gif" download>⬇ GIF 받기</a></figcaption>
+          <figcaption><b>대박</b> · <code>combo</code> 폴더<br>운동회 박이 터지며 "대박!!"<br><button type="button" class="gif-play" data-gif="gifs/combo/combo_gourd">🔊 소리와 함께 보기</button><br><a href="gifs/combo/combo_gourd.gif" download>⬇ 움짤</a><a href="gifs/combo/combo_gourd.wav" download>⬇ 효과음</a></figcaption>
         </figure>
       </div>
-      <p><a class="btn" href="gifs/classreact_pixel_gifs.zip" download>⬇ 움짤 3개 한 번에 받기 (ZIP)</a></p>
+      <p><a class="btn" href="gifs/classreact_pixel_gifs.zip" download>⬇ 움짤 3개 + 효과음 한 번에 받기 (ZIP)</a></p>
       <p>압축을 풀면 폴더 안에 <code>clap</code>, <code>oops</code>, <code>combo</code> 폴더가 있어요. 이 세 폴더를 <code>media\default</code> 안에 그대로 복사하면 끝이에요. 이미 있던 움짤은 지워지지 않고 함께 돌아가며 나와요.</p>
 
       <h3>설정 바꾸기</h3>
@@ -668,7 +670,7 @@ footer { color: var(--muted); font-size: 14px; padding: 10px 0 40px; }
           <tr><td>맑은 고딕</td><td>리모컨 한글 글자를 그림으로 만들 때</td><td>윈도우 글꼴 (글자 그림만 펌웨어에 들어감)</td></tr>
         </tbody>
       </table></div>
-      <p>효과음과 기본 배경음악은 코드(<code>tools/gen_sounds.py</code>)로 직접 합성한 소리예요. 픽셀아트 움짤도 <a href="https://github.com/biscuitbox/science-toolbox/tree/main/maker/classreact/gifs" target="_blank" rel="noopener">코드로 새로 그린 그림</a>이에요. 탁상시계 화면 구성과 와이파이 화면은 같은 과학 도구상자의 <a href="../studypad/">스터디패드</a>, 수업 도구 아이디어 일부는 <a href="../classhelper/">교탁 도우미</a>에서 가져왔어요.</p>
+      <p>효과음과 기본 배경음악은 코드(<code>tools/gen_sounds.py</code>)로 직접 합성한 소리예요. 픽셀아트 움짤과 그 효과음도 <a href="https://github.com/biscuitbox/science-toolbox/tree/main/maker/classreact/gifs" target="_blank" rel="noopener">코드로 새로 만든 것</a>이에요. 탁상시계 화면 구성과 와이파이 화면은 같은 과학 도구상자의 <a href="../studypad/">스터디패드</a>, 수업 도구 아이디어 일부는 <a href="../classhelper/">교탁 도우미</a>에서 가져왔어요.</p>
     </section>
   </main>
 
@@ -752,5 +754,35 @@ footer { color: var(--muted); font-size: 14px; padding: 10px 0 40px; }
 })();
 </script>
 <script src="../../toolbox-nav.js"></script>
+<script>
+/* 움짤을 처음부터 다시 틀면서 효과음을 맞춰 냄 */
+(function () {
+  var audio = new Audio(), turn = 0, restore = null;
+  function stop() { turn++; audio.pause(); if (restore) { restore(); restore = null; } }
+  audio.addEventListener('ended', stop);
+  document.querySelectorAll('.gif-play').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      stop();
+      var mine = turn, base = btn.dataset.gif, pic = btn.closest('figure').querySelector('picture');
+      var img = pic.querySelector('img'), still = pic.querySelector('source');
+      function fail() { if (mine === turn) stop(); }
+      /* 누른 순간 소리 없이 먼저 틀어 두어야 휴대폰에서도 나중에 소리를 낼 수 있음 */
+      audio.src = base + '.wav';
+      audio.muted = audio.loop = true;
+      Promise.all([audio.play(), fetch(base + '.gif').then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); })]).then(function (got) {
+        if (mine !== turn) return;
+        audio.pause();
+        audio.currentTime = 0;
+        audio.muted = audio.loop = false;
+        var url = URL.createObjectURL(got[1]);  /* 새 주소라야 첫 장부터 다시 시작 */
+        restore = function () { img.onload = null; if (still) pic.prepend(still); img.src = base + '.gif'; URL.revokeObjectURL(url); };
+        img.onload = function () { img.onload = null; if (mine === turn) audio.play().catch(fail); };
+        if (still) still.remove();
+        img.src = url;
+      }).catch(fail);
+    });
+  });
+})();
+</script>
 </body>
 </html>

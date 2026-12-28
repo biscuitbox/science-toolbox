@@ -9,7 +9,8 @@
 | `combo/combo_gourd.gif` | `media\default\combo` | 6.96초 | 운동회 박 터트리기. "대박!!" |
 
 - 800×600, 초당 12.5장. 앱이 움짤을 6초(대박은 7초)에서 자르기 때문에 그 안에 이야기가 끝나게 했습니다.
-- `classreact_pixel_gifs.zip`은 위 세 폴더를 묶은 것입니다.
+- 움짤마다 이름이 같은 `.wav` 효과음(44.1kHz 모노 16비트)이 있습니다. 같은 폴더에 두면 앱이 함께 틉니다. 외부 음원 없이 `src/make_sounds.py`로 합성했습니다.
+- `classreact_pixel_gifs.zip`은 위 세 폴더(움짤과 효과음)를 묶은 것입니다.
 - `*.png`는 기기에서 움직임 줄이기를 켠 사람에게 페이지가 대신 보여 주는 정지 그림입니다.
 
 ## 다시 만들기
@@ -18,7 +19,10 @@
 pip install pillow numpy
 cd src
 python make_gifs.py          # 전부 (clap / oops / combo 를 붙이면 하나만)
+python make_sounds.py        # 효과음
 ```
+
+효과음 시각은 움짤의 장 번호에 맞춰 두었습니다. 움짤의 동작 시각을 바꾸면 `make_sounds.py`도 같이 바꾸세요.
 
 글자를 바꾸려면 글꼴도 바꿔야 합니다. `Jua-subset.ttf`에는 `짝아깝다대박한번더!?`만 들어 있습니다. [주아체](https://fonts.google.com/specimen/Jua)(OFL, `Jua-OFL.txt`) 전체 파일을 받아 `pixel.py`의 `FONT`를 바꾸세요.
 
