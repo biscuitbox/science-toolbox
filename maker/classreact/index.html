@@ -156,6 +156,10 @@ footer { color: var(--muted); font-size: 14px; padding: 10px 0 40px; }
 .gallery.two img { aspect-ratio: 62 / 47; object-fit: contain; background: #EEF1F4; }
 .gallery img[src*="pc-"] { aspect-ratio: 16 / 9; object-fit: cover; }
 @media (min-width: 721px) { .gallery:not(.two) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.gallery.gifs img { aspect-ratio: 4 / 3; }
+.gallery.gifs figcaption a { display: inline-block; padding: 8px 12px; }
+@media (min-width: 721px) { .gallery.gifs { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }
+@media (max-width: 720px) { .gallery.gifs { grid-template-columns: minmax(0, 1fr); } }
 
 /* 보드 개념도·커넥터 그림 */
 .board-fig, .conn-grid figure { margin: 10px 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); padding: 10px; text-align: center; }
@@ -371,7 +375,7 @@ footer { color: var(--muted); font-size: 14px; padding: 10px 0 40px; }
       <div class="warn-note"><b>학교 노트북에서 실행이 막히면</b> USB 메모리로 복사해 실행하거나(인터넷에서 받은 표시가 붙지 않아요), 정보 담당 선생님께 실행 허용을 부탁하세요. 보안 프로그램이 "전역 단축키"를 막는 경우도 있어요.</div>
 
       <h3 id="media">움짤 넣기 (중요!)</h3>
-      <p>저작권 때문에 <b>반응 움짤은 들어 있지 않아요.</b> 효과음과 배경음악만 들어 있습니다. 직접 넣어 주세요.</p>
+      <p>저작권 때문에 <b>앱에는 반응 움짤이 들어 있지 않아요.</b> 효과음과 배경음악만 들어 있습니다. 아래 <a href="#pixel-gifs">픽셀아트 움짤</a>을 받아 넣거나, 직접 고른 것을 넣어 주세요.</p>
       <ol>
         <li>아이콘 오른쪽 클릭 → <span class="menu">움짤 폴더 열기</span> 를 누르면 <code>media\default</code> 폴더가 열려요.</li>
         <li>안에 반응마다 폴더가 있어요: <code>great</code>(최고!) · <code>clap</code>(박수) · <code>oops</code>(아쉬워) · <code>funny</code>(웃음) · <code>combo</code>(대박).</li>
@@ -379,6 +383,25 @@ footer { color: var(--muted); font-size: 14px; padding: 10px 0 40px; }
         <li>같은 이름의 소리 파일(<code>wow.gif</code> + <code>wow.mp3</code>)을 넣으면 함께 재생돼요.</li>
       </ol>
       <div class="note"><b>어떤 움짤을 넣을까?</b> 학생이 직접 만든 그림·움짤(허락 받기), 선생님이 만든 것, 자유 이용(CC0) 자료를 권장해요. 학기마다 <code>media</code> 안에 새 폴더(예: <code>2학기-학생작</code>)를 만들어 같은 구조로 넣으면, 리모컨의 <span class="menu">시즌 변경</span>으로 바꿔 쓸 수 있어요.</div>
+
+      <h4 id="pixel-gifs">바로 쓰는 픽셀아트 움짤 3개</h4>
+      <p>이 리모컨에 쓰려고 새로 그린 움짤이에요. 앱이 움짤을 보여 주는 시간(6초, 대박은 7초)에 맞춰 한 번에 끝나게 만들었어요.</p>
+      <div class="gallery gifs">
+        <figure>
+          <picture><source media="(prefers-reduced-motion: reduce)" srcset="gifs/clap_seal.png"><img src="gifs/clap/clap_seal.gif" width="800" height="600" loading="lazy" alt="무대 위 물개가 손뼉을 치고 양옆에서 아기 물개들이 나와 함께 박수 치는 픽셀아트, 글자 짝짝짝!"></picture>
+          <figcaption><b>박수</b> · <code>clap</code> 폴더<br>물개박수에 맞춰 "짝짝짝!"<br><a href="gifs/clap/clap_seal.gif" download>⬇ GIF 받기</a></figcaption>
+        </figure>
+        <figure>
+          <picture><source media="(prefers-reduced-motion: reduce)" srcset="gifs/oops_seal.png"><img src="gifs/oops/oops_seal.gif" width="800" height="600" loading="lazy" alt="물개가 던진 농구공이 테두리를 돌다 밖으로 나오고 머리 위로 돌아오는 픽셀아트, 글자 아깝다! 한 번 더"></picture>
+          <figcaption><b>아쉬워</b> · <code>oops</code> 폴더<br>"아깝다!" 뒤에 "한 번 더"<br><a href="gifs/oops/oops_seal.gif" download>⬇ GIF 받기</a></figcaption>
+        </figure>
+        <figure>
+          <picture><source media="(prefers-reduced-motion: reduce)" srcset="gifs/combo_gourd.png"><img src="gifs/combo/combo_gourd.gif" width="800" height="600" loading="lazy" alt="물개들이 콩주머니를 던져 운동회 박을 터트리는 픽셀아트, 글자 대박!!"></picture>
+          <figcaption><b>대박</b> · <code>combo</code> 폴더<br>운동회 박이 터지며 "대박!!"<br><a href="gifs/combo/combo_gourd.gif" download>⬇ GIF 받기</a></figcaption>
+        </figure>
+      </div>
+      <p><a class="btn" href="gifs/classreact_pixel_gifs.zip" download>⬇ 움짤 3개 한 번에 받기 (ZIP)</a></p>
+      <p>압축을 풀면 폴더 안에 <code>clap</code>, <code>oops</code>, <code>combo</code> 폴더가 있어요. 이 세 폴더를 <code>media\default</code> 안에 그대로 복사하면 끝이에요. 이미 있던 움짤은 지워지지 않고 함께 돌아가며 나와요.</p>
 
       <h3>설정 바꾸기</h3>
       <p>아이콘 오른쪽 클릭 → <span class="menu">설정 파일 열기</span> (메모장으로 열려요). 반응 자막, 타이머 시간, 공부 시간(25분/5분), 모둠 이름, 소음 모드 등을 바꿀 수 있어요. 저장 후 <span class="menu">설정 다시 읽기</span>. 룰렛에 학생 이름을 쓰려면 <code>data\students.example.txt</code> 를 복사해 <code>students.txt</code> 로 이름을 바꾸고 한 줄에 한 명씩 적으세요 (이 파일은 노트북에만 있어요).</p>
@@ -641,10 +664,11 @@ footer { color: var(--muted); font-size: 14px; padding: 10px 0 40px; }
           <tr><td><a href="https://github.com/espressif/arduino-esp32" target="_blank" rel="noopener">Arduino-ESP32</a> (BLE, WiFi, HTTPClient)</td><td>블루투스·와이파이</td><td>LGPL 2.1 / Apache-2.0</td></tr>
           <tr><td><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></td><td>날씨, 미세먼지(CAMS 예측)</td><td>데이터 CC BY 4.0 · 비상업 무료</td></tr>
           <tr><td>PySide6 (Qt) · numpy · PyYAML · qrcode · PyInstaller</td><td>노트북 앱</td><td>LGPLv3 · BSD · MIT · BSD · GPL(예외 조항)</td></tr>
+          <tr><td><a href="https://fonts.google.com/specimen/Jua" target="_blank" rel="noopener">주아체</a> (Jua)</td><td>픽셀아트 움짤의 글자</td><td>SIL OFL 1.1</td></tr>
           <tr><td>맑은 고딕</td><td>리모컨 한글 글자를 그림으로 만들 때</td><td>윈도우 글꼴 (글자 그림만 펌웨어에 들어감)</td></tr>
         </tbody>
       </table></div>
-      <p>효과음과 기본 배경음악은 코드(<code>tools/gen_sounds.py</code>)로 직접 합성한 소리예요. 탁상시계 화면 구성과 와이파이 화면은 같은 과학 도구상자의 <a href="../studypad/">스터디패드</a>, 수업 도구 아이디어 일부는 <a href="../classhelper/">교탁 도우미</a>에서 가져왔어요.</p>
+      <p>효과음과 기본 배경음악은 코드(<code>tools/gen_sounds.py</code>)로 직접 합성한 소리예요. 픽셀아트 움짤도 <a href="https://github.com/biscuitbox/science-toolbox/tree/main/maker/classreact/gifs" target="_blank" rel="noopener">코드로 새로 그린 그림</a>이에요. 탁상시계 화면 구성과 와이파이 화면은 같은 과학 도구상자의 <a href="../studypad/">스터디패드</a>, 수업 도구 아이디어 일부는 <a href="../classhelper/">교탁 도우미</a>에서 가져왔어요.</p>
     </section>
   </main>
 
