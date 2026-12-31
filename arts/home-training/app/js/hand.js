@@ -13,7 +13,7 @@ export class Pointer {
    * sip: 물을 자주 마시는 때(쉬기, 멈춤). 따라가던 손도 얼굴에 가까워지면 놓는다
    */
   read(m, { sip = false } = {}) {
-    if (!m) { this.side = null; return null; }
+    if (!m || m.flat < 45 || m.hip.y < m.sh.y) { this.side = null; return null; }      // 누웠거나, 웹캠이 옆으로 돌아가거나 뒤집혀 있다
     const up = s => (m.P['wrist' + s].v < SEEN ? -9 : m[s].wristUp), near = s => Math.hypot(m.P['wrist' + s].x - m.P.nose.x, m.P['wrist' + s].y - m.P.nose.y) < m.torso * 0.5;
     if (this.side && (up(this.side) < -0.35 || (sip && near(this.side)))) this.side = null;
     if (!this.side) this.side = ['L', 'R'].filter(s => up(s) > 0.15 && !near(s)).sort((a, b) => up(b) - up(a))[0] ?? null;

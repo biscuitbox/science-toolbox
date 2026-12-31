@@ -15,6 +15,7 @@ import { SKILLS, MONSTERS, GROUPS, AREAS, STAGES } from './data.js';
 import { Pointer, crossed, Hold } from '../hand.js';
 import { HandMenu, ring, fill } from './menu.js';
 import { lobby, after } from './lobby.js';
+import { fitView, stepsBack, upright, STEPS } from './fit.js';
 import { settle, playerOf, nowStage, paintGame } from './view.js';
 import { drawMonster, drawScene, drawHat, drawHit, drawPieces, SUITS, HIT_COLORS } from './art.js';
 import { drawGate, drawTower, drawShot } from './castle.js';
@@ -38,10 +39,10 @@ export class Defense {
   /**
    * stage: data.js의 단계(없으면 성 안 메뉴부터), mode: 'solo' | 'duo'(함께 막기) | 'duel'(각자 성 지키기)
    * players: [{ id, name, level, sessions, wear }]
-   * lesson: true면 물결 대신 튜토리얼(tutorial.js)을 한다
+   * lesson: true면 물결 대신 튜토리얼(tutorial.js)을 한다. fit: true면 화면 맞추기(fit.js)만 하고 끝낸다
    */
-  constructor(root, { stage, mode = 'solo', players, virtual, lesson = false }) {
-    Object.assign(this, { root, mode, virtual, lesson, state: 'load', alone: 0 });
+  constructor(root, { stage, mode = 'solo', players, virtual, lesson = false, fit = false }) {
+    Object.assign(this, { root, mode, virtual, lesson, onlyFit: fit, state: 'load', alone: 0 });
     this.players = players.map((p, i) => ({ ...p, i, color: COLORS[i], reader: new BodyReader(), pointer: new Pointer(), cross: new Hold(1.2, 0.25), m: null, seen: 0, miss: 0 }));
     this.many = players.length > 1;
     this.#fresh(stage ?? { name: '성 안', area: nowStage(store.game).area, waves: [] }); this.inside = !stage;
@@ -92,7 +93,7 @@ export class Defense {
     const gate = i => `<div class="g-gate" ${this.mode === 'duel' ? `style="--who:${COLORS[i]}"` : ''}><span>${this.mode === 'duel' ? esc(this.players[i].name) + '의 성문' : '성문'}</span><span class="g-hearts" role="img"></span></div>`;
     this.root.innerHTML = `<div class="g" data-state="load" data-many="${this.many}" ${this.lesson ? 'data-lesson' : ''}>
       <header class="w-top"><div class="w-where"><b>${esc(this.stage.name)}</b><span class="w-step">${this.stepHtml ?? ''}</span></div><span class="w-fps"></span>
-        ${soundButton(quietNow())}<button type="button" class="w-btn" data-do="pause">${icon('pause')}<span>멈춤</span></button><button type="button" class="w-btn" data-do="skip">${icon('next')}<span>건너뛰기</span></button><button type="button" class="w-btn" data-do="end">${icon('close')}<span>끝내기</span></button></header>
+        ${soundButton(quietNow())}<button type="button" class="w-btn" data-do="fit" ${this.virtual || this.onlyFit ? 'hidden' : ''}>${icon('camera')}<span>화면 맞추기</span></button><button type="button" class="w-btn" data-do="pause">${icon('pause')}<span>멈춤</span></button><button type="button" class="w-btn" data-do="skip">${icon('next')}<span>건너뛰기</span></button><button type="button" class="w-btn" data-do="end">${icon('close')}<span>끝내기</span></button></header>
       <div class="g-stage"><canvas class="g-field" role="img" aria-label="성으로 몰려오는 몬스터"></canvas>
         <div class="g-mirror"><canvas role="img" aria-label="거울 화면과 관절 표시"></canvas>${this.players.map(p => `<div class="g-count" data-i="${p.i}" style="--who:${p.color}">${this.many ? `<b>${esc(p.name)}</b>` : ''}<span class="g-num"></span><span class="g-goal"></span></div>`).join('')}
           ${this.lesson ? '<div class="g-act" hidden></div>' : this.virtual ? '<div class="w-sim"><div role="group" aria-label="가상 인물의 동작"><button type="button" data-sim="good" aria-pressed="true">바른 동작</button><button type="button" data-sim="partial" aria-pressed="false">덜 움직이기</button><button type="button" data-sim="bad" aria-pressed="false">자주 하는 실수</button></div></div>' : ''}
@@ -119,14 +120,14 @@ export class Defense {
     const menu = this.top;
     if (this.state === 'error' && name === 'now') name = 'retry';
     if (menu && ['left', 'right', 'now'].includes(name)) { if (name === 'now') menu.press(); else menu.step(name === 'left' ? -1 : 1); return; }
-    ({ pause: () => this.pause(), back: () => this.pause(), skip: () => this.skip(), now: () => { if (['show', 'travel', 'place', 'count'].includes(this.state)) this.skip(); }, end: () => this.askEnd(), retry: () => this.retry?.(), virtual: () => { this.virtual = true; this.swapped = this.lesson && !!this.fixing; this.#layout(); this.retry?.(); }, quit: () => this.finish(), left: () => this.picked?.(0), right: () => this.picked?.(1) })[name]?.();
+    ({ fit: () => this.fit(), pause: () => this.pause(), back: () => this.pause(), skip: () => this.skip(), now: () => { if (['show', 'travel', 'place', 'count'].includes(this.state)) this.skip(); }, end: () => this.askEnd(), retry: () => this.retry?.(), virtual: () => { this.virtual = true; this.swapped = this.lesson && !!this.fixing; this.#layout(); this.retry?.(); }, quit: () => this.finish(), left: () => this.picked?.(0), right: () => this.picked?.(1) })[name]?.();
   }
   #state(s) { this.state = s; this.ui.box.dataset.state = s; this.ui.box.toggleAttribute('data-play', PLAY.includes(s)); }
   #over(html) { this.ui.over.hidden = !html; this.ui.over.innerHTML = html ?? ''; }
   #banner(html) { this.ui.banner.hidden = !html; this.ui.banner.innerHTML = html ?? ''; }
-  #tell(text, tone, voice) {
+  #tell(text, tone, voice, mark = { good: 'check', fix: 'arrow', wait: 'person' }[tone]) {
     if (this.ui.text.textContent !== text) this.ui.text.textContent = text;
-    if (this.ui.say.dataset.tone !== tone || !this.ui.mark.innerHTML) { this.ui.say.dataset.tone = tone; this.ui.mark.innerHTML = icon({ good: 'check', fix: 'arrow', wait: 'person' }[tone]); }
+    if (this.ui.say.dataset.tone !== tone || this.ui.mark.dataset.icon !== mark) { this.ui.say.dataset.tone = tone; this.ui.mark.dataset.icon = mark; this.ui.mark.innerHTML = icon(mark); }
     if (voice) say(text, voice);
   }
   /** 안내 문장은 한 번 뜨면 잠깐은 둔다. 교정은 다른 말보다 먼저 */
@@ -221,6 +222,7 @@ export class Defense {
   // ───────────── 이야기 순서 ─────────────
   async #script() {
     let first = null;
+    if (this.onlyFit) { await this.#fitting(); return; }
     if (this.lesson) {
       this.#song(); const next = await teach(this, this.#lessonTools()).catch(e => { if (e !== LEAVE) throw e; this.outline = null; return null; });
       store.play(g => { g.story = true; if (this.won) g.tutorial = true; });
@@ -276,12 +278,13 @@ export class Defense {
    * 손으로 고르는 메뉴 한 장 → 고른 카드의 value. spec은 menu.js의 HandMenu와 같고 더하여
    * text·voice: 안내 문장, opening·later: [초, 문장] 그때까지·그때부터 바꿔 보여 줄 문장, scene: 뒤에 보일 지역, timer: { seconds, value, wait }(손을 안 들면 저절로 고른다), sound: 뜰 때 나는 소리
    */
-  async #ask({ text = '한 손을 들어 골라요', voice, scene, timer, sound, state = 'menu', opening, later, ...spec }) {
+  async #ask({ text = '한 손을 들어 골라요', voice, scene, timer, sound, state = 'menu', opening, later, live, ...spec }) {
     this.scene = scene; this.ex = null; const menu = (this.menu = new HandMenu(this.ui.menu, spec, (...a) => { spec.onpick?.(...a); }));
     if (this.virtual) text = text.replace('한 손을 들어', '카드를 눌러');
     this.#tell(opening?.[1] ?? text, opening ? 'good' : 'wait'); if (voice !== null) say(voice ?? text); if (sound) play(sound);
     if (timer) this.until = timer.seconds + (timer.wait ?? 0);
     const v = await this.#phase(state, dt => {
+      if (live) { const now = live(dt), [t, tone, mark] = this.lower ? ['손을 한 번 내렸다가 들어요', 'wait'] : now; this.#tell(t, tone, null, mark); return menu.result === undefined ? undefined : (this.picking = (this.picking ?? 0) + dt) > 0.25 ? menu.result : undefined; }
       const early = opening && !menu.busy && this.time < opening[0];
       this.#tell(this.lower ? '손을 한 번 내렸다가 들어요' : early ? opening[1] : menu.busy && timer ? '고를 카드에 그대로 있어요' : later && this.time > later[0] ? later[1] : text, early ? 'good' : 'wait');
       if (menu.busy) menu.box.dataset.busy = '';                                        // 손을 들면 연출을 기다리지 않고 모두 보여 준다
@@ -297,7 +300,7 @@ export class Defense {
     }, timer && (() => timer.value)).finally(() => { this.picking = 0; this.until = 0; this.scene = null; this.ui.bar.style.transform = 'scaleX(0)'; if (this.menu === menu) this.#shut(); });
     return v;
   }
-  #lobbyTools() { return { ids: this.players.map(p => p.id), ask: spec => this.#ask({ ...spec, timer: spec.timer && { ...spec.timer, stay: true } }), dress: () => this.#dress(), sound: () => { const b = this.root.querySelector('[data-sound]'); if (b) b.outerHTML = soundButton(quietNow()); } }; }
+  #lobbyTools() { return { ids: this.players.map(p => p.id), fit: this.virtual ? null : () => this.#fitting(), ask: spec => this.#ask({ ...spec, timer: spec.timer && { ...spec.timer, stay: true } }), dress: () => this.#dress(), sound: () => { const b = this.root.querySelector('[data-sound]'); if (b) b.outerHTML = soundButton(quietNow()); } }; }
 
   // ───────────── 한 단계 ─────────────
   async #battle() {
@@ -422,6 +425,9 @@ export class Defense {
     return i;
   }
 
+  /** 온몸이 잘 안 보이면 화면 맞추기 단추를 눈에 띄게 한다 */
+  #nudge(on) { this.root.querySelector('[data-do=fit]')?.toggleAttribute('data-hi', !!on); }
+
   /** 자리 잡기와 3초 세기 */
   async #ready(id) {
     const ex = (this.ex = byId[id]); this.note = null;
@@ -436,10 +442,11 @@ export class Defense {
       this.#tell(face, 'wait');
       const skipped = await this.#phase('place', dt => {
         const w = trouble();
-        if (w) { ok = 0; this.#tell(this.time < 2.5 && w.includes('카메라 앞') ? face : w, 'wait'); if (this.time > 5 && this.time - nag > 7) { nag = this.time; say(w); } } else { ok += dt; this.#tell('좋아요, 그대로 있어요', 'good'); }
+        const far = this.time > 4 && w?.includes('보이게') ? Math.max(0, ...this.here.map(p => (upright(p.m) ? stepsBack(p.m, !!this.source.turn) : 0))) : 0; this.#nudge(w?.includes('보이게') && this.time > 4);
+        if (w) { ok = 0; this.#tell(this.time < 2.5 && w.includes('카메라 앞') ? face : far ? `${w}, 약 ${far}걸음` : w, 'wait'); if (this.time > 5 && this.time - nag > 7) { nag = this.time; say(w); } } else { ok += dt; this.#tell('좋아요, 그대로 있어요', 'good'); }
         return ok > 0.9 ? false : undefined;
       }, () => true);
-      if (skipped) return;
+      this.#nudge(false); if (skipped) return;
       let shown = 4, lost = 0;
       const again = await this.#phase('count', (dt, now, fresh) => {
         if (trouble() && this.here.some(p => !p.m || visibility(ex, p.m))) { if ((lost += dt) > 0.8) return true; } else lost = 0;
@@ -548,9 +555,9 @@ export class Defense {
     this.paused = true; this.why = why; this.kept = this.back ? '' : this.ui.banner.innerHTML; this.back = null; this.ui.menu.inert = this.ui.cards.inert = true; this.seenFor = 0; this.#pauseButton(); hush(); holdMusic(true); this.#lose(); this.#banner(null);
     const gone = why === 'gone', set = this.state === 'set';
     this.stop = new HandMenu(this.ui.stop, { kind: 'stop', title: gone ? '안 보여서 멈췄어요' : '잠시 멈췄어요', body: `<p class="hm-note">${gone ? '돌아오면 저절로 이어져요.' : '몬스터도 함께 쉬고 있어요.'}</p>`, cards: [
-      { value: 'back', title: '이어 하기', art: icon('play'), tone: 'main' }, ...(set && this.fight ? [{ value: 'skip', title: '이 물결 건너뛰기', art: icon('next'), slow: true }] : []),
+      { value: 'back', title: '이어 하기', art: icon('play'), tone: 'main' }, ...(this.virtual ? [] : [{ value: 'fit', title: '화면 맞추기', art: icon('camera') }]), ...(set && this.fight ? [{ value: 'skip', title: '이 물결 건너뛰기', art: icon('next'), slow: true }] : []),
       { value: 'leave', title: this.lesson ? '튜토리얼 그만하기' : '여기서 끝내기', art: icon('close'), slow: true, tone: 'back' }] },
-      v => ({ back: () => this.#resume(), skip: () => { this.#unpause(); this.skip(); }, leave: () => this.leave() })[v]());
+      v => ({ back: () => this.#resume(), fit: () => this.fit(), skip: () => { this.#unpause(); this.skip(); }, leave: () => this.leave() })[v]());
     this.said = this.ui.text.textContent; this.#tell(this.virtual ? '카드를 눌러 골라요' : '한 손을 들어 골라요', 'wait'); play('open'); say(gone ? '안 보여서 잠시 멈췄어요. 돌아오면 이어 해요.' : why === true ? '잠시 멈췄어요.' : '잠시 멈췄어요. 이어 하려면 한 손을 들어요.');
   }
   #unpause() { this.paused = false; this.ui.menu.inert = this.ui.cards.inert = false; this.menu?.rearm(); this.low = this.virtual; this.stop?.close(); this.stop = null; this.#pauseButton(); holdMusic(false); this.#lose(); this.note = null; if (this.kept) this.#banner(this.kept); this.kept = ''; if (this.said) this.#tell(this.said, 'wait'); }
@@ -569,10 +576,36 @@ export class Defense {
     if (n !== b.n && n > 0) { b.n = n; play('tick'); this.#banner(`<div class="w-three">${n}</div>`); }
     if (n <= 0) { this.back = null; this.#banner(null); this.#lose(); this.last = null; play('go'); }
   }
+  /** 하던 장면을 잠깐 치워 두고 화면을 맞춘 뒤, 그 자리에서 잇는다 */
+  async fit() {
+    if (this.virtual || this.fixing || this.fitted || !this.phase || this.menu?.spec.kind === 'fit') return;
+    if (this.paused) this.#unpause();
+    hush(); this.#lose();
+    const { phase, state, time, total, menu, scene, until, ex, outline, picking } = this, ui = this.ui, look = [ui.banner, ui.cards, ui.act, ui.fact].filter(Boolean).map(el => [el, el.hidden]), text = ui.text.textContent, bar = ui.bar.style.transform;
+    const kept = (this.fitted = { phase, time, total, menu, scene, until, ex, outline, picking });      // finish()도 이것을 되살려 하던 만큼 저장한다
+    for (const [el] of look) el.hidden = true;
+    this.phase = null; this.menu = null; this.outline = null; this.back = null; this.until = 0;
+    let result; try { result = await this.#fitting(); } catch (e) { this.fitted = null; phase.reject(e); return; }
+    if (this.ended) return;
+    this.fitted = null; Object.assign(this, kept);
+    this.#state(state); for (const [el, hidden] of look) el.hidden = hidden;
+    ui.bar.style.transform = bar; this.note = null; this.#tell(text, 'wait'); this.low = false; this.#lose();
+    if (menu) { menu.mount(ui.menu); menu.rearm(); }
+    if (result === 'virtual') this.#settle('virtual'); else if (state === 'set') this.#steady();      // 튜토리얼에서 카메라가 빠져 체험으로 바꿨다
+  }
+  #fitting() {
+    const fresh = () => { for (const p of this.players) { p.reader.reset(); p.m = null; } };
+    return fitView({
+      ask: spec => this.#ask(spec), me: () => this.players.map(p => p.m).filter(Boolean).sort((a, b) => b.torso - a.torso)[0] ?? null, camera: () => this.source, whole: () => this.many || this.source?.aspect < 1,
+      turn: n => { if (!this.source.virtual && !this.source.shared) this.source.turn = n; fresh(); },
+      retake: async wide => { const { source } = this; this.retaking = performance.now(); fresh(); try { await source.retake(wide); } catch (e) { console.error(e); if (!this.ended && source === this.source) this.cut = true; } this.retaking = undefined; fresh(); },
+    });
+  }
+
   /** 이 단계를 그만하고 결과로 간다 */
   leave() { this.kept = ''; if (this.paused) this.#unpause(); this.back = null; const p = this.phase; this.phase = null; hush(); p?.reject(LEAVE); }
   /** 끝내기 단추: 한 번은 멈춤 메뉴를 보이고, 멈춘 채 또 누르면 그만한다 */
-  askEnd() { if (this.fixing || !this.phase || this.state === 'menu') this.finish(); else if (this.paused) this.leave(); else this.pause(); }
+  askEnd() { if (!this.phase && !this.fixing && performance.now() - (this.retaking ?? -9999) < 3000) return; if (this.fixing || !this.phase || this.state === 'menu') this.finish(); else if (this.paused) this.leave(); else this.pause(); }
   /** Esc: 멈추기와 이어 하기, 메뉴 안에서는 한 칸 뒤로 */
   escape() {
     if (this.paused) { this.pause(); return; }
@@ -583,10 +616,11 @@ export class Defense {
 
   finish() {
     if (this.ended) return;
+    const asked = this.fitted && this.phase; if (this.fitted) Object.assign(this, this.fitted);      // 화면을 맞추다가 끝내면 하던 장면으로 돌려놓고 저장한다
     this.#close();                                      // 하던 단계가 있으면 한 만큼 저장한다
     this.ended = true; clearTimeout(this.hidden); cancelAnimationFrame(this.raf); this.source?.stop(); this.lock?.release?.().catch(() => {}); hush(); holdMusic(false); stopMusic();
     document.removeEventListener('keydown', this.onKey); document.removeEventListener('visibilitychange', this.onHide);
-    this.phase?.reject(END); this.phase = null; this.root.onclick = null; this.root.innerHTML = '';
+    asked?.reject(END); this.phase?.reject(END); this.phase = null; this.root.onclick = null; this.root.innerHTML = '';
     this.done({ stage: this.stage.id ?? null });
   }
 
@@ -642,26 +676,26 @@ export class Defense {
     for (const s of this.floats) if (s.i === i && now >= s.at) { const k = (now - s.at) / 700; let [px, py] = s.tower ? [spot[s.tower]?.[0] ?? gx, back - th * 0.8] : where(s.foe); if (tall) px = Math.min(px, x + w - 150 * d); c.font = `400 ${(s.weak ? 46 : 36) * d * (tall ? 0.7 : 1)}px "Black Han Sans", sans-serif`; c.globalAlpha = clamp((1 - k) * 3, 0, 1); c.lineWidth = 8 * d; c.strokeStyle = '#101D24'; const y = py - (s.tower ? th * 0.35 : high(s.foe) * 0.45) - (calm.matches ? 0 : k * 46 * d), label = s.weak ? `약점 ${s.text}` : String(s.text); c.strokeText(label, px, y); c.fillStyle = s.weak ? '#F2B632' : '#F4F7F5'; c.fillText(label, px, y); c.globalAlpha = 1; }
   }
   #mirror() {
-    const [c, W, H, d] = fit(this.ui.mirror), A = this.source?.aspect ?? 16 / 9, ex = this.ex, whole = this.many || ex?.floor || A < 1;
+    const [c, W, H, d] = fit(this.ui.mirror), A = this.source?.aspect ?? 16 / 9, ex = this.ex, whole = this.many || A < 1 || (ex?.floor && this.menu?.spec.kind !== 'fit');
     c.fillStyle = this.virtual ? '#1B2D36' : C.bg; c.fillRect(0, 0, W, H);
     // 서서 하는 동작은 화면을 꽉 채우고(양옆을 자름), 눕거나 둘이 할 때는 전체를 보여 준다
-    const h = whole ? Math.min(H, W / A) : Math.min(Math.max(H, W / A), (W / A) * 2.1), w = h * A, x = (W - w) / 2, y = whole && !(this.many && H > W * 0.8) ? (H - h) / 2 : H - h;
+    const all = Math.min(H, W / A), full = whole ? all : Math.min(Math.max(H, W / A), (W / A) * 2.1), h = this.virtual ? full : all + ((full - all) * store.settings.fitView) / STEPS, w = h * A, x = (W - w) / 2, y = whole && !(this.many && H > W * 0.8) ? (H - h) / 2 : h < H && !this.virtual ? (H - h) / 2 : H - h;
     if (this.virtual) this.source.all?.forEach((j, i) => {
       const s = this.source.spots[i], k = s.scale * h, mid = j.view ? 0 : 0, half = w / 2 / k;
       const suit = SUITS[this.players[i]?.wear?.suit] ?? SUITS['suit-blue'], cx = x + w - s.cx * w, o = drawFigure(c, j, { x: cx - w / 2, y, w, h }, { ...suit, halo: '#1B2D36' }, { bounds: { x0: mid - half, x1: mid + half, y0: -0.95 / s.scale, y1: 0.05 / s.scale }, prop: { bottle: ex?.bottle } });
       this.#hat(c, this.players[i], o.X(j.head), 0.065 * o.s, (-j.headLean * Math.PI) / 180);
     });
-    else if (this.source?.video?.readyState >= 2) { c.save(); c.translate(x + w, y); c.scale(-1, 1); c.drawImage(this.source.video, 0, 0, w, h); c.restore(); }
+    else if (this.source?.ready) { c.save(); c.translate(x + w, y); c.scale(-1, 1); c.drawImage(this.source.image, 0, 0, w, h); c.restore(); }
     for (const p of this.players) if (p.m && !this.cut) {
       const P = drawBody(c, p.m, { x, y, w, h, A, d, bad: p.bad, good: this.many ? p.color : C.good, arc: this.state === 'set' && ex ? { ex, judge: p.judge, r: p.r } : null });
       if (!this.virtual) { const a = P.earL, b = P.earR, r = Math.max(Math.hypot(a.x - b.x, a.y - b.y) * 0.62, p.m.torso * h * 0.2), lean = ex?.view === 'side' ? 0 : Math.atan2(a.y - b.y, a.x - b.x); this.#hat(c, p, [(a.x + b.x) / 2, (a.y + b.y) / 2], r, Math.abs(lean) > 1.4 ? 0 : lean); }
     }
-    if (this.outline && !this.virtual) this.#outline(c, W / 2, H, this.outline === 'solid', d);
+    if (this.outline && !this.virtual) this.#outline(c, W / 2, y, h, this.outline === 'solid', d);
     if (this.many) { c.setLineDash([10 * d, 12 * d]); c.strokeStyle = 'rgb(244 247 245 / .4)'; c.lineWidth = 2 * d; c.beginPath(); c.moveTo(W / 2, 0); c.lineTo(W / 2, H); c.stroke(); c.setLineDash([]); }
   }
   /** 서는 자리: 사람 모양 점선 틀. 온몸이 보이면 이어진 선이 된다 */
-  #outline(c, x, H, ok, d) {
-    c.save(); c.translate(x, H * 0.94); c.scale(H * 0.84, H * 0.84); c.lineJoin = 'round';
+  #outline(c, x, y, H, ok, d) {
+    c.save(); c.translate(x, y + H * 0.94); c.scale(H * 0.84, H * 0.84); c.lineJoin = 'round';
     const half = [[0.05, -0.83], [0.13, -0.81], [0.19, -0.46], [0.14, -0.45], [0.105, -0.66], [0.1, -0.46], [0.11, 0], [0.02, 0], [0, -0.42]], body = new Path2D();
     [...half, ...half.slice(0, -1).reverse().map(([a, b]) => [-a, b])].forEach(([a, b]) => body.lineTo(a, b)); body.closePath();
     const head = new Path2D(); head.ellipse(0, -0.92, 0.058, 0.072, 0, 0, 7);

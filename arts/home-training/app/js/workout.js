@@ -314,8 +314,8 @@ export class Workout {
         const s = h * 0.78, dm = this.source.demo(), b = dm.bounds ?? ex.demo.bounds ?? { x0: -0.45, x1: 0.45 }, mid = (b.x0 + b.x1) / 2, half = w / 2 / s;
         drawFigure(c, this.source.joints, { x: x0, y: y0, w, h }, { near: '#38505C', far: '#2A3F4A', work: '#38505C', floor: '#4A626E', halo: '#1B2D36' }, { bounds: { x0: mid - half, x1: mid + half, y0: -0.95 / 0.78, y1: 0.05 / 0.78 }, prop: { wall: ex.demo.wall, chair: ex.demo.chair, bottle: ex.bottle } });
       }
-    } else if (this.source?.video?.readyState >= 2) {
-      c.save(); c.translate(x0 + w, y0); c.scale(-1, 1); c.drawImage(this.source.video, 0, 0, w, h); c.restore();
+    } else if (this.source?.ready) {
+      c.save(); c.translate(x0 + w, y0); c.scale(-1, 1); c.drawImage(this.source.image, 0, 0, w, h); c.restore();
     }
     const m = this.state === 'rest' ? null : this.m;
     if (m) drawBody(c, m, { x: x0, y: y0, w, h, A, d, bad: this.faultJoints, arc: this.state === 'go' ? { ex, judge: this.judge, r: this.r } : null });
