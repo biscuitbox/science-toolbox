@@ -295,6 +295,7 @@ function settingsView() {
   const check = (key, text, off = false) => `<label class="switch"><input type="checkbox" data-check="${key}" ${s[key] ? 'checked' : ''} ${off ? 'disabled' : ''}><span>${text}</span></label>`;
   return `<h1>설정</h1><div class="narrow stack">
     <section class="sheet"><h2>카메라와 인식</h2><label class="field">카메라 <select data-camera><option value="">기본 카메라</option></select></label><p class="muted small-text">카메라 이름은 한 번 허용한 뒤에 보여요.</p>
+      <button class="btn" data-fitview>${icon('camera')}화면 맞추기</button><p class="muted small-text" style="margin-top:8px">화면이 너무 크게 보이거나 온몸이 안 들어올 때 눌러요. TV에 웹캠을 달았을 때도 여기서 맞춰요.</p>
       <h3>인식 모델</h3>${radio('model', { auto: '자동', full: '정확하게', lite: '빠르게' })}<p class="muted small-text">자동은 정확한 모델로 시작하고, 컴퓨터가 느리면 빠른 모델로 바꿔요. 빠른 모델은 옆모습에서 겹친 다리를 헷갈릴 수 있어요.</p>
       <h3>동작 기준</h3>${radio('level', { easy: '쉬움', normal: '보통', hard: '어려움' })}<p class="muted small-text">한 번으로 세는 데 필요한 깊이와 각도가 달라져요.</p></section>
     <section class="sheet"><h2>자동 난이도와 디펜스</h2>${check('auto', '지난 기록에 맞춰 목표 횟수 바꾸기')}<p class="muted small-text">두 번 이어서 목표를 다 하고 정확도가 85% 이상이면 조금 올리고, 힘들었으면 조금 내려요. 기본의 절반에서 두 배 사이에서만 바뀌어요.</p>
@@ -352,6 +353,12 @@ async function startTutorial(virtual) {
   store.play(g => { g.story = true; });
   view = {}; result = null; render(); scrollTo(0, 0); main.focus({ preventScroll: true });
 }
+/** 화면 맞추기만 하고 설정으로 돌아온다 */
+async function startFit() {
+  if (busy) return;
+  await perform({ fit: true, stage: { name: '화면 맞추기', area: 'blanket', waves: [] }, players: [playerOf(store.profile)] }, Defense);
+  render(); main.querySelector('[data-fitview]')?.focus();
+}
 async function startTest(t, virtual) {
   if (busy) return;
   const res = await perform({ test: t, virtual });
@@ -377,6 +384,7 @@ main.addEventListener('click', e => {
   else if (has('storyok')) { view.intro = false; store.play(g => { g.story = true; }); result = null; shut = Date.now() + 400; go('game'); setTimeout(() => { for (const el of document.querySelectorAll('.top, .skip')) el.inert = !!intro || busy; }, 420); }      // 두 번 눌러도 그 자리에 나타난 메뉴가 눌리지 않게
   else if (has('mode')) { view = { mode: d.mode }; play('open'); render(); }
   else if (has('stage')) { view.stage = d.stage; play('open'); const y = scrollY; render(); scrollTo(0, y); if (innerWidth <= 900) main.querySelector('.stagecard').scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); }
+  else if (has('fitview')) startFit();
   else if (has('enter')) startDefense();
   else if (has('play')) startDefense(d.play); else if (has('playtry')) startDefense(d.playtry, true);
   else if (has('duogo')) startDefense(d.duogo, false, view.duo ?? 'duo'); else if (has('duotry')) startDefense(d.duotry, true, view.duo ?? 'duo');
@@ -423,7 +431,7 @@ main.addEventListener('change', async e => {
   else if ('quiet' in d) { store.set('quietOnly', t.checked); render(); }
   else if ('hide' in d) { store.set('hideWeight', t.checked); render(); }
   else if ('check' in d) { store.set(d.check, t.checked); if (d.check === 'voice') { if (!t.checked) hush(); redraw(); main.querySelector('[data-check=voice]').focus({ preventScroll: true }); } }
-  else if ('camera' in d) store.set('camera', t.value);
+  else if ('camera' in d) { store.set('camera', t.value); store.set('camWide', false); store.set('camTurn', 0); }
   else if ('habit' in d) { store.setHabit({ [d.habit]: t.value }); render(); }
   else if ('mate' in d) view.mate = t.value;
   else if ('duostage' in d) { view.duoStage = t.value; render(); }

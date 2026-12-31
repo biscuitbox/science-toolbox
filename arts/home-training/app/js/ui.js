@@ -6,6 +6,7 @@ export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;'
 const PATHS = {
   play: '<path d="M8 5.5v13l10-6.5z"/>', pause: '<path d="M9 5.5v13M15 5.5v13"/>', next: '<path d="M6 5.5v13l8-6.5zM18 5.5v13"/>', close: '<path d="M6 6l12 12M18 6 6 18"/>',
   check: '<path d="M4.5 12.5 10 18 19.5 7"/>', arrow: '<path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/>', person: '<circle cx="12" cy="6" r="2.6"/><path d="M12 9v6M7 11h10M12 15l-3.5 5M12 15l3.5 5"/>',
+  lower: '<path d="M12 5v14M5.5 12.5 12 19l6.5-6.5"/>', minus: '<path d="M5 12h14"/>', wide: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', turn: '<rect x="8" y="8" width="8" height="13" rx="1.5"/><path d="M4 11a8 8 0 0 1 12-7M16 1v3.5h-3.5"/>',
   camera: '<rect x="3" y="7" width="13" height="10" rx="1.5"/><path d="m16 11 5-3v8l-5-3z"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', trash: '<path d="M5 7h14M9 7V4.5h6V7M7 7l1 13h8l1-13"/>', up: '<path d="M6 15l6-6 6 6"/>', down: '<path d="M6 9l6 6 6-6"/>',
   sound: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>', mute: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15 9.5l5.5 5.5M20.5 9.5 15 15"/>',

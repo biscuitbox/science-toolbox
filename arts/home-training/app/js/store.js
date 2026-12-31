@@ -1,7 +1,7 @@
 // 기록 저장: 모두 이 브라우저(localStorage)에만 남는다. 서버로 보내지 않는다.
 const KEY = 'home-training:v1';
 const blank = () => ({ version: 1, sounds: 2, current: 'p1', profiles: [{ id: 'p1', name: '나', birthYear: null, sex: null }], body: {}, sessions: {}, tests: {}, routines: [], settings: {}, habits: {}, game: {}, raid: null });
-const DEFAULTS = { voice: true, countVoice: true, level: 'normal', model: 'auto', camera: '', goalMin: 90, hideWeight: false, quietOnly: false, auto: true, gameFloor: true, gameBottle: false, gameRest: 15, music: 'auto', bpm: 110, muted: false, effects: 2, volume: 1 };
+const DEFAULTS = { voice: true, countVoice: true, level: 'normal', model: 'auto', camera: '', goalMin: 90, hideWeight: false, quietOnly: false, auto: true, gameFloor: true, gameBottle: false, gameRest: 15, music: 'auto', bpm: 110, muted: false, effects: 2, volume: 1, fitView: 3, camWide: false, camTurn: 0 };
 const newGame = () => ({ xp: 0, coins: 0, stars: {}, book: {}, owned: [], wear: { hat: 'hat-none', suit: 'suit-blue' }, claimed: [], story: false, tutorial: false });
 
 let db = null;              // 아래 도우미들이 준비된 뒤 파일 끝에서 읽는다
@@ -18,7 +18,7 @@ const num = (v, lo, hi) => { const n = typeof v === 'string' && v.trim() === '' 
 const text = (v, n) => String(v ?? '').slice(0, n);
 const day = v => { if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return null; const d = new Date(v + 'T00:00:00Z'); return !isNaN(d) && d.toISOString().startsWith(v) ? v : null; };
 const RANGES = { goalMin: [10, 1000], gameRest: [10, 60], bpm: [60, 180] };
-const CHOICES = { music: ['auto', 'calm', 'march', 'dance', 'mine', 'off'], level: ['easy', 'normal', 'hard'], model: ['auto', 'full', 'lite'], effects: [0, 1, 2, 3], volume: [0, 1, 2, 3] };
+const CHOICES = { music: ['auto', 'calm', 'march', 'dance', 'mine', 'off'], level: ['easy', 'normal', 'hard'], model: ['auto', 'full', 'lite'], effects: [0, 1, 2, 3], volume: [0, 1, 2, 3], fitView: [0, 1, 2, 3, 4], camTurn: [0, 90, 270] };
 const list = v => (Array.isArray(v) ? v : []);
 const word = v => text(v, 30).replace(/[^\w-]/g, '');
 const counts = (o, hi) => Object.fromEntries(Object.entries(o ?? {}).filter(([k, v]) => /^\w{1,30}$/.test(k) && k !== '__proto__' && num(v, 1, hi)).map(([k, v]) => [k, Math.round(+v)]));

@@ -95,7 +95,7 @@ export async function lobby(T, { solo, virtual }) {
     if (v === 'map') { const s = await map(T, virtual); if (s) return s; }
     if (v === 'wear') await wear(T);
     if (v === 'day') await day(T);
-    if (v === 'set') await settings(T);
+    if (v === 'set') while ((await settings(T)) === 'fit') await T.fit();
   }
 }
 async function map(T, virtual) {
@@ -164,8 +164,8 @@ async function settings(T) {
   const view = () => { const s = store.settings, off = s.muted; return { cards: [
     { value: 'volume', title: '배경음악', sub: off ? '소리 꺼짐' : LOUD[s.volume], art: icon('sound'), again: true }, { value: 'effects', title: '효과음', sub: off ? '소리 꺼짐' : LOUD[s.effects], art: icon('sound'), again: true },
     { value: 'voice', title: '음성 안내', sub: off ? '소리 꺼짐' : s.voice ? '켬' : '끔', art: icon('person'), again: true }, { value: 'level', title: '동작 기준', sub: LEVELS[s.level], art: icon('test'), again: true },
-    { value: 'gameRest', title: '쉬는 시간', sub: `${s.gameRest}초`, art: icon('pause'), again: true }, BACK] }; };
-  await T.ask({ kind: 'grid', title: '소리와 난이도 <small>고를 때마다 바뀌어요</small>', ...view(), text: '고를 때마다 바뀌어요', onpick: (k, card, menu) => {
+    { value: 'gameRest', title: '쉬는 시간', sub: `${s.gameRest}초`, art: icon('pause'), again: true }, ...(T.fit ? [{ value: 'fit', title: '화면 맞추기', sub: '온몸이 보이게', art: icon('camera') }] : []), BACK] }; };
+  return T.ask({ kind: 'grid', title: '소리와 난이도 <small>고를 때마다 바뀌어요</small>', ...view(), text: '고를 때마다 바뀌어요', onpick: (k, card, menu) => {
     if (!card.again) return; const s = store.settings;
     if (s.muted && ['volume', 'effects', 'voice'].includes(k)) store.set('muted', false);          // 꺼 둔 소리는 먼저 켠다
     else store.set(k, k === 'voice' ? !s.voice : k === 'level' ? turn(Object.keys(LEVELS), s.level) : k === 'gameRest' ? turn([10, 15, 20, 30, 45, 60], s.gameRest) : (s[k] + 1) % 4);

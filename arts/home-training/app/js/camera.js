@@ -35,24 +35,56 @@ export const remote = { stream: null, onlost: null };
 
 export class CameraSource {
   /** count: 함께 찾을 사람 수(1~2) */
-  constructor(count = 1) { this.count = count; this.video = document.createElement('video'); this.video.muted = true; this.video.playsInline = true; this.lastTime = -1; this.fps = 0; }
+  constructor(count = 1) { this.count = count; this.video = document.createElement('video'); this.video.muted = true; this.video.playsInline = true; this.lastTime = -1; this.fps = 0; this.wide = store.settings.camWide; this.turn = store.settings.camTurn; }
+  /** 웹캠을 연다. 넓게 찍기(wide)면 4:3을 달라고 하고, 웹캠에 줌이 있으면 가장 넓게 돌린다. 넓게 찍기를 거절하는 웹캠은 보통으로 연다 */
+  async #open() {
+    if (remote.stream) { this.shared = true; this.wide = false; this.turn = 0; remote.onlost = () => { if (!this.stopped) this.onended?.(); }; await this.#show(remote.stream); return; }
+    if (!navigator.mediaDevices?.getUserMedia) throw new CameraError('이 주소에서는 카메라를 쓸 수 없어요', 'https로 시작하는 주소나 localhost에서 열어 주세요.');
+    const { camera } = store.settings, get = (size, id) => navigator.mediaDevices.getUserMedia({ audio: false, video: { ...size, frameRate: { ideal: 30 }, ...(id ? { deviceId: { exact: id } } : { facingMode: 'user' }) } });
+    const want = async size => { try { return await get(size, camera); } catch (e) { if (camera && ['OverconstrainedError', 'NotFoundError'].includes(e.name)) return get(size, ''); throw e; } };
+    const end = s => s.getTracks().forEach(t => t.stop()), shape = s => { const { width, height } = s.getVideoTracks()[0].getSettings(); return width / height; };
+    let stream = null;
+    if (this.wide) try {
+      stream = await want({ width: { ideal: 1280 }, height: { ideal: 960 }, aspectRatio: { ideal: 4 / 3 }, resizeMode: { ideal: 'none' }, zoom: true });
+      if (shape(stream) > 1.4 && !this.stopped) { end(stream); stream = await want({ width: { ideal: 640 }, height: { ideal: 480 }, resizeMode: { ideal: 'none' }, zoom: true }); }      // 큰 4:3이 없는 웹캠은 작은 4:3으로
+      const track = stream.getVideoTracks()[0], zoom = track.getCapabilities?.().zoom;
+      if (zoom?.min < zoom?.max) await track.applyConstraints({ advanced: [{ zoom: zoom.min }] }).catch(() => {});
+    } catch (e) { console.warn('넓게 찍기를 쓸 수 없어요', e.name); stream = null; this.wide = false; }
+    if (!stream) try { stream = await want({ width: { ideal: 1280 }, height: { ideal: 720 } }); } catch (e) { throw new CameraError(...(REASONS[e.name] ?? ['카메라를 열지 못했어요', `브라우저가 알려 준 이유: ${e.name}`])); }
+    if (this.stopped) { end(stream); return; }
+    await this.#show(stream);
+  }
+  async #show(stream) {
+    this.stream = stream; const track = stream.getVideoTracks()[0];
+    track.addEventListener('ended', () => { if (stream === this.stream) this.onended?.(); });
+    this.video.srcObject = stream;
+    try { await this.video.play(); } catch (e) { if (!this.stopped) throw e; }
+  }
   async start() {
-    if (!remote.stream && !navigator.mediaDevices?.getUserMedia) throw new CameraError('이 주소에서는 카메라를 쓸 수 없어요', 'https로 시작하는 주소나 localhost에서 열어 주세요.');
-    const { camera, model } = store.settings;
-    const want = id => navigator.mediaDevices.getUserMedia({ audio: false, video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 }, ...(id ? { deviceId: { exact: id } } : { facingMode: 'user' }) } });
-    if (remote.stream) { this.stream = remote.stream; this.shared = true; remote.onlost = () => { if (!this.stopped) this.onended?.(); }; }
-    if (!this.stream) try {
-      try { this.stream = await want(camera); } catch (e) { if (camera && ['OverconstrainedError', 'NotFoundError'].includes(e.name)) this.stream = await want(''); else throw e; }
-    } catch (e) { throw new CameraError(...(REASONS[e.name] ?? ['카메라를 열지 못했어요', `브라우저가 알려 준 이유: ${e.name}`])); }
-    if (this.stopped) { this.stop(); return; }
-    this.stream.getVideoTracks()[0].addEventListener('ended', () => this.onended?.());
-    this.video.srcObject = this.stream;
-    await this.video.play();
-    this.auto = model === 'auto';
+    await this.#open(); if (this.stopped) return;
+    const { model } = store.settings; this.auto = model === 'auto';
     try { this.model = await loadModel(model === 'lite' || (this.auto && slow) ? 'lite' : 'full', false, this.count); } catch (e) { this.stop(); console.error(e); throw new CameraError('동작 인식 모델을 불러오지 못했어요', '인터넷 연결을 확인하고 새로 고쳐 주세요. 크롬이나 엣지 최신판을 권해요.'); }
     if (this.stopped) this.stop();
   }
-  get aspect() { return this.video.videoWidth / this.video.videoHeight || 16 / 9; }
+  /** 넓게 찍기를 켜거나 끄고 카메라만 다시 연다. 인식 모델은 그대로 쓴다. 겹쳐 불러도 하나씩 차례로 한다 */
+  retake(wide) {
+    const job = async () => {
+      if (this.shared || this.stopped || wide === this.wide) return;
+      this.wide = wide; const old = this.stream; this.stream = null; old?.getTracks().forEach(t => t.stop());
+      await this.#open();
+    };
+    return (this.queue = (this.queue ?? Promise.resolve()).catch(() => {}).then(job));
+  }
+  /** 그림을 그릴 때 쓰는 장면. 웹캠을 세웠으면 바로 세운 그림이다 */
+  get image() { return this.turn ? this.canvas : this.video; }
+  get ready() { return this.video.readyState >= 2 && (!this.turn || !!this.canvas); }
+  get aspect() { const { videoWidth: w, videoHeight: h } = this.video; return (this.turn ? h / w : w / h) || 16 / 9; }
+  #upright() {
+    const v = this.video, k = Math.min(1, 960 / v.videoWidth), w = Math.round(v.videoHeight * k), h = Math.round(v.videoWidth * k), cv = (this.canvas ??= document.createElement('canvas'));
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, w / 2, h / 2); c.rotate((this.turn * Math.PI) / 180); c.drawImage(v, -h / 2, -w / 2, h, w);
+    return cv;
+  }
   /** 새 장면이 있으면 관절점(사람이 없으면 null), 없으면 undefined */
   read(now) { const all = this.readAll(now); return all && (all[0] ?? null); }
   /** 새 장면이 있으면 찾은 사람들의 관절점, 없으면 undefined */
@@ -61,7 +93,7 @@ export class CameraSource {
     if (!this.model || v.readyState < 2 || v.currentTime === this.lastTime) return undefined;
     this.lastTime = v.currentTime;
     // 모델은 시각이 늘 커지기를 바라므로 여러 번 시작해도 이어지는 performance.now()를 쓴다
-    const t = performance.now(), r = this.model.detectForVideo(v, now);
+    const t = performance.now(), r = this.model.detectForVideo(this.turn ? this.#upright() : v, now);
     this.cost = this.cost === undefined ? 0 : this.cost + (performance.now() - t - this.cost) * 0.1;
     if (this.auto && !slow && (this.reads = (this.reads ?? 0) + 1) > 25 && this.cost > 75) this.#lighter();
     const dt = now - (this.prev ?? now); this.prev = now;
@@ -82,8 +114,9 @@ export async function listCameras() {
 
 // ── 카메라 없이 체험: 가상 인물이 움직이고 같은 엔진이 판정한다 ──
 export class VirtualSource {
-  constructor(count = 1) { this.count = count; this.aspect = 16 / 9; this.mode = 'good'; this.clock = 0; this.last = null; this.virtual = true; this.fps = 30; this.hand = null; }
+  constructor(count = 1) { this.count = count; this.aspect = 16 / 9; this.mode = 'good'; this.clock = 0; this.last = null; this.virtual = true; this.fps = 30; this.hand = null; this.turn = 0; }
   async start() {}
+  async retake() {}
   follow(ex, moving) { if (this.ex !== ex) { this.ex = ex; this.clock = 0; } if (moving && !this.moving) this.clock = 0; this.moving = moving; }
   setMode(m) { this.mode = m; this.clock = 0; }
   /** 한 번만 움직이고 선다(튜토리얼). limit가 있으면 그 시각에서 멈춘다 */
