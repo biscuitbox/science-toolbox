@@ -3,5 +3,7 @@
 	"compatibility_date": "2026-12-01",
 	"assets": {
 		"directory": "."
-	}
+	},
+	// PR(머지 전 변경 제안)을 미리 시험 배포할 때 필요한 칸. 비워 두어도 됩니다.
+	"previews": {}
 }
