@@ -397,7 +397,7 @@ python3 -m http.server 8000
 
 1. **Firestore Database → 규칙**: 이미 있는 규칙(원격 기울기 미로 기록판)은 지우지 말고, `match /databases/{database}/documents {` 바로 **다음 줄**에 `firestore-rules.txt` 내용을 붙여 넣습니다. 선생님 구글 이메일을 적고 **게시**를 누릅니다.
 2. **Authentication → 로그인 방법**: **Google**을 사용 설정합니다.
-3. **Authentication → 설정 → 승인된 도메인**: `biscuitbox.github.io`를 추가합니다.
+3. **Authentication → 설정 → 승인된 도메인**: `marunarae.com`을 추가합니다.
 4. **프로젝트 설정 → 일반 → 내 앱**: 웹 앱의 `apiKey` 값을 `board-common.js`의 `apiKey`에 넣습니다. 웹 앱이 없으면 `</>` 단추로 하나 만듭니다.
 
 선생님 이메일은 파이어베이스 규칙에만 적고 이 저장소에는 올리지 않습니다.

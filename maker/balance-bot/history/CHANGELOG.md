@@ -1,7 +1,7 @@
 # 밸런싱 로봇 변경 기록
 
 최신 코드: `../../balance-bot-remote/balance_uno_auto.ino`. 이전 코드와 3D 모델은 이 폴더에 버전별로 보관해요.
-날짜 순서로 읽고 3D로 비교하려면 [개발 과정 페이지](https://biscuitbox.github.io/science-toolbox/maker/balance-bot/history/)를 열어 보세요.
+날짜 순서로 읽고 3D로 비교하려면 [개발 과정 페이지](https://marunarae.com/maker/balance-bot/history/)를 열어 보세요.
 
 **6차 이전까지는 JGB37 로봇이 실제로 제대로 작동하지 않았어요.** 하드웨어(3D 모델·배선·부품)는 6차에서도 바뀌지 않았어요.
 
