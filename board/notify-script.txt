@@ -6,7 +6,7 @@
    - 게시판에 글이 올라오면 "새 글이 있다"는 신호만 받습니다(글 내용은 받지 않음).
    - 10분마다 확인해서 새 글이 있으면 이 스크립트 주인에게 메일 한 통을 보냅니다.
    ============================================================ */
-const ADMIN_PAGE = 'https://biscuitbox.github.io/science-toolbox/board/admin.html';
+const ADMIN_PAGE = 'https://marunarae.com/board/admin.html';
 const KINDS = { feel: '소감', lack: '부족한 점', want: '요청', free: '자유' };
 const DAILY_LIMIT = 20;   // 장난으로 신호가 쏟아져도 하루에 이만큼만 보냅니다
 
